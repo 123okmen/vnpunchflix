@@ -784,7 +784,41 @@
       wrap.classList.remove("active");
     }
 
+    // Real-Time Master Hub Live Sync
+    let _hubUserPickedPersona = false;
+    const _origSetPersona = setPersona;
+    setPersona = function(style, btn) { _hubUserPickedPersona = true; _origSetPersona(style, btn); };
+    async function syncHubLiveConfig() {
+      try {
+        const r = await fetch("/api/hub/live-config", { cache: "no-store" });
+        if (!r.ok) return;
+        const d = await r.json();
+        const cfg = d && d.config;
+        if (!cfg) return;
+        if (!_hubUserPickedPersona && cfg.sports_blv_default && cfg.sports_blv_default !== aiStyle) {
+          const btn = document.querySelector(`.persona-btn[data-style="${cfg.sports_blv_default}"]`);
+          if (btn) _origSetPersona(cfg.sports_blv_default, btn);
+        }
+        let bar = document.getElementById("hub-live-bar");
+        const msg = cfg.maintenance_mode ? ("🛠️ BẢO TRÌ: " + (cfg.global_announcement || "Đang nâng cấp hệ thống.")) : (cfg.announcement_active ? String(cfg.global_announcement || "").trim() : "");
+        if (msg) {
+          if (!bar) {
+            bar = document.createElement("div");
+            bar.id = "hub-live-bar";
+            bar.style.cssText = "background:linear-gradient(90deg,#dc2626,#7c3aed);color:#fff;font-size:12px;font-weight:700;padding:7px 14px;text-align:center;";
+            document.body.prepend(bar);
+          }
+          bar.textContent = msg;
+          bar.style.display = "block";
+        } else if (bar) {
+          bar.style.display = "none";
+        }
+      } catch {}
+    }
+
     // Boot + auto refresh scoreboard every 30s
+    syncHubLiveConfig();
+    setInterval(syncHubLiveConfig, 30000);
     loadLeague("eng.1");
     setInterval(() => {
       if (currentLeague) {

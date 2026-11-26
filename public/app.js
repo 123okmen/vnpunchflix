@@ -2253,8 +2253,41 @@ function leaveQuickWatchParty(silent = false) {
   if (!silent) showToast("📞 Đã rời phòng Xem Chung & tắt Camera/Mic");
 }
 
+// ==================== REAL-TIME MASTER HUB SYNC ====================
+let lastGlobalBannerKey = "";
+async function syncUnifiedLiveConfig() {
+  try {
+    const r = await fetch("/api/hub/live-config", { cache: "no-store" });
+    if (!r.ok) return;
+    const d = await r.json();
+    const cfg = d && d.config;
+    if (!cfg) return;
+    const banner = document.getElementById("global-sync-banner");
+    const txt = document.getElementById("global-sync-text");
+    if (!banner || !txt) return;
+    if (cfg.maintenance_mode) {
+      txt.textContent = "🛠️ HỆ THỐNG ĐANG BẢO TRÌ NÂNG CẤP — " + (cfg.global_announcement || "Vui lòng quay lại sau ít phút.");
+      banner.classList.remove("hidden");
+      return;
+    }
+    const msg = String(cfg.global_announcement || "").trim();
+    const active = Boolean(cfg.announcement_active && msg);
+    const key = active ? (msg + "|" + (cfg.updated_at || "")) : "";
+    if (active && key !== lastGlobalBannerKey) {
+      lastGlobalBannerKey = key;
+      txt.textContent = msg;
+      banner.classList.remove("hidden");
+    } else if (!active) {
+      lastGlobalBannerKey = "";
+      banner.classList.add("hidden");
+    }
+  } catch {}
+}
+
 // ==================== BOOT ====================
 (async function boot() {
+  syncUnifiedLiveConfig();
+  setInterval(syncUnifiedLiveConfig, 30000);
   await initSession();
   const qp = new URLSearchParams(location.search);
   const inviteRoom = (qp.get("room") || "").trim().toUpperCase();

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Control Hub — Quản Lý Toàn Bộ Web, Bots, Agents & AI Models</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #07080d; color: #f4f4f8; }
+    .card { background: #11131d; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; }
+    .pulse-dot { width: 9px; height: 9px; border-radius: 999px; background: #10b981; box-shadow: 0 0 12px #10b981; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-[#07080d]/95 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#e50914] to-purple-600 flex items-center justify-center text-white shadow-lg">
+          <i class="fa-solid fa-satellite-dish"></i>
+        </div>
+        <div>
+          <div class="font-extrabold text-sm sm:text-base tracking-tight">MASTER CONTROL HUB <span class="text-emerald-400 text-[11px] font-bold">LIVE SYNC</span></div>
+          <div class="text-[10px] text-zinc-400 font-semibold">Cloudflare Edge + Singapore VPS 24/7 • Nguyễn Tân Khanh</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="live-clock" class="hidden sm:inline text-[11px] font-mono text-zinc-400 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/5">Sync 5s</span>
+        <button id="hdr-heal-btn" onclick="runAction('trigger_self_heal')" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600 border border-emerald-400/40 text-emerald-200 hover:text-white text-xs font-extrabold items-center gap-1.5">
+          <i class="fa-solid fa-heart-pulse"></i><span class="hidden sm:inline">Tự Sửa Lỗi</span>
+        </button>
+        <a href="/" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-bold">VNPunchFlix</a>
+        <button id="hdr-logout-btn" onclick="logoutHub()" class="hidden px-3 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600 border border-red-500/40 text-xs font-bold">Khóa</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Zero-Trust Login Gate -->
+  <section id="hub-login-gate" class="max-w-md mx-auto px-4 py-16 w-full">
+    <div class="card p-6 space-y-5 shadow-2xl">
+      <div class="text-center space-y-1.5">
+        <div class="w-14 h-14 rounded-2xl bg-purple-600/20 border border-purple-400/40 text-purple-300 mx-auto flex items-center justify-center text-2xl">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h1 class="text-xl font-extrabold">Mở Khóa Trung Tâm Điều Hành Tổng</h1>
+        <p class="text-xs text-zinc-400">Xác thực PBKDF2-HMAC-SHA256 (310,000 vòng) + CSRF Token • Zero-PII</p>
+      </div>
+      <form onsubmit="submitHubLogin(event)" class="space-y-3.5">
+        <input id="hub-password" type="password" required placeholder="Nhập mật khẩu chủ nhân Nhà Máy AI..." class="w-full bg-zinc-950 border border-white/15 focus:border-purple-500 rounded-xl px-4 py-3 text-sm text-white outline-none" />
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#e50914] to-purple-600 hover:opacity-95 text-white font-extrabold text-sm shadow-lg">
+          🔐 Đăng Nhập Master Hub
+        </button>
+      </form>
+      <div id="hub-login-err" class="hidden text-xs text-red-400 font-bold text-center"></div>
+    </div>
+  </section>
+
+  <!-- Main Unified Dashboard -->
+  <main id="hub-app" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 w-full">
+    <!-- Top Live KPI Strip -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div class="card p-4">
+        <div class="text-[10px] font-extrabold text-zinc-400 uppercase">Dịch Vụ & Bots</div>
+        <div class="flex items-center gap-2 mt-1">
+          <span class="pulse-dot"></span>
+          <span id="kpi-svcs" class="text-2xl font-extrabold text-emerald-400">0/9</span>
+        </div>
+      </div>
+      <div class="card p-4">
+        <div class="text-[10px] font-extrabold text-zinc-400 uppercase">Self-Healer 24/7</div>
+        <div id="kpi-healer" class="text-lg font-extrabold text-sky-300 mt-1.5">ACTIVE</div>
+      </div>
+      <div class="card p-4">
+        <div class="text-[10px] font-extrabold text-zinc-400 uppercase">CPU / RAM VPS</div>
+        <div id="kpi-hw" class="text-lg font-extrabold text-white mt-1.5">--</div>
+      </div>
+      <div class="card p-4">
+        <div class="text-[10px] font-extrabold text-zinc-400 uppercase">Ổ Đĩa Trống</div>
+        <div id="kpi-disk" class="text-lg font-extrabold text-amber-300 mt-1.5">-- GB</div>
+      </div>
+      <div class="card p-4 col-span-2 md:col-span-1">
+        <div class="text-[10px] font-extrabold text-zinc-400 uppercase">AI Model Đang Chạy</div>
+        <div id="kpi-model" class="text-xs font-mono font-extrabold text-purple-300 mt-2 truncate">google/gemini-2.5-flash</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+      <button onclick="switchTab('webs')" id="tbtn-webs" class="px-4 py-2 rounded-xl bg-[#e50914] text-white text-xs font-extrabold">🌐 Toàn Bộ Web & Đồng Bộ Live</button>
+      <button onclick="switchTab('bots')" id="tbtn-bots" class="px-4 py-2 rounded-xl bg-zinc-900 text-zinc-300 text-xs font-extrabold">🤖 Bots, Agents & Self-Healer</button>
+      <button onclick="switchTab('models')" id="tbtn-models" class="px-4 py-2 rounded-xl bg-zinc-900 text-zinc-300 text-xs font-extrabold">🧠 Hệ Model AI & API Keys</button>
+      <button onclick="switchTab('security')" id="tbtn-security" class="px-4 py-2 rounded-xl bg-zinc-900 text-zinc-300 text-xs font-extrabold">🔐 Bảo Mật & Audit Logs</button>
+    </div>
+
+    <!-- TAB 1: ALL WEBS + UNIFIED LIVE EDITOR -->
+    <section id="tab-webs" class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-extrabold uppercase tracking-tight">Hệ Sinh Thái Web Đang Live Đồng Bộ Thời Gian Thực</h2>
+        <button onclick="probeAllWebs()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold">
+          <i class="fa-solid fa-radar mr-1.5"></i>Quét Tốc Độ & Edge Cache Ngay
+        </button>
+      </div>
+
+      <!-- 4 Main Web App Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="webs-grid">
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-[#e50914]">WEB #1 · STREAMING</span><span class="web-badge px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold" data-wid="vnpunchflix_cf">LIVE</span></div>
+          <div class="font-extrabold text-base">VNPunchFlix v2.2</div>
+          <p class="text-xs text-zinc-400">Full-stack D1 + KKPhim + NguonC + Xem Chung thấy mặt nhau WebRTC.</p>
+          <div class="flex gap-2 pt-1">
+            <a href="https://vnpunchflix.pages.dev/" target="_blank" class="flex-1 text-center py-2 rounded-xl bg-[#e50914] text-white text-xs font-extrabold">Mở Web</a>
+            <a href="https://vnpunchflix.pages.dev/admin" target="_blank" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-extrabold">Sửa Phim D1</a>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-amber-400">WEB #2 · SPORTS AI</span><span class="web-badge px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold" data-wid="sports_cf">LIVE</span></div>
+          <div class="font-extrabold text-base">Sport AI Live</div>
+          <p class="text-xs text-zinc-400">7 giải ESPN trực tiếp + BLV AI tiếng Việt 3 phong cách + Đọc giọng TTS, 0% ads.</p>
+          <div class="flex gap-2 pt-1">
+            <a href="https://vnpunchflix.pages.dev/sports/" target="_blank" class="flex-1 text-center py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold">Mở Web (CF)</a>
+            <a href="https://136.85.54.204.sslip.io/sports/" target="_blank" class="px-3 py-2 rounded-xl bg-zinc-800 text-xs font-bold">Origin</a>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-rose-400">WEB #3 · FITNESS PR</span><span class="web-badge px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold" data-wid="gym_cf">LIVE</span></div>
+          <div class="font-extrabold text-base">Quyền PV & Anya Gym</div>
+          <p class="text-xs text-zinc-400">Landing PR HLV ICN Pro + 6 video YouTube bài tập chuẩn, ảnh WebP/CDN 30 ngày.</p>
+          <div class="flex gap-2 pt-1">
+            <a href="https://vnpunchflix.pages.dev/gym/" target="_blank" class="flex-1 text-center py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Mở Web (CF)</a>
+            <a href="https://136.85.54.204.sslip.io/gym/" target="_blank" class="px-3 py-2 rounded-xl bg-zinc-800 text-xs font-bold">Origin</a>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-purple-400">WEB #4 · AI 3D FACTORY</span><span class="web-badge px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold" data-wid="factory_vps">LIVE</span></div>
+          <div class="font-extrabold text-base">AI Agent Factory 3D</div>
+          <p class="text-xs text-zinc-400">Nhà máy AI Chibi 3D + Tab 7 Virtual PC Manager + Trade Bot & F&B Watchdog.</p>
+          <div class="flex gap-2 pt-1">
+            <a href="https://136.85.54.204.sslip.io/" target="_blank" class="flex-1 text-center py-2 rounded-xl bg-purple-600 text-white text-xs font-extrabold">Mở Factory 3D</a>
+            <a href="https://123okmen.github.io/ai-agent-factory-247/" target="_blank" class="px-3 py-2 rounded-xl bg-zinc-800 text-xs font-bold">GitHub</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Live Config Editor -->
+      <form onsubmit="saveUnifiedConfig(event)" class="card p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold uppercase text-emerald-300"><i class="fa-solid fa-pen-to-square mr-1.5"></i>Chỉnh Sửa Cấu Hình Chung & Đồng Bộ Thời Gian Thực</h3>
+          <span id="cfg-updated-at" class="text-[11px] text-zinc-400 font-mono"></span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-bold text-zinc-400">Tên thương hiệu hệ sinh thái</label>
+            <input id="cfg-brand" type="text" class="mt-1 w-full bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-zinc-400">Phong cách BLV Thể Thao AI mặc định</label>
+            <select id="cfg-blv" class="mt-1 w-full bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none">
+              <option value="hype">🔥 Sôi động (Hype)</option>
+              <option value="tactical">🧠 Chiến thuật (Tactical)</option>
+              <option value="funny">😂 Hài hước (Funny)</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="text-xs font-bold text-zinc-400">Thông báo toàn hệ thống (Global Announcement Banner)</label>
+            <input id="cfg-announcement" type="text" class="mt-1 w-full bg-zinc-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-emerald-400" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-4 text-xs font-bold">
+            <label class="flex items-center gap-2 cursor-pointer"><input id="cfg-ann-active" type="checkbox" class="accent-emerald-500 w-4 h-4" /> Hiển thị thanh thông báo</label>
+            <label class="flex items-center gap-2 cursor-pointer text-amber-300"><input id="cfg-maint" type="checkbox" class="accent-amber-500 w-4 h-4" /> Chế độ bảo trì khẩn cấp</label>
+          </div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
+            💾 Lưu & Đồng Bộ Live Toàn Hệ Thống
+          </button>
+        </div>
+      </form>
+
+      <div id="web-probe-results" class="hidden card p-4 space-y-2 text-xs"></div>
+    </section>
+
+    <!-- TAB 2: BOTS, AGENTS & SELF-HEALER 24/7 -->
+    <section id="tab-bots" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-extrabold uppercase">9 Dịch Vụ, Bots & Agents Trên VPS Singapore</h2>
+        <div class="flex gap-2">
+          <button onclick="runAction('trigger_self_heal')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">🛡️ Tự Sửa Lỗi Toàn Bộ Ngay</button>
+          <button onclick="runAction('vps_clean_cache')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold">🧹 Dọn Log & Cache</button>
+        </div>
+      </div>
+
+      <div class="card p-4 overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="text-zinc-400 uppercase text-[10px] border-b border-white/10">
+            <tr><th class="py-2">Dịch vụ / Bot</th><th class="py-2">Trạng thái</th><th class="py-2">RAM</th><th class="py-2">PID</th><th class="py-2 text-right">Điều khiển</th></tr>
+          </thead>
+          <tbody id="services-tbody" class="divide-y divide-white/5"></tbody>
+        </table>
+      </div>
+
+      <!-- Live Log Viewer -->
+      <div id="svc-log-panel" class="hidden card p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="svc-log-title" class="text-xs font-extrabold text-purple-300 uppercase">Nhật ký trực tiếp</span>
+          <button onclick="document.getElementById('svc-log-panel').classList.add('hidden')" class="text-xs text-zinc-400 hover:text-white">Đóng ✕</button>
+        </div>
+        <pre id="svc-log-pre" class="bg-black/80 rounded-xl p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-64 overflow-y-auto"></pre>
+      </div>
+
+      <!-- Self-Healer History -->
+      <div class="card p-4 space-y-2">
+        <h3 class="text-xs font-extrabold uppercase text-sky-300"><i class="fa-solid fa-shield-heart mr-1.5"></i>Lịch Sử Tự Sửa Lỗi 24/7 (ai-factory-healer)</h3>
+        <div id="healer-history-box" class="text-xs text-zinc-400 space-y-1">Chưa có sự cố nào — 9/9 dịch vụ vận hành ổn định 100%.</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AI MODELS & API KEYS HEALTH -->
+    <section id="tab-models" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold uppercase">Hệ Model AI Đa Tầng (OpenRouter Multi-Vendor Cascade)</h2>
+          <p class="text-xs text-zinc-400">Áp dụng đồng thời cho Hermes (@alicewordbot), RexAPF Trade Bot v13.0 & BLV Thể Thao AI — Tự chuyển model dự phòng khi gặp lỗi.</p>
+        </div>
+        <button onclick="probeAiModels()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold">
+          ⚡ Chạy Benchmark 5 Model Live
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="models-grid"></div>
+    </section>
+
+    <!-- TAB 4: SECURITY & AUDIT -->
+    <section id="tab-security" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card p-4 space-y-1.5 border-emerald-500/30">
+          <div class="text-xs font-extrabold text-emerald-400">✅ LOOPBACK PORT LOCK</div>
+          <p class="text-xs text-zinc-300">OmniRoute (:20129), Master API (:8099), Watch Party (:9999), Hermes (:9119), Trade Bot (:49199) đều khóa chặt ở <code>127.0.0.1</code>.</p>
+        </div>
+        <div class="card p-4 space-y-1.5 border-sky-500/30">
+          <div class="text-xs font-extrabold text-sky-400">✅ CLOUDFLARE EDGE WAF + HSTS</div>
+          <p class="text-xs text-zinc-300">Chặn <code>/.env</code>, <code>/.git</code>, <code>/wp-admin</code>, SQLi/XSS ngay tại Edge; ẩn IP VPS thật; HSTS Preload + CSP nghiêm ngặt.</p>
+        </div>
+        <div class="card p-4 space-y-2 border-red-500/30">
+          <div class="text-xs font-extrabold text-red-400">🚨 KHÓA KHẨN CẤP (PANIC LOCK)</div>
+          <p class="text-xs text-zinc-400">Thu hồi toàn bộ phiên đăng nhập quản trị ngay lập tức.</p>
+          <button onclick="panicLock()" class="w-full py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold">Kích Hoạt Panic Lock</button>
+        </div>
+      </div>
+
+      <div class="card p-4 space-y-2">
+        <h3 class="text-xs font-extrabold uppercase text-amber-300">Nhật Ký Bảo Mật (security_audit.log)</h3>
+        <div id="audit-logs-box" class="bg-black/75 rounded-xl p-3 font-mono text-[11px] text-zinc-300 max-h-72 overflow-y-auto space-y-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
+
+  <script>
+    const state = { token: localStorage.getItem("hub_token") || "", csrf: localStorage.getItem("hub_csrf") || "", timer: null, snapshot: null };
+    const MODELS_LIST = [
+      { id: "google/gemini-2.5-flash", title: "Google Gemini 2.5 Flash", role: "Mặc định · Siêu nhanh & Tiếng Việt tốt nhất" },
+      { id: "openai/gpt-4o-mini", title: "OpenAI GPT-4o-mini", role: "Dự phòng #1 · Phản hồi <700ms" },
+      { id: "meta-llama/llama-3.3-70b-instruct", title: "Meta Llama 3.3 70B", role: "Dự phòng #2 · Ổn định tải cao" },
+      { id: "deepseek/deepseek-chat-v3-0324", title: "DeepSeek Chat V3", role: "Dự phòng #3 · Suy luận & Code mạnh" },
+      { id: "google/gemini-2.5-pro", title: "Google Gemini 2.5 Pro", role: "Suy luận chuyên sâu (Deep Reasoning)" }
+    ];
+
+    function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    function toast(msg) {
+      const b = document.getElementById("toast-box");
+      const el = document.createElement("div");
+      el.className = "bg-[#151824] border border-purple-500/50 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-2xl";
+      el.textContent = msg;
+      b.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    async function api(path, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (state.token) headers["Authorization"] = "Bearer " + state.token;
+      if (state.csrf) headers["X-CSRF-Token"] = state.csrf;
+      if (opts.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+      const r = await fetch(path, { ...opts, headers, credentials: "same-origin" });
+      return { status: r.status, data: await r.json().catch(() => ({ ok: false })) };
+    }
+
+    async function submitHubLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("hub-login-err");
+      errEl.classList.add("hidden");
+      const pw = document.getElementById("hub-password").value;
+      const { data } = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password: pw }) });
+      if (!data.ok) {
+        errEl.textContent = data.error || "Sai mật khẩu";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      state.token = data.token;
+      state.csrf = data.csrf || "";
+      localStorage.setItem("hub_token", state.token);
+      localStorage.setItem("hub_csrf", state.csrf);
+      toast("✅ Đã mở khóa Master Control Hub!");
+      enterHub();
+    }
+
+    async function logoutHub() {
+      await api("/api/auth/logout", { method: "POST" });
+      localStorage.removeItem("hub_token");
+      localStorage.removeItem("hub_csrf");
+      location.reload();
+    }
+
+    function switchTab(name) {
+      ["webs", "bots", "models", "security"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+        document.getElementById("tbtn-" + t).className = t === name
+          ? "px-4 py-2 rounded-xl bg-[#e50914] text-white text-xs font-extrabold"
+          : "px-4 py-2 rounded-xl bg-zinc-900 text-zinc-300 text-xs font-extrabold";
+      });
+    }
+
+    async function refreshSnapshot() {
+      const { status, data } = await api("/api/hub/snapshot");
+      if (status === 401) {
+        clearInterval(state.timer);
+        document.getElementById("hub-app").classList.add("hidden");
+        document.getElementById("hub-login-gate").classList.remove("hidden");
+        return;
+      }
+      if (!data.ok) return;
+      state.snapshot = data;
+      const h = data.healer || {};
+      const vpc = data.virtual_pc || {};
+      const cfg = data.config || {};
+      const sec = data.security || {};
+
+      document.getElementById("live-clock").textContent = "Live • " + new Date().toLocaleTimeString("vi-VN");
+      document.getElementById("kpi-svcs").textContent = `${h.services_healthy || vpc.services?.filter(s => s.state === "active").length || 0}/${h.services_total || vpc.services?.length || 9}`;
+      document.getElementById("kpi-healer").textContent = h.healer_status || "ACTIVE_247";
+      document.getElementById("kpi-hw").textContent = `${vpc.cpu_pct || 0}% · ${vpc.ram_pct || 0}% RAM`;
+      document.getElementById("kpi-disk").textContent = `${vpc.disk_free_gb || h.disk_free_gb || "--"} GB`;
+      document.getElementById("kpi-model").textContent = cfg.default_ai_model || "google/gemini-2.5-flash";
+
+      // Update live web badges from healer
+      (h.webs || []).forEach(w => {
+        const badge = document.querySelector(`.web-badge[data-wid="${w.id}"]`);
+        if (badge) {
+          badge.textContent = w.ok ? `🟢 ${w.status} · ${w.ms}ms` : `🔴 ERR ${w.status}`;
+          badge.className = w.ok
+            ? "web-badge px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold"
+            : "web-badge px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-bold";
+        }
+      });
+
+      // Populate config form only when not focused
+      if (document.activeElement?.tagName !== "INPUT") {
+        document.getElementById("cfg-brand").value = cfg.brand_name || "";
+        document.getElementById("cfg-announcement").value = cfg.global_announcement || "";
+        document.getElementById("cfg-blv").value = cfg.sports_blv_default || "hype";
+        document.getElementById("cfg-ann-active").checked = Boolean(cfg.announcement_active);
+        document.getElementById("cfg-maint").checked = Boolean(cfg.maintenance_mode);
+        document.getElementById("cfg-updated-at").textContent = "Cập nhật: " + (cfg.updated_at || "");
+      }
+
+      // Services table
+      const svcs = vpc.services || [];
+      document.getElementById("services-tbody").innerHTML = svcs.map(s => `
+        <tr class="hover:bg-white/5">
+          <td class="py-2.5"><div class="font-extrabold text-white">${esc(s.name)}</div><div class="text-[10px] text-zinc-500">${esc(s.desc)}</div></td>
+          <td class="py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${s.state === "active" ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}">${esc(s.state).toUpperCase()}</span></td>
+          <td class="py-2.5 font-mono text-zinc-300">${s.mem_mb || 0} MB</td>
+          <td class="py-2.5 font-mono text-zinc-500">${s.pid || "-"}</td>
+          <td class="py-2.5 text-right space-x-1.5 whitespace-nowrap">
+            <button onclick="ctrlSvc('${esc(s.id)}','restart')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-amber-600 text-[11px] font-bold">Restart</button>
+            <button onclick="ctrlSvc('${esc(s.id)}','logs')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-purple-600 text-[11px] font-bold">Logs</button>
+          </td>
+        </tr>
+      `).join("");
+
+      // Healer history
+      const hist = h.heal_history || [];
+      document.getElementById("healer-history-box").innerHTML = hist.length
+        ? hist.map(x => `<div class="p-2 rounded-lg bg-zinc-900 border border-white/5"><span class="font-mono text-zinc-500">${esc(x.ts)}</span> · <strong class="text-white">${esc(x.target)}</strong> → ${esc(x.action)} (<span class="text-emerald-400 font-bold">${esc(x.outcome)}</span>)</div>`).join("")
+        : `<div class="text-emerald-400 font-bold">✅ Không có sự cố gần đây — 100% dịch vụ ổn định (lần quét cuối: ${esc(h.updated_at || "vừa xong")}).</div>`;
+
+      // Models grid
+      const activeModel = cfg.default_ai_model || "google/gemini-2.5-flash";
+      const aiMap = new Map((h.ai_models || []).map(x => [x.model, x]));
+      document.getElementById("models-grid").innerHTML = MODELS_LIST.map(m => {
+        const probe = aiMap.get(m.id);
+        const isAct = activeModel === m.id;
+        return `
+          <div class="card p-4 space-y-2.5 ${isAct ? "border-purple-500/70" : ""}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold ${isAct ? "text-purple-300" : "text-white"}">${esc(m.title)}</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full ${probe ? (probe.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300") : "bg-zinc-800 text-zinc-300"}">${probe ? (probe.ok ? `🟢 ${probe.ms}ms` : "🔴 Lỗi") : "Sẵn sàng"}</span>
+            </div>
+            <div class="text-[11px] font-mono text-zinc-400 truncate">${esc(m.id)}</div>
+            <div class="text-[11px] text-zinc-400">${esc(m.role)}</div>
+            <button onclick="switchAiModel('${esc(m.id)}')" class="w-full py-2 rounded-xl text-xs font-extrabold ${isAct ? "bg-purple-600/30 text-purple-200 border border-purple-500/50" : "bg-zinc-800 hover:bg-purple-600 text-white"}">
+              ${isAct ? "★ Đang Làm Model Chính" : "Chuyển Sang Model Này"}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      // Audit logs
+      const logs = sec.audit_logs || [];
+      document.getElementById("audit-logs-box").innerHTML = logs.length
+        ? logs.slice(-25).reverse().map(l => `<div>${esc(typeof l === "string" ? l : JSON.stringify(l))}</div>`).join("")
+        : `<div class="text-zinc-500">Chưa có log bảo mật mới.</div>`;
+    }
+
+    async function runAction(action, extra = {}) {
+      const { data } = await api("/api/factory/action", { method: "POST", body: JSON.stringify({ action, ...extra }) });
+      toast(data.message || (data.ok ? "Thành công" : "Có lỗi xảy ra"));
+      refreshSnapshot();
+      return data;
+    }
+
+    async function ctrlSvc(service, op) {
+      const data = await runAction("vps_service_ctrl", { service, op });
+      if (op === "logs" && data.logs) {
+        document.getElementById("svc-log-title").textContent = `Nhật ký trực tiếp: ${service}`;
+        document.getElementById("svc-log-pre").textContent = data.logs.join("\n") || "(Trống)";
+        document.getElementById("svc-log-panel").classList.remove("hidden");
+      }
+    }
+
+    async function probeAllWebs() {
+      toast("🔍 Đang quét trực tiếp toàn bộ website...");
+      const data = await runAction("probe_all_webs");
+      const box = document.getElementById("web-probe-results");
+      if (data.webs) {
+        box.classList.remove("hidden");
+        box.innerHTML = `<div class="font-extrabold text-sky-300 uppercase mb-1">Kết quả quét thời gian thực:</div>` +
+          data.webs.map(w => `<div class="flex items-center justify-between py-1 border-b border-white/5"><span>${esc(w.name)}</span><span class="font-mono ${w.ok ? "text-emerald-400" : "text-red-400"}">${w.ok ? `HTTP ${w.status} · ${w.ms}ms · ${w.colo} ${w.cache}` : "ERR"}</span></div>`).join("");
+      }
+    }
+
+    async function probeAiModels() {
+      toast("⚡ Đang chạy benchmark 5 AI Models trên OpenRouter...");
+      const data = await runAction("probe_ai_models");
+      if (data.models) {
+        document.getElementById("models-grid").innerHTML = data.models.map(m => `
+          <div class="card p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white truncate">${esc(m.model)}</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded-full ${m.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}">${m.ok ? `🟢 ${m.ms}ms` : "🔴 ERR"}</span>
+            </div>
+            <div class="text-[11px] text-zinc-400">${esc(m.note || "")}</div>
+            <button onclick="switchAiModel('${esc(m.model)}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-purple-600 text-white text-xs font-extrabold">Chọn Làm Model Chính</button>
+          </div>
+        `).join("");
+      }
+    }
+
+    async function switchAiModel(model) {
+      toast(`🧠 Đang chuyển hệ thống sang ${model}...`);
+      await runAction("switch_ai_model", { model });
+    }
+
+    async function saveUnifiedConfig(e) {
+      e.preventDefault();
+      await runAction("save_web_config", {
+        brand_name: document.getElementById("cfg-brand").value.trim(),
+        global_announcement: document.getElementById("cfg-announcement").value.trim(),
+        sports_blv_default: document.getElementById("cfg-blv").value,
+        announcement_active: document.getElementById("cfg-ann-active").checked,
+        maintenance_mode: document.getElementById("cfg-maint").checked
+      });
+    }
+
+    async function panicLock() {
+      if (!confirm("Khóa khẩn cấp toàn bộ phiên đăng nhập ngay lập tức?")) return;
+      await runAction("panic_lock");
+      logoutHub();
+    }
+
+    function enterHub() {
+      document.getElementById("hub-login-gate").classList.add("hidden");
+      document.getElementById("hub-app").classList.remove("hidden");
+      document.getElementById("hdr-heal-btn").classList.remove("hidden");
+      document.getElementById("hdr-heal-btn").classList.add("flex");
+      document.getElementById("hdr-logout-btn").classList.remove("hidden");
+      refreshSnapshot();
+      clearInterval(state.timer);
+      state.timer = setInterval(refreshSnapshot, 5000);
+    }
+
+    (async function boot() {
+      const { data } = await api("/api/auth/status");
+      if (data && data.authenticated) {
+        if (data.csrf) { state.csrf = data.csrf; localStorage.setItem("hub_csrf", state.csrf); }
+        enterHub();
+      }
+    })();
+  </script>
+</body>
+</html>

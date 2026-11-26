@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-  <link rel="stylesheet" href="/public/styles.css?v=22" />
+  <link rel="stylesheet" href="/public/styles.css?v=24" />
 </head>
 <body class="bg-[#08080d] text-zinc-100 min-h-screen flex flex-col">
 
@@ -70,6 +70,16 @@
 
   <!-- ==================== MAIN DYNAMIC VIEWS ==================== -->
   <main class="flex-1 pt-16">
+    <!-- Real-Time Master Hub Sync Banner -->
+    <div id="global-sync-banner" class="hidden bg-gradient-to-r from-[#e50914]/90 via-purple-700/90 to-indigo-700/90 border-b border-white/15 text-white text-xs font-bold">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-300 shrink-0"></span>
+          <span id="global-sync-text" class="truncate"></span>
+        </div>
+        <button onclick="document.getElementById('global-sync-banner').classList.add('hidden')" class="text-white/80 hover:text-white shrink-0 px-1.5" aria-label="Đóng thông báo">✕</button>
+      </div>
+    </div>
 
     <!-- VIEW 1: HOME / CATALOG -->
     <section id="view-home">
@@ -620,10 +630,11 @@
         <a href="/edge-health" target="_blank" class="hover:text-emerald-400">Edge Health</a>
         <a href="/classic" class="hover:text-white">Kho Phim Classic & Video Call</a>
         <a href="/admin" class="hover:text-amber-400">Admin Panel</a>
+        <a href="/hub" class="hover:text-purple-400 font-bold">Master Hub</a>
       </div>
     </div>
   </footer>
 
-  <script src="/public/app.js?v=22" defer></script>
+  <script src="/public/app.js?v=24" defer></script>
 </body>
 </html>

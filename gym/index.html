@@ -1069,6 +1069,32 @@
       if (e.key === "Escape") closeYoutubeModal();
     });
 
+    async function syncHubLiveConfig() {
+      try {
+        const r = await fetch("/api/hub/live-config", { cache: "no-store" });
+        if (!r.ok) return;
+        const d = await r.json();
+        const cfg = d && d.config;
+        if (!cfg) return;
+        let bar = document.getElementById("hub-live-bar");
+        const msg = cfg.maintenance_mode ? ("🛠️ BẢO TRÌ: " + (cfg.global_announcement || "Đang nâng cấp hệ thống.")) : (cfg.announcement_active ? String(cfg.global_announcement || "").trim() : "");
+        if (msg) {
+          if (!bar) {
+            bar = document.createElement("div");
+            bar.id = "hub-live-bar";
+            bar.style.cssText = "background:linear-gradient(90deg,#b91c1c,#d97706);color:#fff;font-size:12px;font-weight:700;padding:7px 14px;text-align:center;";
+            document.body.prepend(bar);
+          }
+          bar.textContent = msg;
+          bar.style.display = "block";
+        } else if (bar) {
+          bar.style.display = "none";
+        }
+      } catch {}
+    }
+    syncHubLiveConfig();
+    setInterval(syncHubLiveConfig, 30000);
+
     renderYoutubeGrid("all");
     const initHash = (location.hash || "").replace("#", "");
     if (["overview", "youtube", "programs", "contact"].includes(initHash)) {

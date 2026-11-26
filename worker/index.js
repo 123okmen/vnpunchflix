@@ -13,6 +13,7 @@
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
 const STATIC_ORIGIN_PRIMARY = "https://123okmen.github.io/vnpunchflix";
 const STATIC_ORIGIN_FALLBACK = "https://raw.githubusercontent.com/123okmen/vnpunchflix/main";
+const CACHE_VER = "v24";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -991,10 +992,12 @@ export default {
         origin_ip_hidden: true,
         routes: {
           home: "/",
+          hub: "/hub",
           profile: "/profile",
           admin: "/admin",
           watch: "/watch/:slug",
           api_v1: "/api/v1/movies",
+          api_hub: "/api/hub/live-config",
           watch_party_ws: "/ws/party",
           sports: "/sports/",
           gym: "/gym/"
@@ -1005,6 +1008,43 @@ export default {
     // 3. Full-Stack REST API v1 (Cloudflare D1)
     if (path.startsWith("/api/v1/")) {
       return handleApiV1(request, env, ctx, url);
+    }
+
+    // 3b. Unified Master Control Hub & Auth & Factory Live Proxy (/api/hub/*, /api/auth/*, /api/factory/*)
+    if (path.startsWith("/api/hub/") || path.startsWith("/api/auth/") || path.startsWith("/api/factory/")) {
+      const targetUrl = new URL(request.url);
+      targetUrl.protocol = "https:";
+      targetUrl.hostname = REALTIME_ORIGIN;
+      targetUrl.port = "";
+
+      const fwdHeaders = new Headers();
+      for (const hName of ["Content-Type", "Accept", "Authorization", "Cookie", "X-CSRF-Token", "X-Factory-Token"]) {
+        const v = request.headers.get(hName);
+        if (v) fwdHeaders.set(hName, v);
+      }
+      const cfIp = request.headers.get("CF-Connecting-IP");
+      if (cfIp) fwdHeaders.set("X-Forwarded-For", cfIp);
+      fwdHeaders.set("Origin", `https://${REALTIME_ORIGIN}`);
+
+      const originResp = await fetch(targetUrl.toString(), {
+        method: request.method,
+        headers: fwdHeaders,
+        body: ["POST", "PUT", "PATCH", "DELETE"].includes(request.method) ? request.body : undefined
+      });
+      const respHeaders = buildSecurityHeaders(path, {
+        "Content-Type": originResp.headers.get("Content-Type") || "application/json; charset=utf-8",
+        "Cache-Control": "no-store, no-cache, must-revalidate"
+      }, { "X-CF-Colo": colo });
+      const setCookies = typeof originResp.headers.getSetCookie === "function"
+        ? originResp.headers.getSetCookie()
+        : (originResp.headers.get("Set-Cookie") ? [originResp.headers.get("Set-Cookie")] : []);
+      for (const sc of setCookies) {
+        respHeaders.append("Set-Cookie", sc);
+      }
+      return new Response(originResp.body, {
+        status: originResp.status,
+        headers: respHeaders
+      });
     }
 
     // 4. WebSocket Watch Party Proxy (/ws/party)
@@ -1078,6 +1118,8 @@ export default {
       assetPath = "/public/index.html";
     } else if (path === "/admin" || path === "/admin/") {
       assetPath = "/public/admin.html";
+    } else if (path === "/hub" || path === "/hub/") {
+      assetPath = "/public/hub.html";
     } else if (path === "/classic" || path === "/classic/") {
       assetPath = "/index.html";
     } else if (path === "/sports/") {
@@ -1086,7 +1128,7 @@ export default {
       assetPath = "/gym/index.html";
     }
 
-    const ALLOWED_STATIC_RE = /^\/(public\/(?:index\.html|admin\.html|app\.js|styles\.css)|index\.html|flix\/index\.html|sports\/index\.html|gym\/index\.html|gym\/img\/[A-Za-z0-9_\-]+\.(?:jpg|jpeg|png|webp|avif))$/;
+    const ALLOWED_STATIC_RE = /^\/(public\/(?:index\.html|admin\.html|hub\.html|app\.js|styles\.css)|index\.html|flix\/index\.html|sports\/index\.html|gym\/index\.html|gym\/img\/[A-Za-z0-9_\-]+\.(?:jpg|jpeg|png|webp|avif))$/;
     if (!ALLOWED_STATIC_RE.test(assetPath)) {
       return new Response("404 Not Found", { status: 404, headers: buildSecurityHeaders(path, { "Content-Type": "text/plain; charset=utf-8" }) });
     }
@@ -1094,7 +1136,7 @@ export default {
     const isImmutableMedia = assetPath.startsWith("/gym/img/");
     const bypassCache = url.searchParams.get("nocache") === "1";
     const cache = caches.default;
-    const cacheKey = new Request(`${url.origin}${seoSlug ? `/watch/${seoSlug}` : assetPath}`, { method: "GET" });
+    const cacheKey = new Request(`${url.origin}${seoSlug ? `/watch/${seoSlug}` : assetPath}?cv=${CACHE_VER}`, { method: "GET" });
 
     if (!bypassCache && request.method === "GET") {
       const hit = await cache.match(cacheKey);
