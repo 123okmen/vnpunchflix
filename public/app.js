@@ -188,12 +188,13 @@ async function ensureMovieD1Id(movie) {
 
 // ==================== ROUTING & SEO ====================
 function navigateTo(path, push = true) {
-  cleanupWatchPlayer();
+  const isWatchTarget = /^\/(?:watch|movie)\//.test(path);
+  cleanupWatchPlayer(!isWatchTarget);
   cleanupHoverPreview();
-  if (push && location.pathname !== path) {
+  if (push && (location.pathname + location.search) !== path) {
     history.pushState({}, "", path);
   }
-  renderRoute(path);
+  renderRoute(path.split("?")[0]);
 }
 
 window.addEventListener("popstate", () => {
@@ -493,6 +494,9 @@ function createMovieCard(movie, opts = {}) {
     <div class="poster-box">
       <img src="${esc(movie.poster)}" alt="${esc(movie.title)}" loading="lazy" decoding="async" />
       <div class="absolute top-2 left-2 flex gap-1 z-10">${badgeLeft}</div>
+      <button type="button" class="card-party-btn absolute top-2 right-2 z-20 w-7 h-7 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white text-[11px] flex items-center justify-center shadow-lg transition-transform hover:scale-110" title="Xem Chung (Gọi Video) phim này">
+        <i class="fa-solid fa-video"></i>
+      </button>
       <div class="absolute bottom-2 right-2 z-10">${badgeRight}</div>
       ${pct > 0 ? `<div class="absolute inset-x-0 bottom-0 h-1.5 bg-zinc-800 z-20"><div class="h-full bg-[#e50914]" style="width:${Math.min(100, pct)}%"></div></div>` : ""}
     </div>
@@ -504,6 +508,10 @@ function createMovieCard(movie, opts = {}) {
       </div>
     </div>
   `;
+  card.querySelector(".card-party-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openPartyModalForMovie(movie);
+  });
   attachHoverPreview(card, movie.trailerUrl);
   return card;
 }
@@ -641,6 +649,8 @@ function renderHeroBanner(movie) {
   document.getElementById("hero-type").textContent = movie.epStatus || (movie.type === "SERIES" ? "PHIM BỘ" : "PHIM LẺ");
   document.getElementById("hero-genres").innerHTML = (movie.genres || []).slice(0, 4).map(g => `<span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">${esc(g)}</span>`).join("");
   document.getElementById("hero-play-btn").onclick = () => navigateTo(`/watch/${movie.slug}`);
+  const heroPartyBtn = document.getElementById("hero-party-btn");
+  if (heroPartyBtn) heroPartyBtn.onclick = () => openPartyModalForMovie(movie);
   document.getElementById("hero-detail-btn").onclick = () => openMovieDetail(movie);
   document.getElementById("hero-watchlist-btn").onclick = () => toggleWatchlistForMovie(movie);
 }
@@ -829,6 +839,8 @@ function openMovieDetail(movie) {
   document.getElementById("dm-desc").textContent = movie.description || `${movie.title} — Xem trực tuyến chuẩn HLS Full HD trên VNPunchFlix.`;
   document.getElementById("dm-genres").innerHTML = (movie.genres || []).slice(0, 5).map(g => `<span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">${esc(g)}</span>`).join("");
   document.getElementById("dm-watch-btn").onclick = () => { closeDetailModal(); navigateTo(`/watch/${movie.slug}`); };
+  const dmPartyBtn = document.getElementById("dm-party-btn");
+  if (dmPartyBtn) dmPartyBtn.onclick = () => { closeDetailModal(); openPartyModalForMovie(movie); };
   document.getElementById("dm-list-btn").onclick = () => toggleWatchlistForMovie(movie);
   document.getElementById("detail-modal").classList.remove("hidden");
 }
@@ -856,12 +868,12 @@ function toggleCurrentWatchlist() {
 }
 
 // ==================== PRO WATCH PAGE (D1 + KKPHIM HLS + NGUONC EMBED) ====================
-function cleanupWatchPlayer() {
+function cleanupWatchPlayer(closeParty = true) {
   clearInterval(state.progressTimer);
   clearInterval(state.nextEpTimer);
   state.progressTimer = null;
   state.nextEpTimer = null;
-  leaveQuickWatchParty(true);
+  if (closeParty) leaveQuickWatchParty(true);
   if (state.hls) { try { state.hls.destroy(); } catch {} state.hls = null; }
   const vid = document.getElementById("watch-video");
   if (vid) {
@@ -1027,7 +1039,14 @@ async function loadWatchPage(slug) {
   if (movie.id) await loadComments(movie.id);
 
   const qp = new URLSearchParams(location.search);
-  if (qp.get("room")) joinQuickWatchParty(qp.get("room").toUpperCase(), false);
+  const urlRoom = (qp.get("room") || "").trim().toUpperCase();
+  if (urlRoom && (!party.active || party.room !== urlRoom)) {
+    const isHost = qp.get("host") === "1";
+    const savedName = localStorage.getItem("vnpf_party_name") || state.activeProfile?.name || state.user?.email?.split("@")[0] || "Khách";
+    startWatchPartySession(urlRoom, savedName, isHost, party.password || "");
+  } else if (party.active && party.isHost && movie && party.ws && party.ws.readyState === WebSocket.OPEN) {
+    syncMovieStateToRoom();
+  }
 }
 
 function renderServerTabs() {
@@ -1172,6 +1191,17 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
 
   applySubtitleMode();
   startProgressAutoSave();
+
+  // Sync episode switch to Watch Party room if active
+  if (party.active && !party.applyingRemote && party.ws && party.ws.readyState === WebSocket.OPEN) {
+    party.ws.send(JSON.stringify({
+      action: "change_ep",
+      room: party.room,
+      slug: state.currentMovie?.slug || "",
+      ep_idx: idx,
+      ep_name: ep.title || `Tập ${idx + 1}`
+    }));
+  }
 }
 
 function setHlsQuality(val) {
@@ -1182,7 +1212,12 @@ function setHlsQuality(val) {
 }
 function setPlaybackSpeed(rate) {
   const vid = document.getElementById("watch-video");
-  if (vid) vid.playbackRate = Number(rate) || 1.0;
+  const r = Number(rate) || 1.0;
+  if (vid) vid.playbackRate = r;
+  party.baseRate = r;
+  if (party.active && !party.applyingRemote && party.ws && party.ws.readyState === WebSocket.OPEN) {
+    party.ws.send(JSON.stringify({ action: "rate", room: party.room, rate: r, time: vid ? vid.currentTime : 0 }));
+  }
 }
 function applySubtitleMode() {
   const vid = document.getElementById("watch-video");
@@ -1377,64 +1412,857 @@ async function deleteComment(cid) {
   }
 }
 
-// ==================== QUICK WATCH PARTY SYNC OVER /ws/party ====================
-function toggleQuickWatchParty() {
-  if (state.partyWs) return leaveQuickWatchParty();
-  joinQuickWatchParty("VNPF" + Math.floor(1000 + Math.random() * 9000), true);
+// ==================== PRO WATCH PARTY ENGINE v2.2 (NATIVE WEBRTC FACE-TO-FACE + ANTI-LAG) ====================
+const PARTY_RTC_CONFIG = {
+  iceServers: [
+    { urls: "stun:136.85.54.204:3478" },
+    {
+      urls: [
+        "turn:136.85.54.204:3478?transport=udp",
+        "turn:136.85.54.204:3478?transport=tcp"
+      ],
+      username: "puchflix",
+      credential: "PuchTurn2026SG!"
+    },
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" }
+  ],
+  iceCandidatePoolSize: 6
+};
+
+const party = {
+  active: false,
+  room: "",
+  user: "",
+  password: "",
+  isHost: false,
+  hostOnly: false,
+  clientId: "",
+  ws: null,
+  localStream: null,
+  micEnabled: true,
+  camEnabled: true,
+  facingMode: "user",
+  peers: {},          // peerId -> RTCPeerConnection
+  pendingIce: {},     // peerId -> RTCIceCandidateInit[]
+  peerNames: {},      // peerId -> name
+  remoteStreams: {},  // peerId -> MediaStream
+  applyingRemote: false,
+  baseRate: 1.0,
+  heartbeatTimer: null,
+  pingTimer: null,
+  reconnectTimer: null,
+  driftResetTimer: null,
+  pendingMovie: null
+};
+
+function getDefaultPartyName() {
+  return localStorage.getItem("vnpf_party_name") || state.activeProfile?.name || state.user?.email?.split("@")[0] || "Bạn";
 }
-function joinQuickWatchParty(room, isHost) {
-  leaveQuickWatchParty(true);
-  const user = state.activeProfile?.name || state.user?.email?.split("@")[0] || "Khách";
-  const wsUrl = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws/party?room=${encodeURIComponent(room)}&user=${encodeURIComponent(user)}&host=${isHost ? "1" : "0"}`;
-  const ws = new WebSocket(wsUrl);
-  state.partyWs = ws;
-  state.partyRoom = room;
-  document.getElementById("quick-party-bar").classList.remove("hidden");
+
+function openPartyModalForMovie(movie) {
+  party.pendingMovie = movie || null;
+  document.getElementById("pm-movie-title").textContent = movie ? `Xem Chung: ${movie.title}` : "Tạo hoặc Vào Phòng Xem Chung";
+  document.getElementById("pm-create-name").value = getDefaultPartyName();
+  document.getElementById("pm-join-name").value = getDefaultPartyName();
+  document.getElementById("pm-create-pass").value = "";
+  document.getElementById("pm-join-code").value = "";
+  document.getElementById("pm-join-pass").value = "";
+  switchPartyModalTab("create");
+  document.getElementById("party-modal").classList.remove("hidden");
+}
+
+function openPartyModalForCurrent() {
+  if (party.active) {
+    copyQuickPartyLink();
+    return;
+  }
+  openPartyModalForMovie(state.currentMovie);
+}
+
+function openPartyJoinModal() {
+  party.pendingMovie = state.currentMovie || null;
+  document.getElementById("pm-movie-title").textContent = "Tham Gia / Tạo Phòng Xem Chung";
+  document.getElementById("pm-create-name").value = getDefaultPartyName();
+  document.getElementById("pm-join-name").value = getDefaultPartyName();
+  switchPartyModalTab(state.currentMovie ? "create" : "join");
+  document.getElementById("party-modal").classList.remove("hidden");
+}
+
+function closePartyModal() {
+  document.getElementById("party-modal").classList.add("hidden");
+}
+
+function switchPartyModalTab(tab) {
+  const isJoin = tab === "join";
+  document.getElementById("pm-form-create").classList.toggle("hidden", isJoin);
+  document.getElementById("pm-form-join").classList.toggle("hidden", !isJoin);
+  document.getElementById("pm-tab-create").className = isJoin
+    ? "flex-1 py-2 rounded-lg text-zinc-400 text-xs font-extrabold"
+    : "flex-1 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-extrabold";
+  document.getElementById("pm-tab-join").className = isJoin
+    ? "flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-extrabold"
+    : "flex-1 py-2 rounded-lg text-zinc-400 text-xs font-extrabold";
+}
+
+async function submitCreateParty(e) {
+  e.preventDefault();
+  const name = document.getElementById("pm-create-name").value.trim() || "Chủ phòng";
+  const pass = document.getElementById("pm-create-pass").value.trim();
+  localStorage.setItem("vnpf_party_name", name);
+  const room = "VNPF" + Math.floor(1000 + Math.random() * 9000);
+  closePartyModal();
+
+  const targetMovie = party.pendingMovie || state.currentMovie || state.d1Movies[0];
+  party.password = pass;
+  if (targetMovie && targetMovie.slug) {
+    const targetUrl = `/watch/${targetMovie.slug}?room=${room}&host=1`;
+    if (location.pathname !== `/watch/${targetMovie.slug}`) {
+      navigateTo(targetUrl);
+      return;
+    }
+    history.replaceState({}, "", targetUrl);
+  }
+  await startWatchPartySession(room, name, true, pass);
+}
+
+async function submitJoinParty(e) {
+  e.preventDefault();
+  const code = document.getElementById("pm-join-code").value.trim().toUpperCase();
+  const name = document.getElementById("pm-join-name").value.trim() || "Thành viên";
+  const pass = document.getElementById("pm-join-pass").value.trim();
+  if (!code) return showToast("⚠️ Vui lòng nhập mã phòng!");
+  localStorage.setItem("vnpf_party_name", name);
+  closePartyModal();
+
+  party.password = pass;
+  // Make sure watch view is visible even before host syncs movie slug
+  if (document.getElementById("view-watch").classList.contains("hidden")) {
+    document.getElementById("view-home").classList.add("hidden");
+    document.getElementById("view-profile").classList.add("hidden");
+    document.getElementById("view-watch").classList.remove("hidden");
+  }
+  await startWatchPartySession(code, name, false, pass);
+}
+
+// Lightweight Low-CPU Camera + Echo-Cancelled Audio Capture
+async function acquireLocalMedia(facingMode = "user") {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById("local-cam-placeholder")?.classList.remove("hidden");
+    showToast("ℹ️ Trình duyệt không hỗ trợ Camera/Mic — bạn vẫn xem được mặt bạn bè!");
+    return null;
+  }
+  const attempts = [
+    {
+      video: { width: { ideal: 320, max: 480 }, height: { ideal: 240, max: 360 }, frameRate: { ideal: 20, max: 24 }, facingMode },
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    },
+    { video: true, audio: true },
+    { video: true, audio: false },
+    { video: false, audio: true }
+  ];
+  let stream = null;
+  for (const c of attempts) {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(c);
+      if (stream) break;
+    } catch {}
+  }
+  party.localStream = stream;
+  const lv = document.getElementById("party-local-video");
+  const ph = document.getElementById("local-cam-placeholder");
+  if (stream && lv) {
+    lv.srcObject = stream;
+    lv.muted = true;
+    lv.play().catch(() => {});
+    const hasVid = stream.getVideoTracks().length > 0;
+    party.camEnabled = hasVid;
+    party.micEnabled = stream.getAudioTracks().length > 0;
+    ph?.classList.toggle("hidden", hasVid);
+  } else {
+    party.camEnabled = false;
+    party.micEnabled = false;
+    ph?.classList.remove("hidden");
+  }
+  updatePartyMediaButtons();
+  return stream;
+}
+
+function updatePartyMediaButtons() {
+  const micIcon = document.getElementById("qp-mic-icon");
+  const micBtn = document.getElementById("qp-mic-btn");
+  const micDot = document.getElementById("party-local-mic-dot");
+  const camIcon = document.getElementById("qp-cam-icon");
+  const camBtn = document.getElementById("qp-cam-btn");
+
+  if (micIcon && micBtn) {
+    micIcon.className = party.micEnabled ? "fa-solid fa-microphone" : "fa-solid fa-microphone-slash";
+    micBtn.className = party.micEnabled
+      ? "px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-emerald-400 text-xs font-extrabold flex items-center gap-1.5"
+      : "px-2.5 py-1.5 rounded-xl bg-red-600/30 hover:bg-red-600/50 border border-red-500/40 text-red-300 text-xs font-extrabold flex items-center gap-1.5";
+  }
+  if (micDot) micDot.className = party.micEnabled ? "fa-solid fa-microphone text-emerald-400" : "fa-solid fa-microphone-slash text-red-400";
+  if (camIcon && camBtn) {
+    camIcon.className = party.camEnabled ? "fa-solid fa-video" : "fa-solid fa-video-slash";
+    camBtn.className = party.camEnabled
+      ? "px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-purple-300 text-xs font-extrabold flex items-center gap-1.5"
+      : "px-2.5 py-1.5 rounded-xl bg-red-600/30 hover:bg-red-600/50 border border-red-500/40 text-red-300 text-xs font-extrabold flex items-center gap-1.5";
+  }
+}
+
+async function togglePartyMic() {
+  if (!party.localStream || !party.localStream.getAudioTracks().length) {
+    await acquireLocalMedia(party.facingMode);
+    if (party.localStream) await renegotiateAllPeers();
+    return;
+  }
+  party.micEnabled = !party.micEnabled;
+  party.localStream.getAudioTracks().forEach(t => { t.enabled = party.micEnabled; });
+  updatePartyMediaButtons();
+}
+
+async function togglePartyCam() {
+  if (!party.localStream || !party.localStream.getVideoTracks().length) {
+    await acquireLocalMedia(party.facingMode);
+    if (party.localStream) await renegotiateAllPeers();
+    return;
+  }
+  party.camEnabled = !party.camEnabled;
+  party.localStream.getVideoTracks().forEach(t => { t.enabled = party.camEnabled; });
+  document.getElementById("local-cam-placeholder")?.classList.toggle("hidden", party.camEnabled);
+  updatePartyMediaButtons();
+}
+
+async function flipPartyCamera() {
+  if (!party.localStream) return;
+  const nextMode = party.facingMode === "user" ? "environment" : "user";
+  try {
+    const newStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 320, max: 480 }, height: { ideal: 240, max: 360 }, frameRate: { ideal: 20, max: 24 }, facingMode: nextMode },
+      audio: false
+    });
+    const newTrack = newStream.getVideoTracks()[0];
+    if (!newTrack) return;
+    party.localStream.getVideoTracks().forEach(t => { t.stop(); party.localStream.removeTrack(t); });
+    party.localStream.addTrack(newTrack);
+    party.facingMode = nextMode;
+    document.getElementById("local-cam-tile")?.classList.toggle("local-mirror", nextMode === "user");
+    const lv = document.getElementById("party-local-video");
+    if (lv) lv.srcObject = party.localStream;
+
+    for (const pc of Object.values(party.peers)) {
+      const sender = pc.getSenders().find(s => s.track && s.track.kind === "video");
+      if (sender) await sender.replaceTrack(newTrack).catch(() => {});
+    }
+    showToast(nextMode === "user" ? "📷 Đã chuyển Camera trước" : "📷 Đã chuyển Camera sau");
+  } catch {
+    showToast("ℹ️ Thiết bị chỉ có 1 camera.");
+  }
+}
+
+// Cap outgoing video bitrate to 320 kbps so facecams NEVER lag 1080p HLS movie playback
+async function applyLowLagBitrateCap(pc) {
+  try {
+    for (const sender of pc.getSenders()) {
+      if (sender.track && sender.track.kind === "video") {
+        const params = sender.getParameters();
+        if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+        params.encodings[0].maxBitrate = 320000;
+        params.encodings[0].maxFramerate = 24;
+        await sender.setParameters(params);
+      }
+    }
+  } catch {}
+}
+
+function ensureRemoteCamTile(peerId, name) {
+  const grid = document.getElementById("party-cams-grid");
+  if (!grid || !peerId) return null;
+  const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, "");
+  if (name) party.peerNames[safeId] = name;
+  const displayName = party.peerNames[safeId] || "Thành viên";
+
+  let tile = document.getElementById(`cam-tile-${safeId}`);
+  if (!tile) {
+    tile = document.createElement("div");
+    tile.id = `cam-tile-${safeId}`;
+    tile.className = "cam-tile";
+    tile.innerHTML = `
+      <video id="cam-vid-${safeId}" autoplay playsinline></video>
+      <div id="cam-wait-${safeId}" class="absolute inset-0 bg-zinc-900/95 flex flex-col items-center justify-center gap-1 text-zinc-400">
+        <span class="text-2xl">👤</span>
+        <span class="text-[10px] font-bold">Đang nối hình...</span>
+      </div>
+      <button type="button" id="cam-mute-${safeId}" onclick="toggleRemoteAudio('${safeId}')" class="absolute top-1.5 right-1.5 z-20 w-7 h-7 rounded-full bg-black/75 hover:bg-purple-600 text-white text-xs flex items-center justify-center border border-white/15" title="Bật/Tắt tiếng người này">🔊</button>
+      <div class="absolute bottom-1.5 inset-x-1.5 flex items-center justify-between bg-black/70 px-2 py-0.5 rounded-lg text-[10px] font-extrabold text-white">
+        <span id="cam-name-${safeId}" class="truncate">${esc(displayName)}</span>
+        <span id="cam-state-${safeId}" class="text-emerald-400 text-[9px]">HD</span>
+      </div>
+    `;
+    grid.appendChild(tile);
+  } else {
+    const nm = document.getElementById(`cam-name-${safeId}`);
+    if (nm) nm.textContent = displayName;
+  }
+  return tile;
+}
+
+function toggleRemoteAudio(safeId) {
+  const v = document.getElementById(`cam-vid-${safeId}`);
+  const b = document.getElementById(`cam-mute-${safeId}`);
+  if (!v || !b) return;
+  v.muted = !v.muted;
+  if (!v.muted) v.play().catch(() => {});
+  b.textContent = v.muted ? "🔇" : "🔊";
+}
+
+function attachRemoteStream(peerId, stream) {
+  const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, "");
+  ensureRemoteCamTile(safeId, party.peerNames[safeId]);
+  const v = document.getElementById(`cam-vid-${safeId}`);
+  const wait = document.getElementById(`cam-wait-${safeId}`);
+  const btn = document.getElementById(`cam-mute-${safeId}`);
+  if (!v) return;
+  if (v.srcObject !== stream) v.srcObject = stream;
+  v.playsInline = true;
+  v.autoplay = true;
+  if (wait) wait.classList.add("hidden");
+
+  v.muted = false;
+  v.play().then(() => {
+    if (btn) btn.textContent = "🔊";
+  }).catch(() => {
+    // Autoplay policy fallback on mobile Safari/Chrome: start muted & highlight audio button
+    v.muted = true;
+    if (btn) btn.textContent = "🔇";
+    v.play().catch(() => {});
+    showToast(`🔊 Bấm nút 🔇 trên ô camera ${party.peerNames[safeId] || "bạn bè"} để bật tiếng!`);
+  });
+}
+
+function createPeerConnection(peerId, peerName) {
+  const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, "");
+  closePeerConnection(safeId, false);
+  ensureRemoteCamTile(safeId, peerName);
+
+  const pc = new RTCPeerConnection(PARTY_RTC_CONFIG);
+  party.peers[safeId] = pc;
+  party.pendingIce[safeId] = [];
+
+  if (party.localStream) {
+    party.localStream.getTracks().forEach(track => pc.addTrack(track, party.localStream));
+    // Ensure receive capability even if local user only has audio or only video
+    if (!party.localStream.getVideoTracks().length) pc.addTransceiver("video", { direction: "recvonly" });
+    if (!party.localStream.getAudioTracks().length) pc.addTransceiver("audio", { direction: "recvonly" });
+  } else {
+    pc.addTransceiver("video", { direction: "recvonly" });
+    pc.addTransceiver("audio", { direction: "recvonly" });
+  }
+
+  pc.ontrack = (ev) => {
+    let stream = ev.streams && ev.streams[0];
+    if (!stream) {
+      if (!party.remoteStreams[safeId]) party.remoteStreams[safeId] = new MediaStream();
+      party.remoteStreams[safeId].addTrack(ev.track);
+      stream = party.remoteStreams[safeId];
+    }
+    attachRemoteStream(safeId, stream);
+  };
+
+  pc.onicecandidate = (ev) => {
+    if (ev.candidate && party.ws && party.ws.readyState === WebSocket.OPEN) {
+      party.ws.send(JSON.stringify({ action: "rtc_ice", room: party.room, to: safeId, candidate: ev.candidate }));
+    }
+  };
+
+  pc.oniceconnectionstatechange = () => {
+    const stEl = document.getElementById(`cam-state-${safeId}`);
+    const st = pc.iceConnectionState;
+    if (stEl) {
+      stEl.textContent = (st === "connected" || st === "completed") ? "🟢 HD" : (st === "failed" ? "🔴 Lỗi" : "🟡 ...");
+    }
+    if (st === "connected" || st === "completed") {
+      applyLowLagBitrateCap(pc);
+    } else if (st === "failed" && party.active) {
+      // Automatic ICE restart on WiFi <-> 4G switch
+      pc.restartIce?.();
+    }
+  };
+
+  return pc;
+}
+
+async function sendRtcOffer(peerId, peerName) {
+  const pc = createPeerConnection(peerId, peerName);
+  try {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    if (party.ws && party.ws.readyState === WebSocket.OPEN) {
+      party.ws.send(JSON.stringify({ action: "rtc_offer", room: party.room, to: peerId, sdp: pc.localDescription }));
+    }
+  } catch (e) { console.warn("RTC offer error:", e); }
+}
+
+async function handleRtcOffer(fromId, fromName, sdp) {
+  const pc = createPeerConnection(fromId, fromName);
+  try {
+    await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+    await flushPendingIce(fromId);
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    if (party.ws && party.ws.readyState === WebSocket.OPEN) {
+      party.ws.send(JSON.stringify({ action: "rtc_answer", room: party.room, to: fromId, sdp: pc.localDescription }));
+    }
+  } catch (e) { console.warn("RTC answer error:", e); }
+}
+
+async function handleRtcAnswer(fromId, sdp) {
+  const pc = party.peers[fromId];
+  if (!pc) return;
+  try {
+    await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+    await flushPendingIce(fromId);
+  } catch (e) { console.warn("RTC setRemoteAnswer error:", e); }
+}
+
+async function handleRtcIce(fromId, candidate) {
+  if (!candidate) return;
+  const pc = party.peers[fromId];
+  if (!pc || !pc.remoteDescription) {
+    if (!party.pendingIce[fromId]) party.pendingIce[fromId] = [];
+    party.pendingIce[fromId].push(candidate);
+    return;
+  }
+  try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch {}
+}
+
+async function flushPendingIce(peerId) {
+  const pc = party.peers[peerId];
+  const list = party.pendingIce[peerId] || [];
+  party.pendingIce[peerId] = [];
+  if (!pc) return;
+  for (const c of list) {
+    try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch {}
+  }
+}
+
+async function renegotiateAllPeers() {
+  for (const pid of Object.keys(party.peers)) {
+    await sendRtcOffer(pid, party.peerNames[pid]);
+  }
+}
+
+function closePeerConnection(peerId, removeTile = true) {
+  const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, "");
+  if (party.peers[safeId]) {
+    try { party.peers[safeId].close(); } catch {}
+    delete party.peers[safeId];
+  }
+  delete party.pendingIce[safeId];
+  delete party.remoteStreams[safeId];
+  if (removeTile) {
+    document.getElementById(`cam-tile-${safeId}`)?.remove();
+  }
+}
+
+// ==================== WATCH PARTY SESSION, DRIFT SYNC, CHAT & EMOJI ====================
+function enablePartyTheaterUI(room, user, isHost) {
+  document.getElementById("watch-stage-grid")?.classList.add("party-theater-active");
+  document.getElementById("party-sidebar")?.classList.remove("hidden");
+  document.getElementById("quick-party-bar")?.classList.remove("hidden");
   document.getElementById("qp-room-code").textContent = room;
-  document.getElementById("watch-party-btn-label").textContent = `Phòng ${room}`;
-  ws.onmessage = (ev) => {
+  document.getElementById("party-local-name").textContent = `${user}${isHost ? " (Host)" : ""}`;
+  document.getElementById("watch-party-btn-label").textContent = `Phòng ${room} (Copy Link)`;
+  updatePartyHostLockUI();
+}
+
+function updatePartyHostLockUI() {
+  const btn = document.getElementById("qp-host-lock-btn");
+  const lbl = document.getElementById("qp-host-lock-lbl");
+  if (!btn) return;
+  btn.classList.toggle("hidden", !party.isHost);
+  btn.classList.toggle("flex", party.isHost);
+  if (lbl) lbl.textContent = party.hostOnly ? "Chỉ Host" : "Mở ĐK";
+  btn.className = party.isHost
+    ? (party.hostOnly
+        ? "px-2.5 py-1.5 rounded-xl bg-amber-600/35 border border-amber-400/60 text-amber-200 text-xs font-extrabold flex items-center gap-1"
+        : "px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-amber-600/40 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1")
+    : "hidden";
+}
+
+function updatePartyPingBadge(ms) {
+  const el = document.getElementById("qp-ping-badge");
+  if (!el) return;
+  el.textContent = `${ms} ms`;
+  el.className = ms < 90
+    ? "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300"
+    : ms < 220
+      ? "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-500/40 text-amber-300"
+      : "text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-red-950/80 border border-red-500/40 text-red-300";
+}
+
+function syncMovieStateToRoom() {
+  if (!party.active || !party.ws || party.ws.readyState !== WebSocket.OPEN || !state.currentMovie) return;
+  const vid = document.getElementById("watch-video");
+  party.ws.send(JSON.stringify({
+    action: "update_movie_state",
+    room: party.room,
+    state: {
+      slug: state.currentMovie.slug,
+      title: state.currentMovie.title,
+      ep_idx: state.currentEpIndex || 0,
+      time: vid ? (vid.currentTime || 0) : 0,
+      rate: vid ? (vid.playbackRate || 1.0) : 1.0,
+      playing: vid ? !vid.paused : false
+    }
+  }));
+}
+
+function applySmartDriftSync(targetTime, isPlaying, targetRate = 1.0, forceSnap = false) {
+  const vid = document.getElementById("watch-video");
+  if (!vid || vid.classList.contains("hidden")) return;
+  party.applyingRemote = true;
+  const safeRate = Math.min(2.0, Math.max(0.5, Number(targetRate) || 1.0));
+  party.baseRate = safeRate;
+  const drift = Number(targetTime || 0) - Number(vid.currentTime || 0);
+  const absDrift = Math.abs(drift);
+
+  if (forceSnap || absDrift > 2.5) {
+    vid.currentTime = Number(targetTime || 0);
+    vid.playbackRate = safeRate;
+  } else if (absDrift >= 0.65 && isPlaying) {
+    // Gentle playbackRate catch-up: zero stutter!
+    vid.playbackRate = Math.min(2.0, Math.max(0.5, safeRate * (drift > 0 ? 1.08 : 0.92)));
+    clearTimeout(party.driftResetTimer);
+    party.driftResetTimer = setTimeout(() => {
+      if (vid) vid.playbackRate = party.baseRate || 1.0;
+    }, 2000);
+  } else {
+    vid.playbackRate = safeRate;
+  }
+  if (isPlaying && vid.paused) vid.play().catch(() => {});
+  if (!isPlaying && !vid.paused) vid.pause();
+  setTimeout(() => { party.applyingRemote = false; }, 500);
+}
+
+async function startWatchPartySession(room, user, isHost, password = "") {
+  leaveQuickWatchParty(true);
+  party.active = true;
+  party.room = room;
+  party.user = user;
+  party.isHost = isHost;
+  party.password = password;
+
+  enablePartyTheaterUI(room, user, isHost);
+  appendPartyChatLine("", `Đang bật camera & kết nối phòng ${room}...`, "", true);
+
+  // Acquire lightweight facecam BEFORE opening WS so tracks are ready for first WebRTC Offer/Answer!
+  await acquireLocalMedia(party.facingMode);
+  connectPartyWebSocket();
+}
+
+function connectPartyWebSocket() {
+  clearInterval(party.pingTimer);
+  clearInterval(party.heartbeatTimer);
+  clearTimeout(party.reconnectTimer);
+  if (party.ws) { try { party.ws.onclose = null; party.ws.close(); } catch {} }
+
+  const passQ = party.password ? `&pass=${encodeURIComponent(party.password)}` : "";
+  const wsUrl = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws/party?room=${encodeURIComponent(party.room)}&user=${encodeURIComponent(party.user)}&host=${party.isHost ? "1" : "0"}${passQ}`;
+  const ws = new WebSocket(wsUrl);
+  party.ws = ws;
+
+  ws.onopen = () => {
+    if (party.isHost && party.password) {
+      ws.send(JSON.stringify({ action: "set_password", room: party.room, password: party.password }));
+    }
+    if (party.isHost && state.currentMovie) syncMovieStateToRoom();
+
+    party.pingTimer = setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ action: "ping", t: Date.now() }));
+    }, 8000);
+    ws.send(JSON.stringify({ action: "ping", t: Date.now() }));
+
+    if (party.isHost) {
+      party.heartbeatTimer = setInterval(() => {
+        if (ws.readyState !== WebSocket.OPEN || !party.active) return;
+        const vid = document.getElementById("watch-video");
+        if (!vid || vid.classList.contains("hidden")) return;
+        ws.send(JSON.stringify({
+          action: "heartbeat",
+          room: party.room,
+          time: vid.currentTime || 0,
+          playing: !vid.paused,
+          rate: vid.playbackRate || 1.0
+        }));
+      }, 5000);
+    }
+  };
+
+  ws.onmessage = async (ev) => {
     try {
       const d = JSON.parse(ev.data);
-      const vid = document.getElementById("watch-video");
-      if (d.type === "welcome" || d.type === "member_joined" || d.type === "member_left") {
-        document.getElementById("qp-status").textContent = `🟢 ${d.members || 1} người đang xem chung`;
-      } else if (d.action === "play" && vid) {
-        state.partyApplying = true;
-        if (Math.abs(vid.currentTime - d.time) > 1.5) vid.currentTime = d.time;
-        vid.play().catch(() => {});
-        setTimeout(() => { state.partyApplying = false; }, 450);
-      } else if (d.action === "pause" && vid) {
-        state.partyApplying = true;
-        vid.currentTime = d.time;
-        vid.pause();
-        setTimeout(() => { state.partyApplying = false; }, 450);
-      } else if (d.action === "seek" && vid) {
-        state.partyApplying = true;
-        vid.currentTime = d.time;
-        setTimeout(() => { state.partyApplying = false; }, 450);
+      if (d.type === "pong") {
+        if (d.t) updatePartyPingBadge(Math.max(1, Date.now() - Number(d.t)));
+        return;
       }
-    } catch {}
+      if (d.type === "password_required") {
+        const pw = prompt(d.msg || "Phòng có mật khẩu. Nhập mật khẩu để vào:");
+        if (pw !== null) {
+          party.password = pw.trim();
+          ws.send(JSON.stringify({ action: "join", room_id: party.room, password: party.password, user: party.user, is_host: false }));
+        } else {
+          leaveQuickWatchParty();
+        }
+        return;
+      }
+      if (d.type === "error") { showToast("❌ " + (d.msg || "Lỗi phòng")); return; }
+
+      if (d.type === "welcome") {
+        party.clientId = d.client_id || "";
+        party.hostOnly = Boolean(d.host_only);
+        updatePartyHostLockUI();
+        document.getElementById("qp-status").textContent = `${d.members || 1} người trong phòng`;
+        appendPartyChatLine("", `Đã vào phòng ${party.room} (${d.members || 1} người)`, "", true);
+
+        // Auto-open Host's movie & episode if guest joined via room code or different URL
+        if (!party.isHost && d.state && d.state.slug) {
+          if (!state.currentMovie || state.currentMovie.slug !== d.state.slug) {
+            history.replaceState({}, "", `/watch/${d.state.slug}?room=${party.room}`);
+            await loadWatchPage(d.state.slug);
+          }
+          setTimeout(() => {
+            if (d.state.ep_idx !== undefined && state.currentEpisodes[d.state.ep_idx] && state.currentEpIndex !== d.state.ep_idx) {
+              party.applyingRemote = true;
+              playEpisodeAtIndex(d.state.ep_idx, d.state.time || 0);
+              setTimeout(() => { party.applyingRemote = false; }, 700);
+            } else {
+              applySmartDriftSync(d.state.time, d.state.playing, d.state.rate, true);
+            }
+          }, 500);
+        }
+
+        // Zero-Glare WebRTC Mesh: newly joined peer initiates Offers to all existing peers
+        if (Array.isArray(d.peers)) {
+          for (const p of d.peers) {
+            if (p.peer_id && p.peer_id !== party.clientId) {
+              await sendRtcOffer(p.peer_id, p.user);
+            }
+          }
+        }
+        return;
+      }
+
+      if (d.type === "member_joined") {
+        document.getElementById("qp-status").textContent = `${d.members || 2} người trong phòng`;
+        if (d.peer_id) ensureRemoteCamTile(d.peer_id, d.user);
+        appendPartyChatLine("", `${d.user || "Bạn mới"} đã vào phòng`, "", true);
+        showToast(`👋 ${d.user || "Bạn mới"} vừa vào phòng Xem Chung!`);
+        if (party.isHost && state.currentMovie) syncMovieStateToRoom();
+        return;
+      }
+
+      if (d.type === "member_left") {
+        document.getElementById("qp-status").textContent = `${d.members || 1} người trong phòng`;
+        if (d.peer_id) closePeerConnection(d.peer_id, true);
+        appendPartyChatLine("", `${d.user || "Thành viên"} đã rời phòng`, "", true);
+        return;
+      }
+
+      if (d.type === "rtc_offer") { await handleRtcOffer(d.from, d.user, d.sdp); return; }
+      if (d.type === "rtc_answer") { await handleRtcAnswer(d.from, d.sdp); return; }
+      if (d.type === "rtc_ice") { await handleRtcIce(d.from, d.candidate); return; }
+
+      if (d.type === "chat") {
+        appendPartyChatLine(d.user, d.text, d.ts, false);
+        return;
+      }
+      if (d.type === "reaction") {
+        spawnPartyEmoji(d.emoji);
+        return;
+      }
+      if (d.type === "heartbeat") {
+        if (!party.isHost) applySmartDriftSync(d.time, d.playing, d.rate, false);
+        return;
+      }
+      if (d.type === "sync_snapshot" && d.state) {
+        if (d.state.slug && (!state.currentMovie || state.currentMovie.slug !== d.state.slug)) {
+          history.replaceState({}, "", `/watch/${d.state.slug}?room=${party.room}`);
+          await loadWatchPage(d.state.slug);
+        }
+        applySmartDriftSync(d.state.time, d.state.playing, d.state.rate, true);
+        showToast("⚡ Đã đồng bộ chính xác từng giây với phòng!");
+        return;
+      }
+      if (d.type === "host_only_updated") {
+        party.hostOnly = Boolean(d.enabled);
+        updatePartyHostLockUI();
+        showToast(party.hostOnly ? "🔒 Chỉ Chủ phòng được tua/tạm dừng" : "🔓 Đã mở quyền điều khiển cho cả phòng");
+        return;
+      }
+      if (d.action === "room_state_updated" && d.state && d.state.slug) {
+        if (!state.currentMovie || state.currentMovie.slug !== d.state.slug) {
+          showToast(`🎬 ${d.user || "Phòng"} đổi sang phim: ${d.state.title || d.state.slug}`);
+          history.replaceState({}, "", `/watch/${d.state.slug}?room=${party.room}`);
+          await loadWatchPage(d.state.slug);
+        }
+        return;
+      }
+
+      // Playback sync events
+      const vid = document.getElementById("watch-video");
+      if (d.action === "play" && vid) {
+        applySmartDriftSync(d.time, true, party.baseRate, Math.abs(vid.currentTime - (d.time || 0)) > 1.5);
+      } else if (d.action === "pause" && vid) {
+        applySmartDriftSync(d.time, false, party.baseRate, true);
+      } else if (d.action === "seek" && vid) {
+        party.applyingRemote = true;
+        vid.currentTime = Number(d.time || 0);
+        setTimeout(() => { party.applyingRemote = false; }, 450);
+      } else if (d.action === "rate" && vid) {
+        party.applyingRemote = true;
+        party.baseRate = Number(d.rate || 1.0);
+        vid.playbackRate = party.baseRate;
+        const sp = document.getElementById("player-speed-select");
+        if (sp) sp.value = String(party.baseRate);
+        showToast(`⏩ ${d.user || "Phòng"} đổi tốc độ: ${party.baseRate}x`);
+        setTimeout(() => { party.applyingRemote = false; }, 450);
+      } else if (d.action === "change_ep" && d.ep_idx !== undefined) {
+        if (state.currentEpisodes[d.ep_idx] && state.currentEpIndex !== d.ep_idx) {
+          party.applyingRemote = true;
+          playEpisodeAtIndex(d.ep_idx, 0);
+          showToast(`🎬 ${d.user || "Phòng"} chuyển sang ${d.ep_name || ("Tập " + (d.ep_idx + 1))}`);
+          setTimeout(() => { party.applyingRemote = false; }, 750);
+        }
+      }
+    } catch (e) { console.warn("WS msg err:", e); }
+  };
+
+  ws.onclose = () => {
+    clearInterval(party.pingTimer);
+    clearInterval(party.heartbeatTimer);
+    if (party.active) {
+      document.getElementById("qp-status").textContent = "🟡 Đang nối lại...";
+      party.reconnectTimer = setTimeout(() => { if (party.active) connectPartyWebSocket(); }, 2500);
+    }
   };
 }
+
 function sendQuickPartyEvent(action, time) {
-  if (!state.partyWs || state.partyWs.readyState !== WebSocket.OPEN || state.partyApplying) return;
-  state.partyWs.send(JSON.stringify({ action, time: time || 0, room: state.partyRoom }));
+  if (!party.active || !party.ws || party.ws.readyState !== WebSocket.OPEN || party.applyingRemote) return;
+  if (party.hostOnly && !party.isHost) return;
+  party.ws.send(JSON.stringify({ action, time: time || 0, room: party.room, user: party.user }));
 }
+
+function requestPartySyncNow() {
+  if (!party.active || !party.ws || party.ws.readyState !== WebSocket.OPEN) return;
+  const vid = document.getElementById("watch-video");
+  if (party.isHost) {
+    party.ws.send(JSON.stringify({
+      action: "heartbeat",
+      room: party.room,
+      time: vid ? vid.currentTime : 0,
+      playing: vid ? !vid.paused : false,
+      rate: vid ? vid.playbackRate : 1.0
+    }));
+    showToast("⚡ Đã đẩy tín hiệu đồng bộ tới tất cả thành viên!");
+  } else {
+    party.ws.send(JSON.stringify({ action: "sync_request", room: party.room }));
+  }
+}
+
+function togglePartyHostLock() {
+  if (!party.active || !party.isHost || !party.ws || party.ws.readyState !== WebSocket.OPEN) return;
+  party.hostOnly = !party.hostOnly;
+  party.ws.send(JSON.stringify({ action: "set_host_only", room: party.room, enabled: party.hostOnly }));
+  updatePartyHostLockUI();
+}
+
+function sendPartyChatMsg(e) {
+  e.preventDefault();
+  const inp = document.getElementById("party-chat-input");
+  const text = (inp?.value || "").trim();
+  if (!text || !party.ws || party.ws.readyState !== WebSocket.OPEN) return;
+  party.ws.send(JSON.stringify({ action: "chat", room: party.room, user: party.user, text }));
+  inp.value = "";
+}
+
+function appendPartyChatLine(user, text, ts, isSys = false) {
+  const box = document.getElementById("party-chat-box");
+  if (!box) return;
+  const row = document.createElement("div");
+  if (isSys) {
+    row.className = "text-[11px] text-purple-300/90 italic";
+    row.textContent = "• " + text;
+  } else {
+    row.className = "bg-zinc-900/90 border border-white/5 rounded-xl px-2.5 py-1.5 leading-snug";
+    row.innerHTML = `<span class="font-extrabold text-purple-300">${esc(user)}</span> <span class="text-[10px] text-zinc-500">${esc(ts || "")}</span>: <span class="text-zinc-100">${esc(text)}</span>`;
+  }
+  box.appendChild(row);
+  while (box.children.length > 80) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendPartyReaction(emoji) {
+  if (!party.active || !party.ws || party.ws.readyState !== WebSocket.OPEN) return;
+  party.ws.send(JSON.stringify({ action: "reaction", room: party.room, user: party.user, emoji }));
+}
+
+function spawnPartyEmoji(emoji) {
+  const layer = document.getElementById("party-reactions-layer");
+  if (!layer) return;
+  if (layer.children.length > 14) layer.removeChild(layer.firstChild);
+  const el = document.createElement("div");
+  el.className = "floating-emoji";
+  el.textContent = emoji;
+  el.style.left = (12 + Math.random() * 76) + "%";
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 2400);
+}
+
 function copyQuickPartyLink() {
-  const link = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.partyRoom)}`;
-  navigator.clipboard?.writeText(link).then(() => showToast("📋 Đã copy link mời Xem Chung!"));
+  const slugPath = state.currentMovie ? `/watch/${state.currentMovie.slug}` : location.pathname;
+  const link = `${location.origin}${slugPath}?room=${encodeURIComponent(party.room)}`;
+  navigator.clipboard?.writeText(link).then(() => showToast(`📋 Đã copy link phòng ${party.room}! Gửi cho bạn bè để gọi video & xem chung.`));
 }
+
 function leaveQuickWatchParty(silent = false) {
-  if (state.partyWs) { try { state.partyWs.close(); } catch {} state.partyWs = null; }
-  state.partyRoom = "";
+  party.active = false;
+  clearInterval(party.pingTimer);
+  clearInterval(party.heartbeatTimer);
+  clearTimeout(party.reconnectTimer);
+  clearTimeout(party.driftResetTimer);
+
+  if (party.ws) { try { party.ws.onclose = null; party.ws.close(); } catch {} party.ws = null; }
+  Object.keys(party.peers).forEach(pid => closePeerConnection(pid, true));
+  if (party.localStream) {
+    party.localStream.getTracks().forEach(t => { try { t.stop(); } catch {} });
+    party.localStream = null;
+  }
+  const lv = document.getElementById("party-local-video");
+  if (lv) lv.srcObject = null;
+
+  party.room = "";
+  party.isHost = false;
+  party.hostOnly = false;
+  document.getElementById("watch-stage-grid")?.classList.remove("party-theater-active");
+  document.getElementById("party-sidebar")?.classList.add("hidden");
   document.getElementById("quick-party-bar")?.classList.add("hidden");
   const lbl = document.getElementById("watch-party-btn-label");
-  if (lbl) lbl.textContent = "Xem Chung (Sync)";
-  if (!silent) showToast("Đã rời phòng Xem Chung");
+  if (lbl) lbl.textContent = "Xem Chung (Thấy Mặt Nhau)";
+  if (!silent) showToast("📞 Đã rời phòng Xem Chung & tắt Camera/Mic");
 }
 
 // ==================== BOOT ====================
 (async function boot() {
   await initSession();
+  const qp = new URLSearchParams(location.search);
+  const inviteRoom = (qp.get("room") || "").trim().toUpperCase();
+  if (inviteRoom && !/^\/(?:watch|movie)\//.test(location.pathname)) {
+    document.getElementById("view-home").classList.add("hidden");
+    document.getElementById("view-watch").classList.remove("hidden");
+    await startWatchPartySession(inviteRoom, getDefaultPartyName(), qp.get("host") === "1", "");
+    return;
+  }
   await renderRoute(location.pathname);
 })();

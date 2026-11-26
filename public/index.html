@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-  <link rel="stylesheet" href="/public/styles.css" />
+  <link rel="stylesheet" href="/public/styles.css?v=22" />
 </head>
 <body class="bg-[#08080d] text-zinc-100 min-h-screen flex flex-col">
 
@@ -46,7 +46,10 @@
       </div>
 
       <!-- User / Profile / Admin Controls -->
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
+        <button onclick="openPartyJoinModal()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-600/25 hover:bg-purple-600 border border-purple-400/40 text-purple-200 hover:text-white text-xs font-extrabold flex items-center gap-1.5 transition-colors" title="Tạo hoặc vào phòng Xem Chung Gọi Video">
+          <i class="fa-solid fa-video"></i><span class="hidden lg:inline">Xem Chung</span>
+        </button>
         <a id="nav-admin-btn" href="/admin" class="hidden px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-extrabold items-center gap-1.5">
           <i class="fa-solid fa-shield-halved"></i><span class="hidden sm:inline">Admin</span>
         </a>
@@ -88,7 +91,10 @@
             <button id="hero-play-btn" class="px-7 py-3.5 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white font-extrabold text-sm flex items-center gap-2.5 shadow-xl shadow-red-600/30 active:scale-95 transition-transform">
               <i class="fa-solid fa-play"></i><span>Phát Ngay</span>
             </button>
-            <button id="hero-detail-btn" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
+            <button id="hero-party-btn" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-sm flex items-center gap-2 shadow-xl shadow-purple-600/30 active:scale-95 transition-transform">
+              <i class="fa-solid fa-video"></i><span>Xem Chung (Gọi Video)</span>
+            </button>
+            <button id="hero-detail-btn" class="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
               <i class="fa-solid fa-circle-info"></i><span>Chi Tiết</span>
             </button>
             <button id="hero-watchlist-btn" class="px-5 py-3.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/10 text-zinc-100 font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
@@ -259,8 +265,8 @@
         </button>
         <div class="flex items-center gap-2 flex-wrap">
           <span id="watch-hls-status" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">HLS Worker Active</span>
-          <button id="watch-party-toggle-btn" onclick="toggleQuickWatchParty()" class="px-3.5 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600 border border-purple-400/40 text-xs font-extrabold flex items-center gap-1.5">
-            <i class="fa-solid fa-users"></i><span id="watch-party-btn-label">Xem Chung (Sync)</span>
+          <button id="watch-party-toggle-btn" onclick="openPartyModalForCurrent()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-purple-600/25">
+            <i class="fa-solid fa-video"></i><span id="watch-party-btn-label">Xem Chung (Thấy Mặt Nhau)</span>
           </button>
           <button id="watch-watchlist-btn" onclick="toggleCurrentWatchlist()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-bold flex items-center gap-1.5">
             <i class="fa-solid fa-bookmark"></i><span>Danh sách</span>
@@ -268,67 +274,144 @@
         </div>
       </div>
 
-      <!-- Video Theater Container -->
-      <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl" id="watch-player-wrap">
-        <video id="watch-video" class="w-full h-full object-contain bg-black" controls playsinline crossorigin="anonymous"></video>
-        <iframe id="watch-iframe" class="hidden w-full h-full border-0 bg-black" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+      <!-- Video Theater + Face-to-Face Watch Party Side-by-Side Stage -->
+      <div id="watch-stage-grid" class="space-y-4">
+        <!-- Left/Main: Video Player + Controls -->
+        <div class="space-y-3 min-w-0">
+          <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl" id="watch-player-wrap">
+            <video id="watch-video" class="w-full h-full object-contain bg-black" controls playsinline crossorigin="anonymous"></video>
+            <iframe id="watch-iframe" class="hidden w-full h-full border-0 bg-black" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
 
-        <!-- Skip Intro Overlay (introStart -> introEnd) -->
-        <button id="skip-intro-btn" onclick="skipIntroNow()" class="hidden player-overlay-btn">
-          <i class="fa-solid fa-forward mr-1.5"></i>Bỏ qua giới thiệu
-        </button>
+            <!-- GPU Floating Emoji Reactions Layer -->
+            <div id="party-reactions-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-20"></div>
 
-        <!-- Auto-Play Next Episode 5s Countdown Overlay -->
-        <div id="next-ep-overlay" class="hidden absolute right-4 bottom-16 z-30 bg-[#12121b]/95 border border-white/20 rounded-2xl p-4 w-72 shadow-2xl space-y-3">
-          <div class="text-[11px] font-extrabold text-zinc-400 uppercase">Tập tiếp theo sau <span id="next-ep-countdown" class="text-[#e50914] text-sm">5</span>s</div>
-          <div id="next-ep-title" class="text-sm font-extrabold text-white truncate">Tập 2</div>
-          <div class="flex gap-2">
-            <button onclick="playNextEpisodeNow()" class="flex-1 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold">Phát ngay</button>
-            <button onclick="cancelNextEpisode()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Hủy</button>
+            <!-- Skip Intro Overlay (introStart -> introEnd) -->
+            <button id="skip-intro-btn" onclick="skipIntroNow()" class="hidden player-overlay-btn">
+              <i class="fa-solid fa-forward mr-1.5"></i>Bỏ qua giới thiệu
+            </button>
+
+            <!-- Auto-Play Next Episode 5s Countdown Overlay -->
+            <div id="next-ep-overlay" class="hidden absolute right-4 bottom-16 z-30 bg-[#12121b]/95 border border-white/20 rounded-2xl p-4 w-72 shadow-2xl space-y-3">
+              <div class="text-[11px] font-extrabold text-zinc-400 uppercase">Tập tiếp theo sau <span id="next-ep-countdown" class="text-[#e50914] text-sm">5</span>s</div>
+              <div id="next-ep-title" class="text-sm font-extrabold text-white truncate">Tập 2</div>
+              <div class="flex gap-2">
+                <button onclick="playNextEpisodeNow()" class="flex-1 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold">Phát ngay</button>
+                <button onclick="cancelNextEpisode()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Hủy</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Watch Party Video Call & Sync Control Toolbar (visible when in room) -->
+          <div id="quick-party-bar" class="hidden bg-[#12121b] border border-purple-500/40 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-xl">
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="font-extrabold text-purple-200">PHÒNG: <code id="qp-room-code" onclick="copyQuickPartyLink()" class="cursor-pointer bg-black/60 px-2 py-0.5 rounded text-white underline"></code></span>
+              <span id="qp-ping-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300">-- ms</span>
+              <span id="qp-status" class="text-zinc-300 font-bold">1 người</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="qp-mic-btn" onclick="togglePartyMic()" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-emerald-400 text-xs font-extrabold flex items-center gap-1.5" title="Bật/Tắt Micro">
+                <i id="qp-mic-icon" class="fa-solid fa-microphone"></i><span class="hidden sm:inline">Mic</span>
+              </button>
+              <button id="qp-cam-btn" onclick="togglePartyCam()" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-purple-300 text-xs font-extrabold flex items-center gap-1.5" title="Bật/Tắt Camera">
+                <i id="qp-cam-icon" class="fa-solid fa-video"></i><span class="hidden sm:inline">Cam</span>
+              </button>
+              <button onclick="flipPartyCamera()" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold" title="Đổi camera trước/sau">
+                <i class="fa-solid fa-camera-rotate"></i>
+              </button>
+              <button onclick="requestPartySyncNow()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600 border border-emerald-400/40 text-emerald-200 hover:text-white text-xs font-extrabold flex items-center gap-1" title="Đồng bộ lại đúng giây với Chủ phòng">
+                <i class="fa-solid fa-bolt"></i><span class="hidden sm:inline">Đồng bộ</span>
+              </button>
+              <button id="qp-host-lock-btn" onclick="togglePartyHostLock()" class="hidden px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-amber-600/40 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1" title="Bật/Tắt chế độ Chỉ Chủ phòng điều khiển">
+                <i class="fa-solid fa-shield-halved"></i><span class="hidden md:inline" id="qp-host-lock-lbl">Mở ĐK</span>
+              </button>
+              <button onclick="copyQuickPartyLink()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold flex items-center gap-1">
+                <i class="fa-solid fa-user-plus"></i><span>Mời Bạn</span>
+              </button>
+              <button onclick="leaveQuickWatchParty()" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold" title="Rời phòng">
+                <i class="fa-solid fa-phone-slash"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pro Player Controls Bar (Quality, Speed, Subtitles, Shortcuts Hint) -->
+          <div class="bg-[#12121b] border border-white/10 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label class="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+                <i class="fa-solid fa-sliders text-[#e50914]"></i>Chất lượng:
+                <select id="player-quality-select" onchange="setHlsQuality(this.value)" class="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                  <option value="-1">Auto (ABR)</option>
+                </select>
+              </label>
+              <label class="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+                <i class="fa-solid fa-gauge-high text-amber-400"></i>Tốc độ:
+                <select id="player-speed-select" onchange="setPlaybackSpeed(this.value)" class="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+                  <option value="0.5">0.5x</option>
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1.0x (Chuẩn)</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2.0x</option>
+                </select>
+              </label>
+              <button id="player-sub-btn" onclick="toggleSubtitles()" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold">
+                <i class="fa-solid fa-closed-captioning mr-1"></i>Phụ đề VI: BẬT
+              </button>
+            </div>
+            <div class="text-[11px] text-zinc-400 font-semibold hidden md:block">
+              Phím tắt: <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">Space</kbd> Phát/Dừng · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">←/→</kbd> 10s · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">F</kbd> Full · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">M</kbd> Mute
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Pro Player Controls Bar (Quality, Speed, Subtitles, Shortcuts Hint) -->
-      <div class="bg-[#12121b] border border-white/10 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <label class="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
-            <i class="fa-solid fa-sliders text-[#e50914]"></i>Chất lượng:
-            <select id="player-quality-select" onchange="setHlsQuality(this.value)" class="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
-              <option value="-1">Auto (ABR)</option>
-            </select>
-          </label>
-          <label class="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
-            <i class="fa-solid fa-gauge-high text-amber-400"></i>Tốc độ:
-            <select id="player-speed-select" onchange="setPlaybackSpeed(this.value)" class="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
-              <option value="0.5">0.5x</option>
-              <option value="0.75">0.75x</option>
-              <option value="1" selected>1.0x (Chuẩn)</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-              <option value="2">2.0x</option>
-            </select>
-          </label>
-          <button id="player-sub-btn" onclick="toggleSubtitles()" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold">
-            <i class="fa-solid fa-closed-captioning mr-1"></i>Phụ đề VI: BẬT
-          </button>
-        </div>
-        <div class="text-[11px] text-zinc-400 font-semibold hidden md:block">
-          Phím tắt: <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">Space</kbd> Phát/Dừng · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">←/→</kbd> Tua 10s · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">F</kbd> Fullscreen · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">M</kbd> Tắt tiếng
-        </div>
-      </div>
+        <!-- Right Sidebar: Face-to-Face WebRTC Cameras + Emoji Reactions + Live Chat (Visible when Party Active) -->
+        <aside id="party-sidebar" class="hidden bg-[#12121b] border border-purple-500/30 rounded-2xl p-3 flex flex-col gap-3 shadow-2xl">
+          <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-purple-300">
+            <span><i class="fa-solid fa-users-viewfinder mr-1.5"></i>Camera Thấy Mặt Nhau</span>
+            <span id="party-webrtc-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold">WebRTC HD</span>
+          </div>
 
-      <!-- Watch Party Compact Sync Bar (visible when active) -->
-      <div id="quick-party-bar" class="hidden bg-purple-950/40 border border-purple-500/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 text-xs">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="font-extrabold text-purple-200">PHÒNG XEM CHUNG: <code id="qp-room-code" class="bg-black/50 px-2 py-0.5 rounded text-white"></code></span>
-          <span id="qp-status" class="text-zinc-300">Đang đồng bộ...</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button onclick="copyQuickPartyLink()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold">Copy Link Mời</button>
-          <button onclick="leaveQuickWatchParty()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-600 text-xs font-bold">Rời Phòng</button>
-        </div>
+          <!-- Facecam Grid (Local + Remote Peers) -->
+          <div id="party-cams-grid" class="grid grid-cols-2 gap-2">
+            <!-- Local Camera Tile -->
+            <div id="local-cam-tile" class="cam-tile local-mirror">
+              <video id="party-local-video" autoplay muted playsinline></video>
+              <div id="local-cam-placeholder" class="hidden absolute inset-0 bg-zinc-900 flex flex-col items-center justify-center gap-1">
+                <span class="text-2xl">🎬</span>
+                <span class="text-[10px] text-zinc-400 font-bold">Cam đang tắt</span>
+              </div>
+              <div class="absolute bottom-1.5 inset-x-1.5 flex items-center justify-between bg-black/70 px-2 py-0.5 rounded-lg text-[10px] font-extrabold text-white">
+                <span id="party-local-name" class="truncate">Bạn</span>
+                <i id="party-local-mic-dot" class="fa-solid fa-microphone text-emerald-400"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Instant GPU Emoji Reactions -->
+          <div class="grid grid-cols-6 gap-1">
+            <button type="button" onclick="sendPartyReaction('😂')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-base active:scale-90 transition-transform">😂</button>
+            <button type="button" onclick="sendPartyReaction('🔥')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-base active:scale-90 transition-transform">🔥</button>
+            <button type="button" onclick="sendPartyReaction('❤️')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-base active:scale-90 transition-transform">❤️</button>
+            <button type="button" onclick="sendPartyReaction('😱')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-base active:scale-90 transition-transform">😱</button>
+            <button type="button" onclick="sendPartyReaction('👏')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-base active:scale-90 transition-transform">👏</button>
+            <button type="button" onclick="sendPartyReaction('😍')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-base active:scale-90 transition-transform">😍</button>
+          </div>
+
+          <!-- Live Room Chat -->
+          <div class="flex flex-col border-t border-white/10 pt-2.5 gap-2">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">
+              <i class="fa-solid fa-comments text-purple-400 mr-1"></i>Trò chuyện trực tiếp
+            </div>
+            <div id="party-chat-box" class="h-44 overflow-y-auto space-y-1.5 pr-1 text-xs">
+              <div class="text-zinc-500 italic text-[11px]">Đã mở rạp xem chung! Bấm "Mời Bạn" gửi link để xem cùng nhau.</div>
+            </div>
+            <form onsubmit="sendPartyChatMsg(event)" class="flex gap-1.5">
+              <input id="party-chat-input" type="text" maxlength="280" placeholder="Nhắn tin cho cả phòng..." class="flex-1 bg-zinc-900 border border-white/10 focus:border-purple-500 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+          </div>
+        </aside>
       </div>
 
       <!-- Movie Info & Episode Selector -->
@@ -474,11 +557,56 @@
       <div class="p-6 space-y-4">
         <div id="dm-genres" class="flex flex-wrap gap-1.5"></div>
         <p id="dm-desc" class="text-sm text-zinc-300 leading-relaxed"></p>
-        <div class="flex gap-3 pt-2">
-          <button id="dm-watch-btn" class="flex-1 py-3 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white font-extrabold text-sm"><i class="fa-solid fa-play mr-2"></i>Xem Phim Ngay</button>
-          <button id="dm-list-btn" class="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm"><i class="fa-solid fa-bookmark mr-1.5"></i>Danh Sách</button>
+        <div class="flex flex-wrap gap-2.5 pt-2">
+          <button id="dm-watch-btn" class="flex-1 min-w-[140px] py-3 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white font-extrabold text-sm"><i class="fa-solid fa-play mr-2"></i>Xem Phim Ngay</button>
+          <button id="dm-party-btn" class="flex-1 min-w-[160px] py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-sm shadow-lg shadow-purple-600/25"><i class="fa-solid fa-video mr-2"></i>Xem Chung (Gọi Video)</button>
+          <button id="dm-list-btn" class="px-4 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm"><i class="fa-solid fa-bookmark"></i></button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Watch Party Create / Join Modal (Works for EVERY movie) -->
+  <div id="party-modal" class="hidden fixed inset-0 z-[105] bg-black/85 flex items-center justify-center p-4">
+    <div class="bg-[#12121b] border border-purple-500/40 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+      <button onclick="closePartyModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-zinc-800 hover:bg-[#e50914] text-white"><i class="fa-solid fa-xmark"></i></button>
+      <div class="space-y-1">
+        <div class="text-xs font-extrabold text-purple-400 uppercase tracking-wider"><i class="fa-solid fa-video mr-1.5"></i>Rạp Xem Chung • WebRTC Face-to-Face</div>
+        <h3 id="pm-movie-title" class="text-lg font-extrabold text-white truncate">Tạo hoặc Vào Phòng Xem Chung</h3>
+      </div>
+      <div class="flex gap-2 bg-zinc-900 p-1 rounded-xl">
+        <button id="pm-tab-create" onclick="switchPartyModalTab('create')" class="flex-1 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-extrabold">Tạo Phòng Mới</button>
+        <button id="pm-tab-join" onclick="switchPartyModalTab('join')" class="flex-1 py-2 rounded-lg text-zinc-400 text-xs font-extrabold">Vào Bằng Mã Phòng</button>
+      </div>
+      <form id="pm-form-create" onsubmit="submitCreateParty(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Tên hiển thị của bạn</label>
+          <input id="pm-create-name" type="text" maxlength="32" required placeholder="VD: Khanh, Thảo..." class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Mật khẩu phòng (không bắt buộc)</label>
+          <input id="pm-create-pass" type="text" maxlength="24" placeholder="Để trống nếu muốn bạn bè vào thẳng" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-500" />
+        </div>
+        <div class="text-[11px] text-zinc-400 bg-zinc-900/80 border border-white/5 rounded-xl p-3">
+          ✅ Tự động bật Camera + Mic tối ưu siêu nhẹ (chống vọng tiếng phim, không giật lag, xuyên 4G/WiFi qua máy chủ TURN Singapore).
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-sm shadow-lg">🎬 Mở Phòng & Bật Gọi Video</button>
+      </form>
+      <form id="pm-form-join" onsubmit="submitJoinParty(event)" class="hidden space-y-3">
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Mã phòng bạn bè gửi</label>
+          <input id="pm-join-code" type="text" required maxlength="20" placeholder="VD: VNPF8821" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase text-white outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Tên hiển thị của bạn</label>
+          <input id="pm-join-name" type="text" maxlength="32" required placeholder="VD: Minh, Linh..." class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Mật khẩu phòng (nếu có)</label>
+          <input id="pm-join-pass" type="text" maxlength="24" placeholder="Bỏ trống nếu phòng không có pass" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-purple-500" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg">🚀 Vào Phòng Xem Chung Ngay</button>
+      </form>
     </div>
   </div>
 
@@ -496,6 +624,6 @@
     </div>
   </footer>
 
-  <script src="/public/app.js?v=21" defer></script>
+  <script src="/public/app.js?v=22" defer></script>
 </body>
 </html>
