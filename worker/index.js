@@ -439,6 +439,33 @@ async function handleApiV1(request, env, ctx, url) {
     });
   }
 
+  // ---- SYNC EXTERNAL LIVE MOVIE (KKPhim/NguonC) INTO D1 FOR HISTORY / WATCHLIST / COMMENTS ----
+  if (path === "/api/v1/movies/sync-external" && method === "POST") {
+    const b = await request.json().catch(() => ({}));
+    const rawSlug = String(b.slug || "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 110);
+    const title = String(b.title || "").trim().slice(0, 160);
+    if (!rawSlug || !title) return jsonResp({ ok: false, error: "Thiếu slug hoặc title" }, 400);
+
+    const existing = await env.DB.prepare("SELECT * FROM movies WHERE slug = ?").bind(rawSlug).first();
+    if (existing) {
+      return jsonResp({ ok: true, movie: formatMovieRow(existing) });
+    }
+    const desc = String(b.description || "").trim().slice(0, 1800);
+    const poster = String(b.poster || "").trim().slice(0, 500);
+    const backdrop = String(b.backdrop || poster).trim().slice(0, 500);
+    const year = parseInt(b.releaseYear || "2026", 10) || 2026;
+    const genres = JSON.stringify(parseGenres(b.genres));
+    const ageRating = ["P", "13+", "16+", "18+"].includes(b.ageRating) ? b.ageRating : "13+";
+    const type = b.type === "SERIES" ? "SERIES" : "MOVIE";
+
+    const ins = await env.DB.prepare(
+      `INSERT OR IGNORE INTO movies (title, slug, description, poster, backdrop, release_year, genres, age_rating, type, views)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
+    ).bind(title, rawSlug, desc, poster, backdrop, year, genres, ageRating, type).run();
+    const row = await env.DB.prepare("SELECT * FROM movies WHERE slug = ?").bind(rawSlug).first();
+    return jsonResp({ ok: true, movie: formatMovieRow(row) }, ins.meta?.last_row_id ? 201 : 200);
+  }
+
   // ---- DYNAMIC WEBVTT SUBTITLES (.vtt) ----
   const subMatch = path.match(/^\/api\/v1\/subtitles\/(\d+)$/);
   if (subMatch && method === "GET") {

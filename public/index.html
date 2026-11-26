@@ -28,9 +28,10 @@
         </a>
         <nav class="hidden md:flex items-center gap-5 text-xs font-bold text-zinc-300 uppercase tracking-wider">
           <a href="/" onclick="navigateTo('/'); return false;" class="hover:text-white transition-colors">Trang Chủ</a>
-          <button onclick="applyQuickFilter('SERIES')" class="hover:text-white transition-colors">Phim Bộ</button>
-          <button onclick="applyQuickFilter('MOVIE')" class="hover:text-white transition-colors">Phim Lẻ</button>
-          <a href="/classic" class="hover:text-emerald-400 text-emerald-300 transition-colors" title="Kho KKPhim + NguonC & Watch Party Video Call">Xem Chung Live</a>
+          <button onclick="openCatalogGrid('phim-bo', '📺 Phim Bộ Đặc Sắc', 1)" class="hover:text-white transition-colors">Phim Bộ</button>
+          <button onclick="openCatalogGrid('phim-le', '🎬 Phim Lẻ Tuyển Chọn', 1)" class="hover:text-white transition-colors">Phim Lẻ</button>
+          <button onclick="openCatalogGrid('hoat-hinh', '🎌 Anime & Hoạt Hình', 1)" class="hover:text-white transition-colors">Hoạt Hình</button>
+          <a href="/classic" class="hover:text-emerald-400 text-emerald-300 transition-colors" title="Phòng Xem Chung Video Call & Multi-Room">Video Party</a>
           <a href="/sports/" class="hover:text-amber-400 text-zinc-300 transition-colors">Thể Thao AI</a>
         </nav>
       </div>
@@ -109,13 +110,20 @@
           <select id="filter-year" onchange="applyFilters()" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
             <option value="">Tất cả năm</option>
           </select>
-          <select id="filter-type" onchange="applyFilters()" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
-            <option value="">Phim lẻ & Phim bộ</option>
-            <option value="MOVIE">Phim lẻ (Movie)</option>
-            <option value="SERIES">Phim bộ (Series)</option>
+          <select id="filter-type" onchange="applyFilters(1)" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+            <option value="">Tất cả danh mục</option>
+            <option value="phim-moi-cap-nhat">🔥 Phim Mới Cập Nhật</option>
+            <option value="phim-le">🎬 Phim Lẻ (Movie)</option>
+            <option value="phim-bo">📺 Phim Bộ (Series)</option>
+            <option value="hoat-hinh">🎌 Anime & Hoạt Hình</option>
+            <option value="phim-thuyet-minh">🎙️ Phim Thuyết Minh</option>
+            <option value="phim-long-tieng">🔊 Phim Lồng Tiếng</option>
+            <option value="tv-shows">🌟 TV Shows</option>
+            <option value="nguonc">🌐 Kho Nguồn 2 (NguonC)</option>
+            <option value="d1">⭐ Kho Nội Bộ D1 (Skip Intro)</option>
           </select>
           <button id="filter-reset-btn" onclick="resetFilters()" class="hidden px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200">
-            <i class="fa-solid fa-rotate-left mr-1"></i>Xóa lọc
+            <i class="fa-solid fa-rotate-left mr-1"></i>Về Trang Chủ
           </button>
           <div id="kids-mode-banner" class="hidden ml-auto px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-extrabold">
             🧸 Chế độ Trẻ em đang bật — Đã ẩn toàn bộ phim 16+/18+
@@ -123,51 +131,104 @@
         </div>
       </div>
 
-      <!-- Filtered Grid Results (Visible only when filter/search active) -->
-      <div id="filtered-grid-section" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12">
-        <div class="flex items-center justify-between mb-4">
-          <h2 id="filtered-grid-title" class="text-lg md:text-xl font-extrabold uppercase tracking-tight">Kết Quả Lọc</h2>
+      <!-- Filtered / Paginated Grid Results (Full Catalog Browsing) -->
+      <div id="filtered-grid-section" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="filtered-grid-title" class="text-lg md:text-xl font-extrabold uppercase tracking-tight">Kho Phim Đầy Đủ</h2>
           <span id="filtered-grid-count" class="text-xs font-bold text-zinc-400"></span>
         </div>
-        <div id="filtered-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+        <div id="filtered-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+        <div id="grid-pagination" class="flex items-center justify-center gap-3 pt-4">
+          <button id="grid-prev-btn" onclick="changeGridPage(-1)" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-extrabold disabled:opacity-40">← Trang Trước</button>
+          <span id="grid-page-label" class="px-4 py-2 rounded-xl bg-[#12121b] border border-white/10 text-xs font-extrabold text-amber-300">Trang 1</span>
+          <button id="grid-next-btn" onclick="changeGridPage(1)" class="px-4 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold">Trang Sau →</button>
+        </div>
       </div>
 
-      <!-- Horizontal Carousels -->
+      <!-- Horizontal Carousels (FULL LIVE LIBRARY + D1 INTERNAL) -->
       <div id="home-rows-section" class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
-        <!-- Continue Watching (Profile-scoped) -->
+        <!-- Continue Watching (Profile-scoped D1) -->
         <div id="row-wrap-history" class="hidden space-y-3">
           <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>Tiếp Tục Xem</h2>
           <div id="row-history" class="row-scroll"></div>
         </div>
 
-        <!-- My Watchlist (Profile-scoped) -->
+        <!-- My Watchlist (Profile-scoped D1) -->
         <div id="row-wrap-watchlist" class="hidden space-y-3">
           <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-pink-500 rounded-full"></span>Danh Sách Của Tôi</h2>
           <div id="row-watchlist" class="row-scroll"></div>
         </div>
 
-        <!-- Trending -->
+        <!-- Row 1: Phim Mới Cập Nhật (KKPhim v3 - 24 phim thật mới nhất) -->
         <div class="space-y-3">
-          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>Thịnh Hành Nhất</h2>
-          <div id="row-trending" class="row-scroll"></div>
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>Phim Mới Cập Nhật (Full HD Vietsub)</h2>
+            <button onclick="openCatalogGrid('phim-moi-cap-nhat', '🔥 Phim Mới Cập Nhật', 1)" class="text-xs font-extrabold text-[#e50914] hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div id="row-live-new" class="row-scroll"></div>
         </div>
 
-        <!-- Newest -->
+        <!-- Row 2: Phim Bộ Đặc Sắc -->
         <div class="space-y-3">
-          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-emerald-400 rounded-full"></span>Mới Cập Nhật</h2>
-          <div id="row-newest" class="row-scroll"></div>
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-purple-400 rounded-full"></span>Phim Bộ Đặc Sắc</h2>
+            <button onclick="openCatalogGrid('phim-bo', '📺 Phim Bộ Đặc Sắc', 1)" class="text-xs font-extrabold text-[#e50914] hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div id="row-live-series" class="row-scroll"></div>
         </div>
 
-        <!-- Series -->
+        <!-- Row 3: Phim Lẻ Tuyển Chọn -->
         <div class="space-y-3">
-          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-purple-400 rounded-full"></span>Phim Bộ Đặc Sắc</h2>
-          <div id="row-series" class="row-scroll"></div>
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-sky-400 rounded-full"></span>Phim Lẻ & Chiếu Rạp</h2>
+            <button onclick="openCatalogGrid('phim-le', '🎬 Phim Lẻ & Chiếu Rạp', 1)" class="text-xs font-extrabold text-[#e50914] hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div id="row-live-movies" class="row-scroll"></div>
         </div>
 
-        <!-- Movies -->
+        <!-- Row 4: Phim Thuyết Minh & Lồng Tiếng -->
         <div class="space-y-3">
-          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-sky-400 rounded-full"></span>Phim Lẻ Tuyển Chọn</h2>
-          <div id="row-movies" class="row-scroll"></div>
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>Phim Thuyết Minh & Lồng Tiếng</h2>
+            <button onclick="openCatalogGrid('phim-thuyet-minh', '🎙️ Phim Thuyết Minh', 1)" class="text-xs font-extrabold text-[#e50914] hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div id="row-live-dub" class="row-scroll"></div>
+        </div>
+
+        <!-- Row 5: Anime & Hoạt Hình -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-fuchsia-400 rounded-full"></span>Anime & Hoạt Hình (An Toàn Trẻ Em)</h2>
+            <button onclick="openCatalogGrid('hoat-hinh', '🎌 Anime & Hoạt Hình', 1)" class="text-xs font-extrabold text-[#e50914] hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div id="row-live-anime" class="row-scroll"></div>
+        </div>
+
+        <!-- Row 6: TV Shows -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-cyan-400 rounded-full"></span>TV Shows & Giải Trí</h2>
+            <button onclick="openCatalogGrid('tv-shows', '🌟 TV Shows & Giải Trí', 1)" class="text-xs font-extrabold text-[#e50914] hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div id="row-live-tvshows" class="row-scroll"></div>
+        </div>
+
+        <!-- Row 7: Kho Phim Nguồn 2 (NguonC Backup) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-emerald-400 rounded-full"></span>Kho Phim Nguồn 2 (NguonC Mới Nhất)</h2>
+            <button onclick="openCatalogGrid('nguonc', '🌐 Kho Nguồn 2 — NguonC', 1)" class="text-xs font-extrabold text-emerald-400 hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div id="row-live-nguonc" class="row-scroll"></div>
+        </div>
+
+        <!-- Row 8: Kho Phim Nội Bộ Cloudflare D1 (Skip Intro + Phụ Đề VTT + Admin) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-yellow-400 rounded-full"></span>Kho Phim Độc Quyền D1 (Skip Intro · Phụ Đề VTT · Hover Trailer)</h2>
+            <button onclick="openCatalogGrid('d1', '⭐ Kho Phim Nội Bộ D1', 1)" class="text-xs font-extrabold text-amber-400 hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div id="row-d1-featured" class="row-scroll"></div>
         </div>
       </div>
     </section>
@@ -210,6 +271,7 @@
       <!-- Video Theater Container -->
       <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl" id="watch-player-wrap">
         <video id="watch-video" class="w-full h-full object-contain bg-black" controls playsinline crossorigin="anonymous"></video>
+        <iframe id="watch-iframe" class="hidden w-full h-full border-0 bg-black" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
 
         <!-- Skip Intro Overlay (introStart -> introEnd) -->
         <button id="skip-intro-btn" onclick="skipIntroNow()" class="hidden player-overlay-btn">
@@ -283,12 +345,15 @@
           <p id="watch-desc" class="text-sm text-zinc-300 leading-relaxed"></p>
         </div>
 
-        <!-- Episodes List -->
+        <!-- Episodes List & Server Switcher -->
         <div class="bg-[#12121b] border border-white/10 rounded-2xl p-4 space-y-3">
-          <h3 class="text-sm font-extrabold uppercase tracking-wider flex items-center gap-2">
-            <i class="fa-solid fa-list-ol text-[#e50914]"></i>Danh Sách Tập
-          </h3>
-          <div id="watch-episodes-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-list-ol text-[#e50914]"></i>Danh Sách Tập (<span id="watch-ep-count">0</span>)
+            </h3>
+          </div>
+          <div id="watch-servers-tabs" class="flex flex-wrap gap-1.5"></div>
+          <div id="watch-episodes-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1"></div>
         </div>
       </div>
 
@@ -431,6 +496,6 @@
     </div>
   </footer>
 
-  <script src="/public/app.js" defer></script>
+  <script src="/public/app.js?v=21" defer></script>
 </body>
 </html>
