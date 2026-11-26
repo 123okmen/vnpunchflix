@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>SPORT AI LIVE — Trung Tâm Thể Thao Sạch &amp; Bình Luận Viên AI Trực Tiếp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #06090f;
+      --surface: #0e1420;
+      --surface-2: #141d2e;
+      --border: rgba(255, 255, 255, 0.085);
+      --emerald: #10b981;
+      --red: #ef4444;
+      --gold: #f59e0b;
+      --cyan: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { overflow-x: hidden; }
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 65% 40% at 15% 0%, rgba(16, 185, 129, 0.14), transparent 70%),
+        radial-gradient(ellipse 55% 40% at 90% 10%, rgba(56, 189, 248, 0.1), transparent 70%);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 80;
+      background: rgba(6, 9, 15, 0.88);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 4vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--emerald), #059669);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
+    }
+    .brand-title {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 17px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .brand-title span { color: var(--emerald); }
+    .brand-sub { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+
+    .safe-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+    .badge-pill.blue {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+
+    /* League Tabs */
+    .league-bar {
+      max-width: 1320px;
+      margin: 18px auto 0;
+      padding: 0 4vw;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .league-btn {
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s var(--ease);
+    }
+    .league-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.22); }
+    .league-btn.active {
+      background: linear-gradient(135deg, var(--emerald), #047857);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Main Broadcast Grid */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 4vw 56px;
+    }
+    .broadcast-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 20px;
+      margin-bottom: 28px;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .broadcast-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .panel-title {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* Live Scoreboard Stage */
+    .scoreboard-hero {
+      padding: 26px 22px;
+      background: linear-gradient(160deg, #0b1824 0%, #0b101b 60%, #091511 100%);
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .match-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+    }
+    .match-status-pill.live {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+    .pulse {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--red);
+      animation: blink 1.4s infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .team-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .team-logo {
+      width: 64px; height: 64px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5));
+    }
+    .team-name {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .score-digits {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border);
+    }
+    .match-meta { font-size: 12px; color: var(--muted); }
+    .events-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 14px;
+    }
+    .event-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+
+    /* Official Highlight / Legal Embed Area */
+    .embed-section {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .embed-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .input-clean {
+      flex: 1;
+      min-width: 190px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .input-clean:focus { border-color: var(--emerald); }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.16s ease, opacity 0.2s ease;
+    }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-green { background: linear-gradient(135deg, var(--emerald), #059669); color: #fff; }
+    .btn-dark { background: var(--surface-2); color: #e2e8f0; border: 1px solid var(--border); }
+    .btn-dark.on { border-color: var(--emerald); color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
+    .video-frame-wrap {
+      display: none;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border);
+    }
+    .video-frame-wrap.active { display: block; }
+    .video-frame-wrap iframe { width: 100%; height: 100%; border: 0; }
+
+    /* AI Commentator Studio (Right Panel) */
+    .ai-controls {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .persona-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .persona-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .persona-btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--emerald);
+      color: #6ee7b7;
+    }
+    .ai-action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ai-feed {
+      flex: 1;
+      padding: 14px 16px;
+      overflow-y: auto;
+      min-height: 290px;
+      max-height: 430px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ai-bubble {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--emerald);
+      border-radius: 12px;
+      padding: 11px 14px;
+      animation: popIn 0.35s var(--ease);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ai-bubble-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #6ee7b7;
+      margin-bottom: 5px;
+    }
+    .ai-bubble-text {
+      font-size: 13.5px;
+      color: #f1f5f9;
+      line-height: 1.55;
+    }
+
+    /* Matches Grid */
+    .sec-title {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 15px;
+      font-weight: 900;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .matches-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .m-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease), border-color 0.2s ease;
+    }
+    .m-card:hover { transform: translateY(-3px); border-color: rgba(16, 185, 129, 0.5); }
+    .m-card.selected {
+      border-color: var(--emerald);
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), var(--surface));
+    }
+    .m-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .m-top .is-live { color: #fca5a5; }
+    .m-team {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .m-team-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .m-team-left img { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
+    .m-team-left span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-score { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 15px; color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">⚽</div>
+      <div>
+        <div class="brand-title">SPORT <span>AI LIVE</span></div>
+        <div class="brand-sub">Tỷ Số Thực Tế ESPN • Bình Luận Viên AI Trực Tiếp • 0% Quảng Cáo</div>
+      </div>
+    </div>
+    <div class="safe-badges">
+      <span class="badge-pill">🛡️ Sạch 100% — Không Ads</span>
+      <span class="badge-pill blue">🎙️ BLV AI Gemini 3 Flash</span>
+    </div>
+  </header>
+
+  <nav class="league-bar" id="league-bar">
+    <button class="league-btn active" onclick="loadLeague('eng.1', this)">⚽ Ngoại Hạng Anh</button>
+    <button class="league-btn" onclick="loadLeague('uefa.champions', this)">🏆 Champions League</button>
+    <button class="league-btn" onclick="loadLeague('esp.1', this)">🇪🇸 La Liga</button>
+    <button class="league-btn" onclick="loadLeague('ita.1', this)">🇮🇹 Serie A</button>
+    <button class="league-btn" onclick="loadLeague('ger.1', this)">🇩🇪 Bundesliga</button>
+    <button class="league-btn" onclick="loadLeague('fra.1', this)">🇫🇷 Ligue 1</button>
+    <button class="league-btn" onclick="loadLeague('nba', this)">🏀 NBA</button>
+  </nav>
+
+  <main class="container">
+    <section class="broadcast-grid">
+      <!-- LEFT: LIVE MATCH CENTER -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="stage-league-title">🏟️ TRUNG TÂM TRẬN ĐẤU TRỰC TIẾP</div>
+          <span style="font-size:11px; color:var(--muted);" id="stage-sync-time">Đang tải dữ liệu...</span>
+        </div>
+
+        <div class="scoreboard-hero">
+          <div class="match-status-pill" id="stage-status-pill">ĐANG TẢI...</div>
+          <div class="score-row">
+            <div class="team-col">
+              <img id="stage-home-logo" class="team-logo" src="" alt="" />
+              <div id="stage-home-name" class="team-name">Đội Chủ Nhà</div>
+            </div>
+            <div class="score-digits" id="stage-score">0 - 0</div>
+            <div class="team-col">
+              <img id="stage-away-logo" class="team-logo" src="" alt="" />
+              <div id="stage-away-name" class="team-name">Đội Khách</div>
+            </div>
+          </div>
+          <div class="match-meta" id="stage-venue">Chọn 1 trận đấu bên dưới để theo dõi &amp; nghe BLV AI tường thuật</div>
+          <div class="events-strip" id="stage-events"></div>
+        </div>
+
+        <div class="embed-section">
+          <div style="font-size:12px; font-weight:800; color:#cbd5e1;">
+            📺 Xem Highlight / Luồng YouTube Chính Thống (Dán link YouTube chính chủ để xem song song cùng BLV AI):
+          </div>
+          <form class="embed-form" onsubmit="loadOfficialYoutube(event)">
+            <input id="yt-url-input" class="input-clean" type="url" placeholder="Dán link YouTube chính thống (VD: https://www.youtube.com/watch?v=...)..." />
+            <button type="submit" class="btn btn-green">▶ Phát Video</button>
+            <button type="button" class="btn btn-dark" onclick="clearOfficialYoutube()">✕ Tắt</button>
+          </form>
+          <div id="yt-frame-wrap" class="video-frame-wrap">
+            <iframe id="yt-embed-iframe" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: REAL-TIME AI COMMENTATOR STUDIO -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">🎙️ PHÒNG BÌNH LUẬN VIÊN AI LIVE</div>
+          <span class="badge-pill" style="font-size:10px;">ONLINE 24/7</span>
+        </div>
+
+        <div class="ai-controls">
+          <div class="persona-row">
+            <button type="button" class="persona-btn active" data-style="hype" onclick="setPersona('hype', this)">🔥 BLV Sôi Động</button>
+            <button type="button" class="persona-btn" data-style="tactical" onclick="setPersona('tactical', this)">🧠 Chiến Thuật</button>
+            <button type="button" class="persona-btn" data-style="funny" onclick="setPersona('funny', this)">😂 Hài Hước</button>
+          </div>
+          <div class="ai-action-row">
+            <button type="button" id="btn-comment-now" class="btn btn-green" style="flex:1; justify-content:center;" onclick="requestAiCommentary()">
+              🎙️ Bình Luận Trận Này Ngay
+            </button>
+            <button type="button" id="btn-auto-ai" class="btn btn-dark" onclick="toggleAutoAi()">🔁 Tự Động: TẮT</button>
+            <button type="button" id="btn-tts" class="btn btn-dark" onclick="toggleTts()">🔇 Giọng Đọc: TẮT</button>
+          </div>
+        </div>
+
+        <div class="ai-feed" id="ai-feed">
+          <div class="ai-bubble">
+            <div class="ai-bubble-meta">
+              <span>🎙️ BLV AI STUDIO</span>
+              <span>Sẵn sàng</span>
+            </div>
+            <div class="ai-bubble-text">
+              Xin chào khán giả! Hãy chọn một trận đấu và bấm <b>"🎙️ Bình Luận Trận Này Ngay"</b> (hoặc bật chế độ <b>Tự Động + Giọng Đọc</b>) để nghe BLV AI tường thuật trực tiếp bằng tiếng Việt!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="sec-title">
+      <span id="matches-heading">📋 DANH SÁCH TRẬN ĐẤU</span>
+      <button type="button" class="btn btn-dark" style="padding:7px 12px; font-size:11px;" onclick="loadLeague(currentLeague)">↻ Cập Nhật Tỷ Số</button>
+    </div>
+    <div class="matches-grid" id="matches-grid"></div>
+  </main>
+
+  <script>
+    let currentLeague = "eng.1";
+    let currentMatches = [];
+    let selectedMatch = null;
+    let aiStyle = "hype";
+    let autoAiEnabled = false;
+    let ttsEnabled = false;
+    let autoAiTimer = null;
+
+    function setPersona(style, btn) {
+      aiStyle = style;
+      document.querySelectorAll(".persona-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function toggleTts() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById("btn-tts");
+      btn.classList.toggle("on", ttsEnabled);
+      btn.textContent = ttsEnabled ? "🔊 Giọng Đọc: BẬT" : "🔇 Giọng Đọc: TẮT";
+      if (!ttsEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+
+    function speakVi(text) {
+      if (!ttsEnabled || !window.speechSynthesis) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "vi-VN";
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function toggleAutoAi() {
+      autoAiEnabled = !autoAiEnabled;
+      const btn = document.getElementById("btn-auto-ai");
+      btn.classList.toggle("on", autoAiEnabled);
+      btn.textContent = autoAiEnabled ? "🔁 Tự Động: BẬT (45s)" : "🔁 Tự Động: TẮT";
+      if (autoAiTimer) { clearInterval(autoAiTimer); autoAiTimer = null; }
+      if (autoAiEnabled) {
+        requestAiCommentary();
+        autoAiTimer = setInterval(requestAiCommentary, 45000);
+      }
+    }
+
+    async function loadLeague(leagueKey, btnEl) {
+      currentLeague = leagueKey;
+      if (btnEl) {
+        document.querySelectorAll(".league-btn").forEach(b => b.classList.remove("active"));
+        btnEl.classList.add("active");
+      }
+      const grid = document.getElementById("matches-grid");
+      grid.innerHTML = `<div style="color:var(--muted); font-size:13px;">Đang tải lịch thi đấu &amp; tỷ số trực tiếp...</div>`;
+
+      try {
+        const resp = await fetch(`/api/sports/matches?league=${encodeURIComponent(leagueKey)}`);
+        const data = await resp.json();
+        currentMatches = data.matches || [];
+        document.getElementById("matches-heading").textContent = `📋 ${data.league || leagueKey} (${currentMatches.length} trận)`;
+        document.getElementById("stage-sync-time").textContent = `Đồng bộ: ${data.updated_at || "--:--"}`;
+
+        if (!currentMatches.length) {
+          grid.innerHTML = `<div style="color:var(--muted); font-size:13px;">Hiện chưa có lịch đấu hôm nay cho giải này. Hãy thử chuyển giải khác phía trên!</div>`;
+          return;
+        }
+        renderMatchesGrid();
+        // Prioritize live match if available
+        const liveFirst = currentMatches.find(m => m.state === "in") || currentMatches[0];
+        selectMatch(liveFirst);
+      } catch (err) {
+        grid.innerHTML = `<div style="color:#fca5a5; font-size:13px;">Không thể tải dữ liệu giải đấu: ${err.message}</div>`;
+      }
+    }
+
+    function renderMatchesGrid() {
+      const grid = document.getElementById("matches-grid");
+      grid.innerHTML = "";
+      currentMatches.forEach(m => {
+        const card = document.createElement("div");
+        card.className = "m-card" + (selectedMatch && selectedMatch.id === m.id ? " selected" : "");
+        card.onclick = () => selectMatch(m);
+
+        const top = document.createElement("div");
+        top.className = "m-top";
+        const st = document.createElement("span");
+        st.className = m.state === "in" ? "is-live" : "";
+        st.textContent = (m.state === "in" ? "🔴 " : "") + m.state_label;
+        const clk = document.createElement("span");
+        clk.textContent = m.clock || "";
+        top.appendChild(st);
+        top.appendChild(clk);
+        card.appendChild(top);
+
+        [m.home, m.away].forEach(team => {
+          const row = document.createElement("div");
+          row.className = "m-team";
+          const left = document.createElement("div");
+          left.className = "m-team-left";
+          if (team.logo) {
+            const img = document.createElement("img");
+            img.src = team.logo;
+            img.alt = team.abbr;
+            left.appendChild(img);
+          }
+          const nm = document.createElement("span");
+          nm.textContent = team.name;
+          left.appendChild(nm);
+
+          const sc = document.createElement("span");
+          sc.className = "m-score";
+          sc.textContent = team.score;
+          row.appendChild(left);
+          row.appendChild(sc);
+          card.appendChild(row);
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function selectMatch(m) {
+      selectedMatch = m;
+      renderMatchesGrid();
+      document.getElementById("stage-league-title").textContent = `🏟️ ${m.league}`;
+      const pill = document.getElementById("stage-status-pill");
+      pill.className = "match-status-pill" + (m.state === "in" ? " live" : "");
+      pill.innerHTML = "";
+      if (m.state === "in") {
+        const dot = document.createElement("span");
+        dot.className = "pulse";
+        pill.appendChild(dot);
+      }
+      pill.appendChild(document.createTextNode(`${m.state_label} ${m.clock ? "• " + m.clock : ""}`));
+
+      document.getElementById("stage-home-logo").src = m.home.logo || "";
+      document.getElementById("stage-home-name").textContent = m.home.name;
+      document.getElementById("stage-away-logo").src = m.away.logo || "";
+      document.getElementById("stage-away-name").textContent = m.away.name;
+      document.getElementById("stage-score").textContent = `${m.home.score} - ${m.away.score}`;
+      document.getElementById("stage-venue").textContent = m.venue ? `📍 Sân vận động: ${m.venue}` : m.name;
+
+      const evWrap = document.getElementById("stage-events");
+      evWrap.innerHTML = "";
+      (m.events || []).forEach(ev => {
+        const chip = document.createElement("span");
+        chip.className = "event-chip";
+        chip.textContent = "⚽ " + ev;
+        evWrap.appendChild(chip);
+      });
+    }
+
+    async function requestAiCommentary() {
+      if (!selectedMatch) return;
+      const btn = document.getElementById("btn-comment-now");
+      btn.disabled = true;
+      btn.textContent = "⏳ BLV AI đang phân tích...";
+      try {
+        const resp = await fetch("/api/sports/commentate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            home: selectedMatch.home.name,
+            away: selectedMatch.away.name,
+            score_home: selectedMatch.home.score,
+            score_away: selectedMatch.away.score,
+            clock: selectedMatch.clock,
+            state_label: selectedMatch.state_label,
+            league: selectedMatch.league,
+            events: selectedMatch.events || [],
+            style: aiStyle
+          })
+        });
+        const data = await resp.json();
+        if (data.ok && data.commentary) {
+          addAiBubble(data.commentary, data.timestamp);
+          speakVi(data.commentary);
+        } else {
+          addAiBubble("⚠️ " + (data.error || "Chưa nhận được lời bình luận."), "");
+        }
+      } catch (err) {
+        addAiBubble("⚠️ Lỗi kết nối BLV AI: " + err.message, "");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🎙️ Bình Luận Trận Này Ngay";
+      }
+    }
+
+    function addAiBubble(text, ts) {
+      const feed = document.getElementById("ai-feed");
+      const labels = { hype: "🔥 BLV SÔI ĐỘNG", tactical: "🧠 BLV CHIẾN THUẬT", funny: "😂 BLV HÀI HƯỚC" };
+      const box = document.createElement("div");
+      box.className = "ai-bubble";
+      const meta = document.createElement("div");
+      meta.className = "ai-bubble-meta";
+      const left = document.createElement("span");
+      left.textContent = `${labels[aiStyle] || "🎙️ BLV AI"} • ${selectedMatch ? selectedMatch.home.abbr + " vs " + selectedMatch.away.abbr : ""}`;
+      const right = document.createElement("span");
+      right.textContent = ts || "";
+      meta.appendChild(left);
+      meta.appendChild(right);
+
+      const body = document.createElement("div");
+      body.className = "ai-bubble-text";
+      body.textContent = text;
+
+      box.appendChild(meta);
+      box.appendChild(body);
+      feed.prepend(box);
+      while (feed.children.length > 25) feed.removeChild(feed.lastChild);
+    }
+
+    function extractYoutubeId(url) {
+      try {
+        const u = new URL(url.trim());
+        if (u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("/")[0];
+        if (u.searchParams.get("v")) return u.searchParams.get("v");
+        const m = u.pathname.match(/\/(?:embed|live|shorts)\/([a-zA-Z0-9_-]{11})/);
+        return m ? m[1] : "";
+      } catch { return ""; }
+    }
+
+    function loadOfficialYoutube(e) {
+      e.preventDefault();
+      const raw = document.getElementById("yt-url-input").value;
+      const vid = extractYoutubeId(raw);
+      if (!vid) {
+        addAiBubble("⚠️ Vui lòng dán link YouTube hợp lệ (VD: youtube.com/watch?v=... hoặc youtu.be/...).", "");
+        return;
+      }
+      const wrap = document.getElementById("yt-frame-wrap");
+      const ifr = document.getElementById("yt-embed-iframe");
+      ifr.src = `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0&playsinline=1&origin=${encodeURIComponent(location.origin)}`;
+      wrap.classList.add("active");
+    }
+
+    function clearOfficialYoutube() {
+      const wrap = document.getElementById("yt-frame-wrap");
+      const ifr = document.getElementById("yt-embed-iframe");
+      ifr.src = "";
+      wrap.classList.remove("active");
+    }
+
+    // Boot + auto refresh scoreboard every 30s
+    loadLeague("eng.1");
+    setInterval(() => {
+      if (currentLeague) {
+        fetch(`/api/sports/matches?league=${encodeURIComponent(currentLeague)}`)
+          .then(r => r.json())
+          .then(d => {
+            if (d.ok && Array.isArray(d.matches)) {
+              currentMatches = d.matches;
+              document.getElementById("stage-sync-time").textContent = `Đồng bộ: ${d.updated_at || "--:--"}`;
+              if (selectedMatch) {
+                const updated = currentMatches.find(x => x.id === selectedMatch.id);
+                if (updated) selectMatch(updated);
+              }
+            }
+          }).catch(() => {});
+      }
+    }, 30000);
+  </script>
+</body>
+</html>

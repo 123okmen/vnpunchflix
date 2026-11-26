@@ -1,0 +1,4014 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PUCHFLIX - Rạp Chiếu Phim Trực Tuyến Đẳng Cấp (Vietsub & Lồng Tiếng 4K)</title>
+  <meta name="description" content="PUCHFLIX - Nền tảng xem phim trực tuyến miễn phí tốc độ cao, kết nối trực tiếp kho phim Cloudstream Việt Nam: Vietsub, Thuyết minh, Lồng tiếng chuẩn Full HD 4K không quảng cáo.">
+  <meta name="theme-color" content="#09090b">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts Inter & Be Vietnam Pro (Hiện đại, đọc tốt trên mobile) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- HLS.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <!-- PeerJS Native WebRTC CDN (Zero-lag P2P Video Call & Screen Share) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Be Vietnam Pro', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              red: '#e50914',
+              redHover: '#b80710',
+              dark: '#09090b',
+              surface: '#111115',
+              card: '#16161c',
+              gold: '#ffb703',
+            }
+          },
+          screens: {
+            'xs': '480px',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      /* Chống bounce scroll trên mobile */
+      position: relative;
+      width: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #e50914;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Hiệu ứng Hero siêu tràn viền */
+    .hero-gradient {
+      background: linear-gradient(0deg, #09090b 0%, rgba(9, 9, 11, 0.8) 35%, rgba(9, 9, 11, 0) 100%),
+                  linear-gradient(90deg, #09090b 0%, rgba(9, 9, 11, 0.6) 30%, rgba(9, 9, 11, 0) 100%);
+    }
+
+    .card-zoom {
+      transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+      will-change: transform;
+    }
+    @media (min-width: 1024px) {
+      .card-zoom:hover {
+        transform: translateY(-6px) scale(1.04);
+        box-shadow: 0 12px 24px -6px rgba(229, 9, 20, 0.4);
+        z-index: 10;
+      }
+    }
+
+    .modal-backdrop-blur {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .skeleton {
+      background: linear-gradient(90deg, #18181b 25%, #27272a 50%, #18181b 75%);
+      background-size: 200% 100%;
+      animation: skeleton-loading 1.4s infinite;
+    }
+    @keyframes skeleton-loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Tối ưu cảm ứng mobile */
+    .mobile-touch-scroll {
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+    .mobile-touch-scroll > div {
+      scroll-snap-align: start;
+    }
+
+    /* Đảm bảo text không bị tràn */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;  
+      overflow: hidden;
+    }
+    
+    /* Animation cho modal */
+    .modal-enter {
+      animation: modalFade 0.25s ease-out;
+    }
+    @keyframes modalFade {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  
+    html, body { overflow-x: hidden; }
+    .modal-overlay.hidden, .hidden { display: none !important; }
+  
+    @keyframes floatUpFade {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      15% { opacity: 1; transform: translateY(-20px) scale(1.15); }
+      100% { transform: translateY(-190px) scale(1.35); opacity: 0; }
+    }
+    .party-float-emoji {
+      position: absolute;
+      bottom: 24px;
+      font-size: 30px;
+      pointer-events: none;
+      animation: floatUpFade 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-shadow: 0 4px 16px rgba(0,0,0,0.75);
+      z-index: 45;
+    }
+  
+    /* ==================== WATCH PARTY v15.0 RESPONSIVE CINEMA & CHAT ==================== */
+    #player-modal {
+      height: 100dvh;
+      max-height: 100dvh;
+    }
+    #player-body.party-layout-active {
+      display: flex !important;
+      flex-direction: column !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+    }
+    #player-body.party-layout-active #video-container {
+      width: 100%;
+      flex: 0 0 auto;
+      height: 33dvh;
+      min-height: 180px;
+      max-height: 40dvh;
+    }
+    #player-body.party-layout-active #zoom-sidebar {
+      width: 100% !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+      padding: 8px 10px !important;
+      gap: 8px !important;
+    }
+    #player-body.party-layout-active #zoom-tiles-grid {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      gap: 8px !important;
+      flex-shrink: 0 !important;
+      padding-bottom: 4px !important;
+    }
+    #player-body.party-layout-active #zoom-tiles-grid > div {
+      width: 124px !important;
+      min-width: 124px !important;
+      height: 78px !important;
+      aspect-ratio: auto !important;
+      flex-shrink: 0 !important;
+    }
+    #player-body.party-layout-active #party-chat-panel {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 6px;
+      margin-top: 0 !important;
+    }
+    #player-body.party-layout-active #party-chat-messages {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+    }
+    @media (min-width: 1024px) {
+      #player-body.party-layout-active {
+        flex-direction: row !important;
+      }
+      #player-body.party-layout-active #video-container {
+        flex: 1 1 0% !important;
+        height: 100% !important;
+        max-height: none !important;
+      }
+      #player-body.party-layout-active #zoom-sidebar {
+        width: 340px !important;
+        max-width: 340px !important;
+        flex: 0 0 340px !important;
+        height: 100% !important;
+        border-top: none !important;
+        border-left: 1px solid rgba(255,255,255,0.1) !important;
+      }
+      #player-body.party-layout-active #zoom-tiles-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        max-height: 38% !important;
+      }
+      #player-body.party-layout-active #zoom-tiles-grid > div {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        aspect-ratio: 16 / 10 !important;
+      }
+    }
+    #party-floating-pip {
+      position: fixed;
+      right: 14px;
+      bottom: 84px;
+      z-index: 295;
+      display: none;
+      flex-direction: row;
+      gap: 8px;
+      max-width: calc(100vw - 28px);
+      overflow-x: auto;
+      padding: 6px;
+      border-radius: 16px;
+      background: rgba(9, 9, 11, 0.92);
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+    }
+    #party-floating-pip.active { display: flex !important; }
+    .pip-mini-tile {
+      position: relative;
+      width: 112px;
+      height: 70px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #18181b;
+      border: 1px solid rgba(255,255,255,0.14);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .pip-mini-tile video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .pip-mini-label {
+      position: absolute;
+      left: 4px; right: 4px; bottom: 3px;
+      background: rgba(0,0,0,0.72);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body class="bg-brand-dark min-h-screen text-zinc-100 flex flex-col justify-between selection:bg-brand-red selection:text-white">
+
+  <!-- ==================== HEADER NAVIGATION ==================== -->
+  <header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-4 md:px-12 py-3 flex items-center justify-between bg-gradient-to-b from-black/95 via-black/60 to-transparent">
+    <div class="flex items-center gap-4 lg:gap-8">
+      <!-- Logo PUCHFLIX -->
+      <a href="#" class="flex items-center gap-1.5 group cursor-pointer" onclick="openHomeTab(event)">
+        <span class="bg-brand-red text-white font-black text-xl md:text-2xl px-2 py-0.5 rounded shadow-lg shadow-brand-red/40 group-hover:scale-105 transition-transform tracking-tighter">P</span>
+        <span class="font-extrabold text-lg md:text-xl tracking-tighter text-white group-hover:text-zinc-200 transition-colors">PUCH<span class="text-brand-red">FLIX</span></span>
+      </a>
+
+      <!-- Menu Navigation (PC) -->
+      <nav class="hidden lg:flex items-center gap-5 text-[13px] font-bold text-zinc-400 uppercase tracking-tight">
+        <button onclick="openHomeTab(event)" class="nav-btn hover:text-white transition-colors text-white" data-target="home">TRANG CHỦ</button>
+        <button onclick="openCategoryTab('phim-vietsub', '🇻🇳 Phim Vietsub Mới', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="phim-vietsub">VIETSUB</button>
+        <button onclick="openCategoryTab('phim-thuyet-minh', '🎙️ Thuyết Minh', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="phim-thuyet-minh">THUYẾT MINH</button>
+        <button onclick="openCategoryTab('phim-chieu-rap', '🎬 Chiếu Rạp 4K', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="phim-chieu-rap">CHIẾU RẠP</button>
+        <button onclick="openCategoryTab('phim-bo', '📺 Phim Bộ Series', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="phim-bo">PHIM BỘ</button>
+        <button onclick="openCategoryTab('hoat-hinh', '🎌 Anime', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="hoat-hinh">ANIME</button>
+      </nav>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-2.5 md:gap-4">
+      <!-- Search Input (Tự động thu nhỏ trên mobile cực nhỏ) -->
+      <div class="relative flex items-center group">
+        <div id="search-box" class="flex items-center bg-zinc-900/90 border border-zinc-700/60 rounded-full px-3 py-1.5 text-sm transition-all w-32 xs:w-44 md:w-64 focus-within:w-48 xs:focus-within:w-60 md:focus-within:w-80 focus-within:border-brand-red focus-within:ring-2 focus-within:ring-brand-red/20 shadow-inner">
+          <i class="fa-solid fa-magnifying-glass text-zinc-500 mr-2 text-xs"></i>
+          <input type="text" id="search-input" placeholder="Tìm phim..." class="bg-transparent border-none outline-none text-white text-xs md:text-sm w-full placeholder-zinc-500" oninput="handleSearch(this.value)">
+          <button id="clear-search" onclick="clearSearch()" class="hidden text-zinc-500 hover:text-white ml-1">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Nút Xem Chung nổi bật trên thanh điều hướng điện thoại & máy tính -->
+      <button onclick="openPartyModal()" class="bg-gradient-to-r from-purple-600 to-brand-red hover:from-purple-500 hover:to-brand-redHover text-white text-[10px] sm:text-xs font-black px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg shadow-purple-600/30 active:scale-95 transition-all uppercase tracking-tight flex-shrink-0" title="Tạo hoặc vào phòng xem chung">
+        <i class="fa-solid fa-users text-xs"></i>
+        <span>Xem Chung</span>
+      </button>
+
+      <!-- Quick Favorites -->
+      <button onclick="openFavoritesTab(event)" class="w-8 md:w-9 h-8 md:h-9 rounded-full bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/60 text-white flex items-center justify-center transition-colors relative" title="Yêu thích">
+        <i class="fa-solid fa-heart text-brand-red text-xs md:text-sm"></i>
+        <span id="fav-count-badge" class="absolute -top-1 -right-1 bg-brand-red text-white text-[9px] font-black px-1.5 py-0.2 rounded-full min-w-[16px] text-center">0</span>
+      </button>
+
+      <!-- User/Avatar Placeholder -->
+      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-red to-orange-500 border border-white/20 shadow-md"></div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO BILLBOARD BANNER ==================== -->
+  <section id="hero-banner" class="relative w-full h-[70vh] md:h-[85vh] flex items-end pb-12 md:pb-24 px-4 md:px-12 bg-cover bg-center transition-all duration-700 hero-gradient">
+    <div class="max-w-4xl z-10 space-y-4 md:space-y-6">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="bg-brand-red text-white text-[10px] md:text-xs font-black px-2 py-1 rounded tracking-tighter uppercase shadow-lg">CLOUDSTREAM ENGINE</span>
+        <span class="bg-zinc-900/90 text-zinc-100 text-[10px] md:text-xs font-bold px-2 py-1 rounded border border-zinc-700" id="hero-quality">4K UHD</span>
+        <span class="bg-amber-500/20 text-amber-400 text-[10px] md:text-xs font-black px-2 py-1 rounded border border-amber-500/30 flex items-center gap-1 shadow-sm">
+          <i class="fa-solid fa-star"></i> <span id="hero-rating">9.1</span>
+        </span>
+        <span class="bg-emerald-500/20 text-emerald-400 text-[10px] md:text-xs font-bold px-2 py-1 rounded border border-emerald-500/30" id="hero-lang">VIETSUB</span>
+      </div>
+
+      <h1 id="hero-title" class="text-3xl sm:text-4xl md:text-7xl font-black text-white tracking-tighter leading-[1.05] drop-shadow-xl uppercase">
+        Đang nạp dữ liệu...
+      </h1>
+
+      <p id="hero-desc" class="text-zinc-300 text-sm md:text-lg line-clamp-2 md:line-clamp-3 leading-relaxed max-w-2xl font-medium drop-shadow">
+        Kết nối kho phim Việt Nam...
+      </p>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-3 pt-4">
+        <button id="hero-play-btn" onclick="playHeroMovie()" class="bg-white hover:bg-zinc-200 text-black font-black px-6 md:px-8 py-3 md:py-4 rounded-xl flex items-center gap-3 transition-all transform active:scale-95 shadow-xl">
+          <i class="fa-solid fa-play text-lg"></i>
+          <span class="text-sm md:text-base">XEM NGAY</span>
+        </button>
+
+        <button id="hero-info-btn" onclick="openHeroDetails()" class="bg-zinc-500/30 hover:bg-zinc-500/40 text-white font-bold px-5 md:px-7 py-3 md:py-4 rounded-xl flex items-center gap-3 border border-white/20 backdrop-blur-md transition-all active:scale-95">
+          <i class="fa-solid fa-circle-info text-lg"></i>
+          <span class="text-sm md:text-base">CHI TIẾT</span>
+        </button>
+
+        <button onclick="openPartyModal(currentSelectedMovie)" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white font-black px-5 md:px-7 py-3 md:py-4 rounded-xl flex items-center gap-2.5 transition-all transform active:scale-95 shadow-xl shadow-purple-600/30">
+          <i class="fa-solid fa-video text-lg"></i>
+          <span class="text-sm md:text-base">XEM CHUNG & CALL</span>
+        </button>
+
+        <button id="hero-fav-btn" onclick="toggleHeroFavorite()" class="w-12 md:w-14 h-12 md:h-14 rounded-xl bg-zinc-500/30 hover:bg-zinc-500/40 text-white flex items-center justify-center border border-white/20 backdrop-blur-md transition-all active:scale-95">
+          <i id="hero-fav-icon" class="fa-regular fa-heart text-xl md:text-2xl transition-colors"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="relative z-20 -mt-12 md:-mt-24 px-4 md:px-12 space-y-10 md:space-y-16 pb-24">
+
+    <!-- BỘ LỌC ĐA CHIỀU (Responsive Grid) -->
+    <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 md:p-6 backdrop-blur-xl shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs md:text-sm font-black text-zinc-400 uppercase tracking-widest flex items-center gap-2">
+          <i class="fa-solid fa-sliders text-brand-red"></i>
+          <span>BỘ LỌC CHUYÊN SÂU</span>
+        </h3>
+        <button onclick="resetFilters()" class="text-[10px] md:text-xs font-bold text-zinc-500 hover:text-brand-red transition-colors flex items-center gap-1.5 uppercase">
+          <i class="fa-solid fa-rotate-right"></i> LÀM MỚI
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+        <select id="filter-genre" onchange="applyFilters()" class="bg-zinc-950 border border-zinc-700/50 text-white text-xs font-bold rounded-xl px-4 py-2.5 outline-none focus:border-brand-red transition-all appearance-none cursor-pointer">
+          <option value="">THỂ LOẠI</option>
+          <option value="hanh-dong">HÀNH ĐỘNG</option>
+          <option value="tinh-cam">TÌNH CẢM</option>
+          <option value="co-trang">CỔ TRANG</option>
+          <option value="hai-huoc">HÀI HƯỚC</option>
+          <option value="tam-ly">TÂM LÝ</option>
+          <option value="kinh-di">KINH DỊ</option>
+          <option value="khoa-hoc-vien-tuong">VIỄN TƯỞNG</option>
+          <option value="vo-thuat">VÕ THUẬT</option>
+          <option value="hinh-su">HÌNH SỰ</option>
+        </select>
+
+        <select id="filter-country" onchange="applyFilters()" class="bg-zinc-950 border border-zinc-700/50 text-white text-xs font-bold rounded-xl px-4 py-2.5 outline-none focus:border-brand-red appearance-none cursor-pointer">
+          <option value="">QUỐC GIA</option>
+          <option value="han-quoc">HÀN QUỐC</option>
+          <option value="trung-quoc">TRUNG QUỐC</option>
+          <option value="au-my">ÂU MỸ</option>
+          <option value="nhat-ban">NHẬT BẢN</option>
+          <option value="viet-nam">VIỆT NAM</option>
+          <option value="thai-lan">THÁI LAN</option>
+        </select>
+
+        <select id="filter-format" onchange="applyFilters()" class="bg-zinc-950 border border-zinc-700/50 text-white text-xs font-bold rounded-xl px-4 py-2.5 outline-none focus:border-brand-red appearance-none cursor-pointer">
+          <option value="">ĐỊNH DẠNG</option>
+          <option value="phim-vietsub">VIETSUB</option>
+          <option value="phim-thuyet-minh">THUYẾT MINH</option>
+          <option value="phim-chieu-rap">CHIẾU RẠP</option>
+          <option value="phim-bo">PHIM BỘ</option>
+          <option value="phim-le">PHIM LẺ</option>
+          <option value="hoat-hinh">ANIME</option>
+        </select>
+
+        <select id="filter-year" onchange="applyFilters()" class="bg-zinc-950 border border-zinc-700/50 text-white text-xs font-bold rounded-xl px-4 py-2.5 outline-none focus:border-brand-red appearance-none cursor-pointer">
+          <option value="">NĂM PHÁT HÀNH</option>
+          <option value="2026">2026</option>
+          <option value="2025">2025</option>
+          <option value="2024">2024</option>
+          <option value="2023">2023</option>
+          <option value="2022">2022</option>
+        </select>
+
+        <button onclick="applyFilters()" class="col-span-2 sm:col-span-1 lg:col-span-2 bg-brand-red hover:bg-brand-redHover text-white font-black text-xs rounded-xl py-2.5 transition-all shadow-lg active:scale-95 uppercase tracking-tighter">
+          TÌM KIẾM NÂNG CAO
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: TRANG DANH MỤC LƯỚI (Khi Tab/Filter active) -->
+    <div id="grid-view-section" class="hidden space-y-8 fade-in">
+      <div class="flex flex-col md:flex-row md:items-end justify-between border-b border-zinc-800 pb-5 gap-4">
+        <div class="space-y-1">
+          <h2 id="grid-view-title" class="text-2xl md:text-4xl font-black text-white tracking-tighter uppercase">DANH SÁCH</h2>
+          <p id="grid-view-desc" class="text-[11px] md:text-sm font-semibold text-zinc-500 uppercase tracking-widest">Nguồn Live Cloudstream 4K</p>
+        </div>
+        <div id="grid-total-count" class="text-[10px] md:text-xs font-bold text-zinc-400 bg-zinc-900 border border-zinc-800 px-4 py-2 rounded-full shadow-inner">0 PHIM</div>
+      </div>
+
+      <!-- Lưới phim linh hoạt -->
+      <div id="main-movies-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-8 md:gap-y-12"></div>
+
+      <!-- Pagination -->
+      <div id="pagination-bar" class="flex items-center justify-center gap-3 pt-12">
+        <button id="prev-page-btn" onclick="changePage(-1)" class="w-12 h-12 rounded-full bg-zinc-900 hover:bg-brand-red border border-zinc-800 text-white flex items-center justify-center transition-all disabled:opacity-30 disabled:cursor-not-allowed">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div id="current-page-display" class="h-12 px-6 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-sm font-black text-white min-w-[120px]">TRANG 1</div>
+        <button id="next-page-btn" onclick="changePage(1)" class="w-12 h-12 rounded-full bg-zinc-900 hover:bg-brand-red border border-zinc-800 text-white flex items-center justify-center transition-all disabled:opacity-30 disabled:cursor-not-allowed">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 2: TRANG CHỦ CAROUSELS (Hàng phim cuộn) -->
+    <div id="home-carousels-section" class="space-y-12 md:space-y-20">
+      <!-- ROW 1: Phim Vietsub Mới -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-brand-red rounded-full"></span>
+            VIETSUB MỚI CẬP NHẬT
+          </h2>
+          <button onclick="openCategoryTab('phim-vietsub', '🇻🇳 Phim Vietsub Mới', 'list', event)" class="text-[10px] md:text-xs font-black text-brand-red hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-vietsub" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+
+      <!-- ROW 2: Thuyết Minh -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-amber-500 rounded-full"></span>
+            THUYẾT MINH & LỒNG TIẾNG
+          </h2>
+          <button onclick="openCategoryTab('phim-thuyet-minh', '🎙️ Thuyết Minh & Lồng Tiếng', 'list', event)" class="text-[10px] md:text-xs font-black text-brand-red hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-thuyet-minh" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+
+      <!-- ROW 3: Chiếu Rạp -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-zinc-100 rounded-full"></span>
+            BOM TẤN CHIẾU RẠP
+          </h2>
+          <button onclick="openCategoryTab('phim-chieu-rap', '🎬 Chiếu Rạp Đỉnh Cao', 'list', event)" class="text-[10px] md:text-xs font-black text-brand-red hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-chieu-rap" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+
+      <!-- ROW 4: Phim Bộ Hot -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-sky-500 rounded-full"></span>
+            PHIM BỘ ĐANG GÂY SỐT
+          </h2>
+          <button onclick="openCategoryTab('phim-bo', '📺 Phim Bộ Chọn Lọc', 'list', event)" class="text-[10px] md:text-xs font-black text-brand-red hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-phim-bo" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+
+      <!-- ROW 5: Anime -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-fuchsia-500 rounded-full"></span>
+            ANIME & HOẠT HÌNH
+          </h2>
+          <button onclick="openCategoryTab('hoat-hinh', '🎌 Anime & Hoạt Hình', 'list', event)" class="text-[10px] md:text-xs font-black text-brand-red hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-hoat-hinh" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+
+      <!-- ROW 6: Phim Lồng Tiếng Mới (KKPhim) -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>
+            PHIM LỒNG TIẾNG MỚI
+          </h2>
+          <button onclick="openCategoryTab('phim-long-tieng', '🎙️ Phim Lồng Tiếng', 'list', event)" class="text-[10px] md:text-xs font-black text-brand-red hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-long-tieng" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+
+      <!-- ROW 7: TV Shows & Giải Trí (KKPhim) -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-cyan-400 rounded-full"></span>
+            TV SHOWS & GIẢI TRÍ
+          </h2>
+          <button onclick="openCategoryTab('tv-shows', '🌟 TV Shows & Giải Trí', 'list', event)" class="text-[10px] md:text-xs font-black text-brand-red hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-tv-shows" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+
+      <!-- ROW 8: Nguồn 2 — NguonC Mới Cập Nhật -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-emerald-400 rounded-full"></span>
+            KHO PHIM NGUỒN 2 (MỚI CẬP NHẬT)
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">NGUỒN 2</span>
+          </h2>
+          <button onclick="loadNguonCGrid('phim-moi-cap-nhat', '🌐 Kho Nguồn 2 — Mới Cập Nhật', 1)" class="text-[10px] md:text-xs font-black text-emerald-400 hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-nguonc-new" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+
+      <!-- ROW 9: Nguồn 2 — Phim Lẻ Tuyển Chọn -->
+      <div class="space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-teal-400 rounded-full"></span>
+            NGUỒN 2 — PHIM LẺ TUYỂN CHỌN
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/40">BACKUP</span>
+          </h2>
+          <button onclick="loadNguonCGrid('phim-le', '🎬 Kho Nguồn 2 — Phim Lẻ', 1)" class="text-[10px] md:text-xs font-black text-teal-400 hover:text-white transition-colors uppercase tracking-widest">XEM TẤT CẢ <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+        <div id="row-nguonc-le" class="flex gap-4 md:gap-5 overflow-x-auto no-scrollbar py-2 scroll-smooth mobile-touch-scroll"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MOVIE DETAIL MODAL ==================== -->
+  <div id="detail-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-0 md:p-6 bg-black/95 modal-backdrop-blur transition-opacity duration-300">
+    <div class="relative w-full max-w-5xl h-full md:h-auto md:max-h-[92vh] overflow-y-auto bg-zinc-950 md:bg-zinc-900 md:border md:border-zinc-800 md:rounded-3xl shadow-2xl overflow-hidden modal-enter">
+      
+      <!-- Close Button -->
+      <button onclick="closeDetailModal()" class="absolute top-4 right-4 z-[110] w-10 md:w-12 h-10 md:h-12 rounded-full bg-black/60 hover:bg-brand-red text-white flex items-center justify-center transition-all border border-white/10 active:scale-90 shadow-lg">
+        <i class="fa-solid fa-xmark text-lg md:text-xl"></i>
+      </button>
+
+      <!-- Modal Header (Poster & Backdrop) -->
+      <div class="relative h-[40vh] md:h-[500px] w-full bg-cover bg-center" id="modal-banner">
+        <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent"></div>
+        <div class="absolute bottom-6 left-6 right-6 flex items-end gap-6">
+          <img id="modal-poster" src="" alt="Poster" class="hidden lg:block w-48 rounded-2xl shadow-2xl border border-white/10 object-cover aspect-[2/3]">
+          <div class="space-y-3 pb-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="modal-year" class="bg-zinc-800 text-zinc-300 text-[10px] md:text-xs px-2.5 py-1 rounded-lg font-black tracking-widest uppercase">2026</span>
+              <span id="modal-quality" class="bg-brand-red text-white text-[10px] md:text-xs px-2.5 py-1 rounded-lg font-black shadow-md">FULL HD</span>
+              <span id="modal-lang" class="bg-emerald-500/20 text-emerald-400 text-[10px] md:text-xs px-2.5 py-1 rounded-lg font-black border border-emerald-500/30">VIETSUB</span>
+            </div>
+            <h2 id="modal-title" class="text-3xl md:text-5xl font-black text-white tracking-tighter uppercase drop-shadow-lg"></h2>
+            <p id="modal-orig-title" class="text-zinc-400 text-sm md:text-lg font-bold italic tracking-tight"></p>
+            <div id="modal-genres" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Content Body -->
+      <div class="p-6 md:p-10 space-y-8 bg-zinc-950">
+        <!-- Story -->
+        <div class="space-y-3">
+          <h3 class="text-xs md:text-sm font-black uppercase tracking-widest text-zinc-500 border-l-4 border-brand-red pl-3">Cốt Truyện Phim</h3>
+          <p id="modal-overview" class="text-zinc-300 text-sm md:text-base leading-relaxed font-medium"></p>
+        </div>
+
+        <!-- Meta Info -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-zinc-900 text-xs md:text-sm">
+          <div class="flex flex-col gap-1">
+            <span class="text-zinc-500 font-black uppercase tracking-tighter">Đạo diễn</span>
+            <span id="modal-director" class="text-white font-bold"></span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-zinc-500 font-black uppercase tracking-tighter">Quốc gia</span>
+            <span id="modal-country" class="text-white font-bold"></span>
+          </div>
+          <div class="md:col-span-2 flex flex-col gap-1">
+            <span class="text-zinc-500 font-black uppercase tracking-tighter">Dàn diễn viên</span>
+            <span id="modal-actors" class="text-white font-bold leading-relaxed"></span>
+          </div>
+        </div>
+
+        <!-- Episode / Server Selector -->
+        <div class="space-y-4 pt-6 border-t border-zinc-900">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="text-base md:text-lg font-black text-white uppercase tracking-tighter flex items-center gap-3">
+              <i class="fa-solid fa-layer-group text-brand-red"></i>
+              <span>Chọn Server & Tập Phim</span>
+            </h3>
+          </div>
+
+          <!-- Nút Tạo Phòng Xem Chung & Thêm Hàng Chờ -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button onclick="openPartyModal(currentSelectedMovie)" class="sm:col-span-2 bg-gradient-to-r from-purple-600 via-pink-600 to-brand-red hover:opacity-95 text-white font-black py-3.5 px-4 rounded-xl flex items-center justify-center gap-2.5 shadow-xl shadow-purple-600/30 active:scale-95 transition-all text-xs sm:text-sm uppercase tracking-wider">
+              <i class="fa-solid fa-users-viewfinder text-base"></i>
+              <span>Tạo Phòng Xem Chung & Gọi Video (Có Đặt Pass)</span>
+            </button>
+            <button onclick="addCurrentMovieToPartyQueue()" class="bg-zinc-900 hover:bg-purple-600/30 border border-purple-500/40 text-purple-200 hover:text-white font-black py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-all text-xs uppercase tracking-wider" title="Thêm phim này vào danh sách phát chung của phòng">
+              <i class="fa-solid fa-list-check text-sm"></i>
+              <span>+ Hàng Chờ Chung</span>
+            </button>
+          </div>
+
+          <!-- Server Tabs -->
+          <div id="modal-server-tabs" class="flex flex-wrap gap-2"></div>
+
+          <!-- Episode Grid (Lớn, dễ bấm trên điện thoại) -->
+          <div id="modal-episodes-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIDEO PLAYER THEATER MODAL ==================== -->
+  <div id="player-modal" class="fixed inset-0 z-[200] hidden bg-black flex flex-col justify-between overflow-hidden">
+    <!-- Player Topbar -->
+    <div class="p-4 flex items-center justify-between bg-gradient-to-b from-black via-black/60 to-transparent z-50">
+      <div class="flex items-center gap-4">
+        <button onclick="closePlayerModal()" class="w-10 h-10 rounded-full bg-zinc-900/90 hover:bg-brand-red text-white flex items-center justify-center border border-white/10 active:scale-90 transition-all">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <div class="space-y-0.5">
+          <h2 id="player-title" class="text-sm md:text-lg font-black text-white truncate max-w-[150px] md:max-w-md uppercase tracking-tighter"></h2>
+          <span id="player-subtitle" class="text-[10px] md:text-xs text-zinc-400 font-bold uppercase tracking-widest"></span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Nút Xem Chung trong Player -->
+        <button onclick="openPartyModal(currentSelectedMovie)" class="bg-gradient-to-r from-purple-600 to-brand-red hover:opacity-90 text-white text-[10px] md:text-xs font-black px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 active:scale-90 transition-all shadow-md">
+          <i class="fa-solid fa-users text-xs"></i>
+          <span class="hidden sm:inline">Phòng Xem</span>
+        </button>
+
+        <select id="player-ep-select" onchange="switchEpisodeFromPlayer(this.value)" class="bg-zinc-900/90 border border-zinc-700/60 text-[10px] md:text-xs font-black text-zinc-100 rounded-lg px-3 py-2 outline-none focus:border-brand-red appearance-none cursor-pointer"></select>
+        <button onclick="toggleFullscreen()" class="w-10 h-10 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white flex items-center justify-center border border-white/10 active:scale-90">
+          <i class="fa-solid fa-expand"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Video Stage / Zoom Theater Container -->
+    <div class="relative flex-1 w-full flex flex-col lg:flex-row items-stretch justify-center bg-black overflow-hidden" id="player-body">
+      <!-- Main Stage (Movie / Presentation) -->
+      <div class="relative flex-1 h-full flex items-center justify-center bg-black overflow-hidden" id="video-container">
+        <video id="main-video" controls autoplay playsinline class="w-full h-full object-contain"></video>
+        <video id="screen-share-video" autoplay playsinline class="hidden w-full h-full object-contain bg-black"></video>
+        <iframe id="main-iframe" class="hidden w-full h-full border-0" allowfullscreen referrerpolicy="no-referrer" allow="autoplay; encrypted-media"></iframe>
+
+        <!-- Active Screen Share Indicator -->
+        <div id="screen-share-badge" class="hidden absolute top-4 left-4 z-40 bg-emerald-600/90 text-white text-[10px] md:text-xs font-black px-3 py-1 rounded-full shadow-lg flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+          <i class="fa-solid fa-desktop"></i>
+          <span>ĐANG TRÌNH CHIẾU MÀN HÌNH</span>
+        </div>
+
+        <!-- Floating Emoji Reactions Layer -->
+        <div id="party-reactions-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-40"></div>
+
+        <!-- Friendly Empty-Stage Lobby when joining ?room=... before a movie starts -->
+        <div id="party-empty-stage" class="hidden absolute inset-0 z-30 bg-gradient-to-b from-zinc-950/95 via-black/95 to-zinc-950/95 flex flex-col items-center justify-center p-6 text-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-600 to-brand-red flex items-center justify-center shadow-2xl shadow-purple-600/30 text-2xl text-white">
+            <i class="fa-solid fa-clapperboard"></i>
+          </div>
+          <div class="space-y-1.5 max-w-md">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-500/40 text-[11px] font-black text-purple-300 uppercase tracking-widest">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              PHÒNG XEM CHUNG <span id="empty-stage-room" class="font-mono text-white">FLIX</span>
+            </div>
+            <h3 class="text-xl md:text-2xl font-black text-white">Sẵn Sàng Chiếu Phim Cùng Bạn Bè!</h3>
+            <p class="text-xs md:text-sm text-zinc-400">
+              Chọn bất kỳ bộ phim nào để chiếu đồng bộ cho cả phòng, hoặc gửi link mời bạn bè vào trò chuyện trước khi bấm phát.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button onclick="browseMoviesWhileInParty()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-red to-pink-600 hover:opacity-95 text-white font-black text-xs uppercase tracking-wider shadow-lg flex items-center gap-2">
+              <i class="fa-solid fa-film"></i> Chọn Phim Xem Chung
+            </button>
+            <button onclick="copyPartyLink()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs uppercase tracking-wider shadow-lg flex items-center gap-2">
+              <i class="fa-solid fa-link"></i> Sao Chép Link Mời
+            </button>
+            <button onclick="changePartyDisplayName()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-user-pen"></i> Đổi Tên
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="player-loading" class="hidden absolute inset-0 bg-black/60 flex items-center justify-center z-40">
+          <div class="flex flex-col items-center gap-3">
+            <div class="w-12 h-12 border-4 border-brand-red/20 border-t-brand-red rounded-full animate-spin"></div>
+            <span class="text-xs font-black text-white tracking-widest uppercase">Đang nạp luồng...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zoom Participants Gallery Sidebar -->
+      <aside id="zoom-sidebar" class="hidden w-full lg:w-72 xl:w-80 max-h-[28vh] lg:max-h-none overflow-x-auto lg:overflow-y-auto bg-zinc-950/95 border-t lg:border-t-0 lg:border-l border-zinc-800/80 p-2 sm:p-3 flex flex-row lg:flex-col gap-2.5 flex-shrink-0 z-30 transition-all custom-scrollbar">
+        <!-- Sidebar Header (Desktop) -->
+        <div class="hidden lg:flex items-center justify-between pb-2 border-b border-zinc-900 text-xs font-bold text-zinc-400">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-white uppercase font-black tracking-wider text-[11px]">Phòng Zoom Trực Tiếp</span>
+          </div>
+          <span id="zoom-participant-count" class="bg-zinc-800 text-purple-300 font-mono font-bold px-2 py-0.5 rounded-full text-[10px]">1 người</span>
+        </div>
+
+        <!-- Video Tiles Grid -->
+        <div id="zoom-tiles-grid" class="flex flex-row lg:flex-col gap-2.5 w-full">
+          <!-- Local User Tile -->
+          <div id="local-tile" class="relative rounded-2xl bg-zinc-900 border-2 border-purple-500/60 overflow-hidden w-36 xs:w-44 sm:w-52 lg:w-full aspect-video flex-shrink-0 shadow-xl group">
+            <video id="local-video" autoplay playsinline webkit-playsinline muted class="w-full h-full object-cover -scale-x-100"></video>
+            <!-- Camera Off Placeholder -->
+            <div id="local-cam-off-avatar" class="hidden absolute inset-0 bg-zinc-900 flex flex-col items-center justify-center text-zinc-500 gap-1">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-600 to-brand-red text-white flex items-center justify-center font-black text-xs shadow">
+                <span id="local-avatar-text">K</span>
+              </div>
+              <span class="text-[9px] text-zinc-400 font-bold">Camera Tắt</span>
+            </div>
+            <!-- Name & Mic Badge -->
+            <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between text-[10px] font-black text-white bg-black/70 px-2 py-0.5 rounded-lg backdrop-blur-md">
+              <span id="local-user-name" class="truncate">Bạn (Chủ trì)</span>
+              <i id="local-mic-icon" class="fa-solid fa-microphone text-emerald-400 text-[10px]"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Watch Party Chat & Quick Reactions -->
+        <div id="party-chat-panel" class="hidden lg:flex flex-col flex-1 min-h-[180px] border-t border-zinc-800/80 pt-2.5 mt-1 gap-2">
+          <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-zinc-400">
+            <span><i class="fa-solid fa-comments text-purple-400 mr-1"></i> Trò chuyện trực tiếp</span>
+            <button onclick="changePartyDisplayName()" class="text-purple-400 hover:text-white transition-colors" title="Đổi tên hiển thị">Đổi tên</button>
+          </div>
+          <div id="party-chat-messages" class="flex-1 overflow-y-auto space-y-1.5 pr-1 max-h-[240px] text-[11px] custom-scrollbar">
+            <div class="text-zinc-500 italic text-[10px]">Chào mừng vào phòng xem chung! Nhắn tin hoặc thả cảm xúc bên dưới.</div>
+          </div>
+          <div class="flex items-center justify-between gap-1">
+            <button type="button" onclick="sendPartyReaction('😂')" class="flex-1 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm transition-transform active:scale-90">😂</button>
+            <button type="button" onclick="sendPartyReaction('🔥')" class="flex-1 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm transition-transform active:scale-90">🔥</button>
+            <button type="button" onclick="sendPartyReaction('❤️')" class="flex-1 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm transition-transform active:scale-90">❤️</button>
+            <button type="button" onclick="sendPartyReaction('😱')" class="flex-1 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm transition-transform active:scale-90">😱</button>
+            <button type="button" onclick="sendPartyReaction('👏')" class="flex-1 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm transition-transform active:scale-90">👏</button>
+          </div>
+          <form onsubmit="sendPartyChat(event)" class="flex gap-1.5">
+            <input id="party-chat-input" type="text" maxlength="300" placeholder="Nhắn tin cho cả phòng..." class="flex-1 bg-zinc-900 border border-zinc-800 focus:border-purple-500 rounded-xl px-2.5 py-1.5 text-[11px] text-white outline-none" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </form>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Zoom Control Toolbar (Hiển thị khi đang trong phòng xem chung) -->
+    <div id="zoom-toolbar" class="hidden p-2.5 sm:p-3 bg-zinc-950/95 border-t border-zinc-900/90 flex flex-wrap items-center justify-between gap-2.5 z-50">
+      <!-- Left: Room Info + Ping + Sync Now -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <div class="text-xs">
+          <span class="text-zinc-400 font-bold">PHÒNG:</span>
+          <span id="zoom-room-code" class="text-purple-400 font-mono font-black text-xs sm:text-sm ml-1 cursor-pointer underline" onclick="copyPartyLink()" title="Bấm để copy link">FLIX88</span>
+        </div>
+        <span id="zoom-ping-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-emerald-400" title="Độ trễ đồng bộ phòng">-- ms</span>
+        <button onclick="requestPartySyncNow()" class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600 border border-emerald-500/40 text-emerald-200 hover:text-white text-[10px] sm:text-xs font-bold flex items-center gap-1 transition-all active:scale-95" title="Đồng bộ lại đúng giây với cả phòng">
+          <i class="fa-solid fa-bolt"></i>
+          <span class="hidden md:inline">Đồng Bộ</span>
+        </button>
+        <button id="zoom-host-lock-btn" onclick="toggleHostOnlyControl()" class="hidden px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-amber-600/40 border border-zinc-700 text-zinc-200 text-[10px] sm:text-xs font-bold flex items-center gap-1 transition-all active:scale-95" title="Bật/Tắt chế độ chỉ Chủ phòng được tua/tạm dừng">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span class="hidden md:inline" id="zoom-host-lock-label">Mở điều khiển</span>
+        </button>
+      </div>
+
+      <!-- Center: Zoom Action Controls (Mic, Cam, Screen Share, Invite) -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Mic Toggle -->
+        <button id="zoom-mic-btn" onclick="toggleZoomMic()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center text-xs sm:text-sm shadow active:scale-95 transition-all" title="Bật/Tắt Micro">
+          <i id="zoom-mic-btn-icon" class="fa-solid fa-microphone text-emerald-400"></i>
+        </button>
+
+        <!-- Cam Toggle -->
+        <button id="zoom-cam-btn" onclick="toggleZoomCam()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center text-xs sm:text-sm shadow active:scale-95 transition-all" title="Bật/Tắt Camera">
+          <i id="zoom-cam-btn-icon" class="fa-solid fa-video text-purple-400"></i>
+        </button>
+
+        <!-- Screen Share Presentation -->
+        <button id="zoom-share-btn" onclick="toggleScreenShare()" class="px-3 sm:px-4 h-9 sm:h-10 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-90 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 shadow-lg active:scale-95 transition-all" title="Trình chiếu màn hình của bạn">
+          <i class="fa-solid fa-desktop text-xs"></i>
+          <span class="hidden sm:inline">Trình Chiếu</span>
+        </button>
+
+        <!-- Share Invite Link -->
+        <button onclick="copyPartyLink()" class="px-3 sm:px-4 h-9 sm:h-10 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] sm:text-xs flex items-center gap-1.5 shadow-lg active:scale-95 transition-all" title="Sao chép link mời">
+          <i class="fa-solid fa-user-plus text-xs"></i>
+          <span class="hidden sm:inline">Mời Bạn</span>
+        </button>
+
+        <!-- Set Password -->
+        <button onclick="promptSetPassword()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-xs shadow active:scale-95 transition-all" title="Đặt mật khẩu phòng">
+          <i class="fa-solid fa-lock"></i>
+        </button>
+
+        <!-- Leave Room -->
+        <button onclick="leavePartyRoom()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-brand-red hover:bg-brand-redHover text-white flex items-center justify-center text-xs sm:text-sm shadow active:scale-95 transition-all" title="Rời phòng">
+          <i class="fa-solid fa-phone-slash"></i>
+        </button>
+      </div>
+
+      <!-- Right: Queue, Episode Picker & Next episode (Always visible on Mobile & Desktop) -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openPartyQueueDrawer()" class="bg-emerald-600/25 hover:bg-emerald-600 border border-emerald-500/40 text-white font-bold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all" title="Mở hàng chờ phim xem chung">
+          <i class="fa-solid fa-list-check text-xs"></i>
+          <span class="hidden sm:inline">Hàng Chờ</span>
+          <span id="zoom-queue-count" class="bg-black/50 px-1.5 py-0.2 rounded-md text-[10px] font-mono">0</span>
+        </button>
+        <button onclick="openPartyEpisodeDrawer()" class="bg-purple-600/30 hover:bg-purple-600 border border-purple-500/50 text-white font-bold text-[11px] sm:text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all" title="Mở danh sách chọn tập">
+          <i class="fa-solid fa-list-ol text-xs"></i>
+          <span>Chọn Tập</span>
+        </button>
+        <button onclick="playNextEpisode()" class="bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-[11px] sm:text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all" title="Chuyển tập kế tiếp">
+          <span class="hidden sm:inline">Tập Tiếp</span>
+          <i class="fa-solid fa-forward-step text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Standard Player Bottom Footer (Hiển thị khi xem một mình) -->
+    <div id="standard-player-footer" class="p-4 bg-zinc-950 border-t border-zinc-900/80 flex items-center justify-between gap-4">
+      <div class="hidden md:block text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+        HLS Cloudstream v12.0 • Tự động chuyển tập • <kbd class="bg-zinc-900 px-1.5 py-0.5 rounded text-zinc-400">Space</kbd> Play/Pause
+      </div>
+      <div class="flex-1 md:flex-none flex justify-end">
+        <button onclick="playNextEpisode()" id="player-next-btn" class="w-full md:w-auto bg-white hover:bg-brand-red hover:text-white text-black font-black text-xs px-8 py-3 rounded-xl flex items-center justify-center gap-3 transition-all active:scale-95 shadow-lg">
+          <span>TẬP KẾ TIẾP</span>
+          <i class="fa-solid fa-forward-step"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WATCH PARTY SETUP MODAL ==================== -->
+  <div id="party-modal" style="display: none;" onclick="if(event.target === this) closePartyModal()" class="fixed inset-0 z-[250] flex items-center justify-center p-3 md:p-6 bg-black/85 modal-backdrop-blur transition-opacity">
+    <div class="relative w-full max-w-lg bg-zinc-900 border border-purple-500/40 rounded-3xl p-6 shadow-2xl space-y-6 overflow-hidden">
+      <!-- Background Ambient Glow -->
+      <div class="absolute -top-24 -right-24 w-48 h-48 bg-purple-600/30 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-brand-red/30 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- Close Button -->
+      <button onclick="closePartyModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-zinc-800 hover:bg-brand-red text-white flex items-center justify-center transition-colors">
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+
+      <!-- Modal Header -->
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-500/40 text-[10px] font-black text-purple-300 uppercase tracking-widest">
+          <i class="fa-solid fa-video text-xs animate-pulse"></i> WATCH PARTY & CALL VIDEO
+        </div>
+        <h2 class="text-xl md:text-2xl font-black text-white tracking-tighter uppercase">Phòng Xem Phim Chung</h2>
+        <p class="text-xs text-zinc-400">Xem phim đồng bộ thời gian thực + Gọi video call trò chuyện trực tiếp cùng bạn bè.</p>
+      </div>
+
+      <!-- Tabs: Tạo Phòng / Vào Phòng -->
+      <div class="flex bg-zinc-950 p-1 rounded-xl border border-zinc-800 text-xs font-bold">
+        <button id="tab-create-btn" onclick="switchPartyTab('create')" class="flex-1 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-brand-red text-white transition-all shadow">
+          Tạo Phòng Mới
+        </button>
+        <button id="tab-join-btn" onclick="switchPartyTab('join')" class="flex-1 py-2 rounded-lg text-zinc-400 hover:text-white transition-all">
+          Vào Phòng Có Sẵn
+        </button>
+      </div>
+
+      <!-- TAB 1: TẠO PHÒNG -->
+      <div id="party-create-view" class="space-y-4">
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Tên Của Bạn</label>
+          <input type="text" id="party-create-username" placeholder="Ví dụ: Anh Khanh" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-purple-500 transition-colors">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Tên Phòng</label>
+          <input type="text" id="party-create-roomname" placeholder="Ví dụ: Rạp Phim Cuối Tuần" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-purple-500 transition-colors">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+            <span>Mật Khẩu Phòng (Đặt Pass Bảo Mật)</span>
+            <span class="text-[10px] text-zinc-500 font-normal">Tùy chọn, để trống nếu mở tự do</span>
+          </label>
+          <input type="password" id="party-create-password" placeholder="Nhập mật khẩu để bạn bè vào..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-purple-500 transition-colors">
+        </div>
+
+        <div id="party-create-movie-info" class="p-3 bg-zinc-950/80 rounded-xl border border-zinc-800 flex items-center gap-3">
+          <i class="fa-solid fa-film text-purple-400 text-lg"></i>
+          <div class="truncate text-xs">
+            <span class="text-zinc-500 block text-[10px]">Phim sẽ chiếu:</span>
+            <span id="party-movie-title" class="font-bold text-white truncate block">Chưa chọn phim</span>
+          </div>
+        </div>
+
+        <button onclick="executeCreateRoom()" class="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-brand-red hover:opacity-95 text-white font-black py-3.5 rounded-xl shadow-xl shadow-purple-600/30 active:scale-95 transition-all text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+          <i class="fa-solid fa-rocket"></i>
+          <span>TẠO PHÒNG & BẬT CALL VIDEO</span>
+        </button>
+      </div>
+
+      <!-- TAB 2: VÀO PHÒNG -->
+      <div id="party-join-view" class="hidden space-y-4">
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Mã Phòng Xem Chung</label>
+          <input type="text" id="party-join-code" placeholder="Nhập mã 6-8 ký tự (VD: FLIX88)..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-purple-500 uppercase font-mono tracking-widest text-center text-sm transition-colors">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Mật Khẩu Phòng (Nếu Có)</label>
+          <input type="password" id="party-join-password" placeholder="Nhập pass phòng..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-purple-500 transition-colors">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 uppercase tracking-wider mb-1.5">Tên Của Bạn</label>
+          <input type="text" id="party-join-username" placeholder="Ví dụ: Bạn Khanh" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-purple-500 transition-colors">
+        </div>
+
+        <button onclick="executeJoinRoom()" class="w-full bg-gradient-to-r from-purple-600 to-emerald-600 hover:opacity-95 text-white font-black py-3.5 rounded-xl shadow-xl active:scale-95 transition-all text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>
+          <span>VÀO PHÒNG XEM NGAY</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WATCH PARTY EPISODE PICKER DRAWER (UNCOVERED z-[360]) ==================== -->
+  <div id="party-episode-drawer" style="display:none;" onclick="if(event.target === this) closePartyEpisodeDrawer()" class="modal-overlay hidden fixed inset-0 z-[360] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md">
+    <div class="w-full sm:max-w-2xl max-h-[82dvh] bg-zinc-950 border border-purple-500/40 rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-3 overflow-hidden">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <div class="min-w-0">
+          <div class="text-[10px] font-black text-purple-400 uppercase tracking-widest">DANH SÁCH TẬP PHIM • ĐỒNG BỘ CẢ PHÒNG</div>
+          <h3 id="party-ep-drawer-title" class="text-sm sm:text-base font-black text-white truncate">Chọn Tập Phim</h3>
+        </div>
+        <button type="button" onclick="closePartyEpisodeDrawer()" class="w-9 h-9 rounded-full bg-zinc-800 hover:bg-brand-red text-white flex items-center justify-center flex-shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="party-ep-server-tabs" class="flex flex-wrap gap-2"></div>
+      <div id="party-ep-drawer-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 overflow-y-auto pr-1 py-1 max-h-[54dvh] custom-scrollbar"></div>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING MINI CAMERA PIP (SEE EACH OTHER ANYWHERE) ==================== -->
+  <div id="party-floating-pip" title="Bấm để quay lại phòng xem chung"></div>
+
+  <!-- ==================== FLOATING WATCH PARTY STATUS DOCK ==================== -->
+  <div id="party-dock" class="fixed bottom-3 left-3 right-3 md:left-auto md:right-6 md:w-auto z-[300] hidden bg-zinc-950/95 border border-purple-500/60 rounded-2xl p-2.5 sm:p-3 shadow-2xl backdrop-blur-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-4 animate-bounce-once">
+    <div class="flex items-center gap-2 truncate">
+      <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse flex-shrink-0 shadow-lg shadow-emerald-500/50"></span>
+      <div class="truncate text-xs">
+        <div class="font-black text-white flex items-center gap-1.5 truncate">
+          <span class="text-zinc-400">PHÒNG:</span>
+          <span id="dock-room-id" class="text-purple-400 font-mono font-bold tracking-wider underline cursor-pointer" onclick="copyPartyLink()" title="Bấm để copy link mời">FLIX88</span>
+        </div>
+        <span id="dock-status" class="text-[10px] text-zinc-400 block truncate">🔴 Video Call Live • Đồng bộ thời gian thực</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <button onclick="copyPartyLink()" class="bg-purple-600/30 hover:bg-purple-600 border border-purple-500/40 text-purple-300 hover:text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition-all" title="Sao chép link mời">
+        <i class="fa-solid fa-link text-xs"></i>
+        <span class="hidden xs:inline">Mời</span>
+      </button>
+
+      <button onclick="promptSetPassword()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-bold px-2 py-1.5 rounded-xl flex items-center gap-1 transition-all" title="Đặt mật khẩu phòng">
+        <i class="fa-solid fa-lock text-xs"></i>
+        <span class="hidden sm:inline">Pass</span>
+      </button>
+
+      <button onclick="toggleVideoCallWidget()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition-all shadow-md shadow-purple-600/30" title="Bật/Tắt cửa sổ Video Call">
+        <i class="fa-solid fa-video text-xs"></i>
+        <span>Call</span>
+      </button>
+
+      <button onclick="leavePartyRoom()" class="bg-zinc-800 hover:bg-brand-red text-zinc-300 hover:text-white text-[11px] font-bold px-2 py-1.5 rounded-xl transition-all" title="Rời phòng">
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </button>
+    </div>
+  </div>
+
+
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-zinc-900 bg-zinc-950 pt-16 pb-10 px-4 md:px-12 text-center space-y-6">
+    <div class="flex items-center justify-center gap-2 group">
+      <span class="bg-brand-red text-white font-black text-lg px-2 py-0.5 rounded shadow-lg group-hover:rotate-12 transition-transform">P</span>
+      <span class="font-extrabold text-xl tracking-tighter text-white uppercase">PUCH<span class="text-brand-red">FLIX</span></span>
+    </div>
+    <div class="max-w-2xl mx-auto text-[11px] md:text-sm font-medium text-zinc-500 leading-relaxed uppercase tracking-tighter">
+      Hệ thống rạp phim cá nhân tích hợp engine Cloudstream v12.0 • Dữ liệu đồng bộ thời gian thực từ KKPhim & OPhim Việt Nam • Hạ tầng Cloud Singapore 24/7.
+    </div>
+    <p class="text-[10px] font-black text-zinc-700 tracking-[0.2em] uppercase">© 2026 • DESIGNED FOR ANH KHANH BY ALICE</p>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    function stripHtmlTags(str) {
+      return String(str ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    const API_BASE = "https://phimapi.com";
+    const CDN_IMG_PREFIX = "https://phimimg.com/";
+
+    let currentSelectedMovie = null;
+    let movieDetailCache = {};
+    let activeServerIndex = 0;
+    let activeEpisodeIndex = 0;
+    let hlsInstance = null;
+    let currentEpisodesList = [];
+
+    // Trạng thái Grid View
+    let currentGridState = {
+      type: 'list', // 'list' | 'genre' | 'country' | 'search' | 'favorites'
+      slug: 'phim-vietsub',
+      title: 'VIETSUB MỚI',
+      page: 1,
+      totalPages: 100
+    };
+
+    // Helper xử lý URL ảnh chuẩn v2 (Full Scale & Path)
+    function formatImgUrl(url) {
+      if (!url) return "https://images.unsplash.com/photo-1594909122845-11baa439b7bf?q=80&w=1000";
+      if (url.startsWith("http://") || url.startsWith("https://")) return url;
+      
+      const cleanPath = url.replace(/^\//, '');
+      // Tự động nhận diện folder uploads/ hoặc upload/
+      if (cleanPath.startsWith("uploads/") || cleanPath.startsWith("upload/")) {
+        return CDN_IMG_PREFIX + cleanPath;
+      }
+      return CDN_IMG_PREFIX + "uploads/movies/" + cleanPath;
+    }
+
+    // Skeleton v2 (Grid Optimized)
+    function renderSkeletons(containerId, count = 12) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const d = document.createElement('div');
+        d.className = "w-full aspect-[2/3] rounded-2xl skeleton";
+        el.appendChild(d);
+      }
+    }
+
+    // Tải hàng phim trang chủ
+    async function fetchMovieRow(slug, containerId) {
+      renderSkeletons(containerId, 6);
+      try {
+        let endpoint = `${API_BASE}/v1/api/danh-sach/${slug}?page=1`;
+        if (slug === 'phim-moi-cap-nhat') endpoint = `${API_BASE}/danh-sach/phim-moi-cap-nhat?page=1`;
+        
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        const items = data.items || (data.data && data.data.items) || [];
+        
+        const container = document.getElementById(containerId);
+        container.innerHTML = '';
+        items.slice(0, 15).forEach(movie => {
+          container.appendChild(createMovieCard(movie, true));
+        });
+        return items;
+      } catch (err) {
+        console.error(`Error loading ${slug}:`, err);
+        document.getElementById(containerId).innerHTML = `<div class="text-[10px] font-black text-zinc-600 uppercase py-10">Máy chủ Cloudstream bận...</div>`;
+        return [];
+      }
+    }
+
+    // Movie Card v2 (Scale Optimized)
+    function createMovieCard(movie, isCarousel = false) {
+      const card = document.createElement('div');
+      // Fix chiều rộng thẻ linh hoạt trên mobile/carousel
+      card.className = `card-zoom flex-shrink-0 group cursor-pointer overflow-hidden ${isCarousel ? 'w-[145px] md:w-[210px]' : 'w-full'} space-y-3`;
+      card.onclick = () => openMovieBySlug(movie.slug);
+
+      const poster = formatImgUrl(movie.poster_url || movie.thumb_url);
+      const quality = movie.quality || "FHD";
+      const year = movie.year || "2024";
+      const lang = movie.lang || "Vietsub";
+      const epStatus = movie.episode_current || 'Tập HD';
+
+      card.innerHTML = `
+        <div class="relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-zinc-900 border border-white/5">
+          <img src="${poster}" alt="${escapeHtml(movie.name)}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy">
+          
+          <!-- Badges Overlay -->
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <div class="w-14 h-14 rounded-full bg-brand-red text-white flex items-center justify-center transform scale-50 group-hover:scale-100 transition-transform shadow-2xl">
+              <i class="fa-solid fa-play text-xl ml-1"></i>
+            </div>
+          </div>
+          
+          <div class="absolute top-2 left-2 flex flex-col gap-1">
+            <span class="bg-brand-red text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow-lg uppercase">${escapeHtml(quality)}</span>
+            <span class="bg-black/80 backdrop-blur-md text-emerald-400 text-[9px] font-black px-2 py-0.5 rounded-md border border-white/10 uppercase">${escapeHtml(lang)}</span>
+          </div>
+          
+          <div class="absolute bottom-2 right-2">
+             <span class="bg-zinc-900/90 backdrop-blur-md text-zinc-100 text-[9px] font-black px-2 py-1 rounded-lg border border-white/5 uppercase tracking-tighter">${escapeHtml(epStatus)}</span>
+          </div>
+        </div>
+        <div class="px-1 space-y-1">
+          <h3 class="text-xs md:text-sm font-black text-white truncate leading-tight group-hover:text-brand-red transition-colors uppercase tracking-tight">${escapeHtml(movie.name)}</h3>
+          <div class="flex items-center justify-between text-[9px] md:text-[10px] font-black text-zinc-500 tracking-widest">
+            <span>${escapeHtml(year)}</span>
+            <span class="text-zinc-600 font-bold">${escapeHtml(movie.origin_name ? movie.origin_name.substring(0, 15) : '')}</span>
+          </div>
+        </div>
+      `;
+      return card;
+    }
+
+    // Grid View Logic
+    async function loadGridView(type, slug, title, page = 1) {
+      currentGridState = { type, slug, title, page };
+      
+      document.getElementById('home-carousels-section').classList.add('hidden');
+      document.getElementById('grid-view-section').classList.remove('hidden');
+      document.getElementById('grid-view-title').innerText = title.toUpperCase();
+      document.getElementById('current-page-display').innerText = `TRANG ${page}`;
+      document.getElementById('prev-page-btn').disabled = page <= 1;
+
+      const grid = document.getElementById('main-movies-grid');
+      grid.innerHTML = '';
+      renderSkeletons('main-movies-grid', 12);
+      
+      window.scrollTo({ top: 400, behavior: 'smooth' });
+
+      try {
+        let ep = "";
+        if (type === 'list') ep = `${API_BASE}/v1/api/danh-sach/${slug}?page=${page}`;
+        else if (type === 'genre') ep = `${API_BASE}/v1/api/the-loai/${slug}?page=${page}`;
+        else if (type === 'country') ep = `${API_BASE}/v1/api/quoc-gia/${slug}?page=${page}`;
+
+        const res = await fetch(ep);
+        const data = await res.json();
+        const items = data.data?.items || data.items || [];
+        
+        document.getElementById('grid-total-count').innerText = `${items.length} PHIM`;
+        grid.innerHTML = '';
+        if (items.length === 0) grid.innerHTML = `<div class="col-span-full py-20 text-center text-zinc-700 font-black uppercase tracking-widest">Không có dữ liệu...</div>`;
+        else items.forEach(m => grid.appendChild(createMovieCard(m)));
+      } catch (err) {
+        grid.innerHTML = `<div class="col-span-full py-20 text-center text-brand-red font-black uppercase">LỖI KẾT NỐI API CLOUDSTREAM</div>`;
+      }
+    }
+
+    function changePage(delta) {
+      const p = currentGridState.page + delta;
+      if (p < 1) return;
+      loadGridView(currentGridState.type, currentGridState.slug, currentGridState.title, p);
+    }
+
+    // Movie Detail v2
+    async function openMovieBySlug(slug) {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      document.getElementById('modal-title').innerText = "VUI LÒNG ĐỢI...";
+      document.getElementById('modal-overview').innerText = "Đang tải dữ liệu từ kho phim...";
+      document.getElementById('modal-episodes-grid').innerHTML = '';
+
+      try {
+        let data = movieDetailCache[slug];
+        if (!data) {
+          const res = await fetch(`${API_BASE}/phim/${slug}`);
+          data = await res.json();
+          movieDetailCache[slug] = data;
+        }
+
+        const m = data.movie || {};
+        const episodes = data.episodes || [];
+        currentSelectedMovie = m;
+        currentSelectedMovie.all_episodes = episodes;
+
+        document.getElementById('modal-banner').style.backgroundImage = `url('${formatImgUrl(m.thumb_url || m.poster_url)}')`;
+        document.getElementById('modal-poster').src = formatImgUrl(m.poster_url || m.thumb_url);
+        document.getElementById('modal-title').innerText = m.name;
+        document.getElementById('modal-orig-title').innerText = m.origin_name || '';
+        document.getElementById('modal-year').innerText = m.year || '2026';
+        document.getElementById('modal-quality').innerText = m.quality || 'FHD';
+        document.getElementById('modal-lang').innerText = m.lang || 'VIETSUB';
+        document.getElementById('modal-overview').textContent = stripHtmlTags(m.content || 'Nội dung đang cập nhật...');
+        document.getElementById('modal-director').innerText = m.director?.join(', ') || 'N/A';
+        document.getElementById('modal-country').innerText = m.country?.map(c => c.name).join(', ') || 'N/A';
+        document.getElementById('modal-actors').innerText = m.actor?.join(', ') || 'N/A';
+
+        const genres = document.getElementById('modal-genres');
+        genres.innerHTML = '';
+        m.category?.forEach(c => {
+          const s = document.createElement('span');
+          s.className = "bg-white/10 text-white text-[10px] md:text-xs font-black px-3 py-1 rounded-lg border border-white/10 uppercase tracking-tighter";
+          s.innerText = c.name;
+          genres.appendChild(s);
+        });
+
+        renderServersAndEpisodes(episodes);
+      } catch (err) {
+        document.getElementById('modal-overview').innerText = "Lỗi nạp dữ liệu phim.";
+      }
+    }
+
+    function renderServersAndEpisodes(servers) {
+      const tabs = document.getElementById('modal-server-tabs');
+      tabs.innerHTML = '';
+      if (!servers.length) {
+        document.getElementById('modal-episodes-grid').innerHTML = '<div class="col-span-full text-zinc-600 font-bold text-xs uppercase">Chưa có tập phim...</div>';
+        return;
+      }
+      servers.forEach((s, i) => {
+        const b = document.createElement('button');
+        b.className = `server-tab px-4 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${i===0 ? 'bg-brand-red text-white' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}`;
+        b.innerHTML = `<i class="fa-solid fa-server mr-2"></i> ${escapeHtml(s.server_name)}`;
+        b.onclick = () => selectServer(i, servers);
+        tabs.appendChild(b);
+      });
+      selectServer(0, servers);
+    }
+
+    function selectServer(idx, servers) {
+      activeServerIndex = idx;
+      document.querySelectorAll('.server-tab').forEach((t, i) => {
+        t.className = `server-tab px-4 py-2 rounded-xl text-[10px] font-black tracking-widest uppercase transition-all ${i===idx ? 'bg-brand-red text-white' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}`;
+      });
+      const s = servers[idx];
+      currentEpisodesList = s.server_data || [];
+      const grid = document.getElementById('modal-episodes-grid');
+      grid.innerHTML = '';
+      currentEpisodesList.forEach((ep, i) => {
+        const b = document.createElement('button');
+        b.className = "bg-zinc-900 hover:bg-brand-red hover:text-white text-zinc-300 text-[11px] font-black py-3 rounded-xl border border-zinc-800 transition-all active:scale-95 uppercase";
+        b.innerText = ep.name.replace('Tập ', '');
+        b.onclick = () => {
+          closeDetailModal();
+          startPlayEpisode(currentSelectedMovie, s.server_name, ep, i);
+        };
+        grid.appendChild(b);
+      });
+    }
+
+    // Video Player Logic
+    function startPlayEpisode(movie, svName, ep, i) {
+      activeEpisodeIndex = i;
+      document.getElementById('player-title').innerText = movie.name;
+      document.getElementById('player-subtitle').innerText = `${svName} • ${ep.name}`;
+      
+      const sel = document.getElementById('player-ep-select');
+      sel.innerHTML = '';
+      currentEpisodesList.forEach((e, idx) => {
+        const o = document.createElement('option');
+        o.value = idx; o.innerText = e.name;
+        if (idx === i) o.selected = true;
+        sel.appendChild(o);
+      });
+
+      document.getElementById('player-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      const video = document.getElementById('main-video');
+      const iframe = document.getElementById('main-iframe');
+      const loading = document.getElementById('player-loading');
+      
+      loading.classList.remove('hidden');
+
+      if (ep.link_m3u8 && Hls.isSupported()) {
+        iframe.classList.add('hidden');
+        video.classList.remove('hidden');
+        if (hlsInstance) hlsInstance.destroy();
+        hlsInstance = new Hls({ enableWorker: true });
+        hlsInstance.loadSource(ep.link_m3u8);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          loading.classList.add('hidden');
+          video.play().catch(e => {});
+        });
+      } else {
+        video.classList.add('hidden');
+        iframe.src = ep.link_embed;
+        iframe.classList.remove('hidden');
+        loading.classList.add('hidden');
+      }
+
+      const nextBtn = document.getElementById('player-next-btn');
+      if (i >= currentEpisodesList.length - 1) nextBtn.classList.add('invisible');
+      else nextBtn.classList.remove('invisible');
+
+      // Đồng bộ trạng thái phim cho phòng xem chung Zoom
+      if (partyState.active && partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+        try {
+          partyState.ws.send(JSON.stringify({
+            action: 'update_movie_state',
+            room: partyState.roomId,
+            state: {
+              slug: movie.slug,
+              title: movie.name,
+              server_name: svName,
+              ep_name: ep.name,
+              ep_idx: i,
+              time: 0.0,
+              playing: true
+            }
+          }));
+        } catch(e) {}
+      }
+    }
+
+    function switchEpisodeFromPlayer(i) {
+      const idx = parseInt(i);
+      const sv = currentSelectedMovie.all_episodes[activeServerIndex];
+      startPlayEpisode(currentSelectedMovie, sv.server_name, currentEpisodesList[idx], idx);
+    }
+
+    function closePlayerModal() {
+      const v = document.getElementById('main-video');
+      v.pause(); v.src = "";
+      document.getElementById('main-iframe').src = "";
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      document.getElementById('player-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function playNextEpisode() {
+      if (activeEpisodeIndex < currentEpisodesList.length - 1) {
+        switchEpisodeFromPlayer(activeEpisodeIndex + 1);
+      }
+    }
+
+    function toggleFullscreen() {
+      const p = document.getElementById('player-modal');
+      if (!document.fullscreenElement) p.requestFullscreen().catch(e=>{});
+      else document.exitFullscreen();
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-genre').value = '';
+      document.getElementById('filter-country').value = '';
+      document.getElementById('filter-format').value = '';
+      document.getElementById('filter-year').value = '';
+      openHomeTab();
+    }
+
+    function applyFilters() {
+      const g = document.getElementById('filter-genre').value;
+      const c = document.getElementById('filter-country').value;
+      const f = document.getElementById('filter-format').value;
+      
+      let type = 'list', slug = 'phim-vietsub', title = 'KẾT QUẢ LỌC';
+      if (g) { type='genre'; slug=g; title=`THỂ LOẠI: ${document.getElementById('filter-genre').selectedOptions[0].text}`; }
+      else if (c) { type='country'; slug=c; title=`QUỐC GIA: ${document.getElementById('filter-country').selectedOptions[0].text}`; }
+      else if (f) { type='list'; slug=f; title=document.getElementById('filter-format').selectedOptions[0].text; }
+      
+      loadGridView(type, slug, title, 1);
+    }
+
+    // Search Debounce
+    let searchT = null;
+    function handleSearch(kw) {
+      clearTimeout(searchT);
+      if (!kw.trim()) { document.getElementById('clear-search').classList.add('hidden'); return; }
+      document.getElementById('clear-search').classList.remove('hidden');
+      
+      searchT = setTimeout(async () => {
+         document.getElementById('home-carousels-section').classList.add('hidden');
+         document.getElementById('grid-view-section').classList.remove('hidden');
+         document.getElementById('grid-view-title').innerText = `TÌM KIẾM: ${kw.toUpperCase()}`;
+         document.getElementById('pagination-bar').classList.add('hidden');
+         
+         const grid = document.getElementById('main-movies-grid');
+         grid.innerHTML = ''; renderSkeletons('main-movies-grid', 12);
+         
+         try {
+           const res = await fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(kw)}&limit=24`);
+           const d = await res.json();
+           const items = d.data?.items || [];
+           document.getElementById('grid-total-count').innerText = `${items.length} PHIM`;
+           grid.innerHTML = '';
+           if (!items.length) grid.innerHTML = '<div class="col-span-full py-20 text-zinc-700 font-black uppercase">Không tìm thấy phim...</div>';
+           else items.forEach(m => grid.appendChild(createMovieCard(m)));
+         } catch(e) {}
+      }, 400);
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search').classList.add('hidden');
+      openHomeTab();
+    }
+
+    function openHomeTab(e) {
+      if (e) e.preventDefault();
+      setActiveNav('home');
+      document.getElementById('grid-view-section').classList.add('hidden');
+      document.getElementById('home-carousels-section').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openCategoryTab(slug, title, type, e) {
+      if (e) e.preventDefault();
+      setActiveNav(slug);
+      loadGridView(type, slug, title, 1);
+    }
+
+    function setActiveNav(k) {
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        if (b.dataset.target === k) b.classList.add('text-white', 'font-black');
+        else b.classList.remove('text-white', 'font-black');
+      });
+    }
+
+    function updateHeroBanner(m) {
+      if (!m) return;
+      currentSelectedMovie = m;
+      const h = document.getElementById('hero-banner');
+      h.style.backgroundImage = `url('${formatImgUrl(m.poster_url || m.thumb_url)}')`;
+      document.getElementById('hero-title').innerText = m.name;
+      document.getElementById('hero-desc').innerText = m.content || `${m.name} - Siêu phẩm phim mới nhất chuẩn 4K Cloudstream.`;
+      document.getElementById('hero-quality').innerText = m.quality || '4K UHD';
+      document.getElementById('hero-lang').innerText = (m.lang || 'VIETSU').toUpperCase();
+      updateHeroFavIcon();
+    }
+
+    function playHeroMovie() { if(currentSelectedMovie) openMovieBySlug(currentSelectedMovie.slug); }
+    function openHeroDetails() { if(currentSelectedMovie) openMovieBySlug(currentSelectedMovie.slug); }
+
+    function getFavorites() { try { return JSON.parse(localStorage.getItem('puch_favs') || '[]'); } catch(e) {return [];} }
+    function saveFavorites(f) { 
+      localStorage.setItem('puch_favs', JSON.stringify(f));
+      document.getElementById('fav-count-badge').innerText = f.length;
+    }
+    function toggleFavorite(m) {
+      let f = getFavorites();
+      const i = f.findIndex(x => x.slug === m.slug);
+      if (i !== -1) f.splice(i, 1); else f.push(m);
+      saveFavorites(f);
+      updateHeroFavIcon();
+    }
+    function toggleHeroFavorite() { if(currentSelectedMovie) toggleFavorite(currentSelectedMovie); }
+    function updateHeroFavIcon() {
+      const icon = document.getElementById('hero-fav-icon');
+      const f = getFavorites();
+      if (currentSelectedMovie && f.some(x => x.slug === currentSelectedMovie.slug)) {
+        icon.className = "fa-solid fa-heart text-2xl text-brand-red scale-110";
+      } else {
+        icon.className = "fa-regular fa-heart text-2xl text-zinc-100";
+      }
+    }
+    
+    function openFavoritesTab(e) {
+      if (e) e.preventDefault();
+      setActiveNav('favorites');
+      document.getElementById('home-carousels-section').classList.add('hidden');
+      document.getElementById('grid-view-section').classList.remove('hidden');
+      document.getElementById('grid-view-title').innerText = "❤️ PHIM YÊU THÍCH";
+      document.getElementById('pagination-bar').classList.add('hidden');
+      const grid = document.getElementById('main-movies-grid');
+      const f = getFavorites();
+      document.getElementById('grid-total-count').innerText = `${f.length} PHIM`;
+      grid.innerHTML = '';
+      if (!f.length) grid.innerHTML = '<div class="col-span-full py-20 text-zinc-700 font-black uppercase">Chưa có phim yêu thích...</div>';
+      else f.forEach(m => grid.appendChild(createMovieCard(m)));
+      window.scrollTo({ top: 400, behavior: 'smooth' });
+    }
+
+    // ==========================================
+    // ZOOM WATCH PARTY & NATIVE WebRTC ENGINE (1-CLICK AUTO CONNECT)
+    // ==========================================
+    let partyState = {
+      active: false,
+      roomId: '',
+      isHost: false,
+      user: 'Anh Khanh',
+      movie: null,
+      serverIdx: 0,
+      epIdx: 0,
+      ws: null,
+      peer: null,
+      myPeerId: '',
+      peerCalls: {},
+      localStream: null,
+      screenStream: null,
+      isScreenSharing: false,
+      isMicMuted: false,
+      isCamMuted: false,
+      password: '',
+      isApplyingRemoteSync: false
+    };
+
+    // Khi bấm Xem Chung: TỰ ĐỘNG TẠO PHÒNG ZOOM & KẾT NỐI WEBRTC CAMERA/MIC NGAY!
+    function openPartyModal(movie) {
+      try {
+        if (partyState.active && partyState.roomId) {
+          copyPartyLink();
+          showToast(`🎬 Bạn đang ở phòng Zoom [${partyState.roomId}]! Link mời đã được sao chép.`);
+          return;
+        }
+
+        // Tự động tạo phòng và kết nối video call Zoom ngay lập tức!
+        autoCreateWatchParty(movie);
+      } catch (err) {
+        console.error('Error in openPartyModal:', err);
+      }
+    }
+
+    async function autoCreateWatchParty(movie) {
+      try {
+        let user = 'Anh Khanh';
+        try { user = localStorage.getItem('party_user_name') || 'Anh Khanh'; } catch(e) {}
+
+        const targetMovie = movie || currentSelectedMovie;
+        // Sinh mã phòng ngẫu nhiên 6 ký tự: FLIX + 4 số
+        const roomId = 'FLIX' + Math.floor(1000 + Math.random() * 9000);
+
+        partyState.active = true;
+        partyState.roomId = roomId;
+        partyState.isHost = true;
+        partyState.user = user;
+        partyState.movie = targetMovie;
+
+        // 1. Kích hoạt giao diện Rạp Chiếu Zoom Theater
+        enableZoomPartyView(roomId);
+
+        // 2. Mở phim lên sân khấu rạp chiếu nếu chưa mở
+        if (targetMovie && targetMovie.slug && document.getElementById('player-modal').classList.contains('hidden')) {
+          openMovieBySlug(targetMovie.slug);
+        }
+
+        // 3. Khởi tạo Camera & Mic Native (WebRTC không cần iframe)
+        await initLocalMedia();
+
+        // 3. Kết nối WebSocket Signaling & PeerJS
+        // Tăng delay để đảm bảo PeerJS ID đã sẵn sàng trước khi gửi WS
+        setTimeout(() => {
+            connectPartyWS(roomId, user, true);
+            initPeerConnection(roomId, user, true);
+        }, 500);
+
+        // 5. Tự động sao chép link mời bạn bè
+        const inviteLink = `${window.location.origin}/flix/?room=${roomId}`;
+        try { navigator.clipboard.writeText(inviteLink); } catch(e) {}
+
+        showToast(`🎉 ĐÃ TẠO PHÒNG ZOOM [${roomId}]! Camera & Mic đã bật. Link mời đã sao chép.`);
+      } catch (err) {
+        console.error('Error in autoCreateWatchParty:', err);
+        showToast('⚠️ Lỗi tạo phòng: ' + err.message);
+      }
+    }
+
+    async function autoJoinParty(code) {
+      try {
+        let user = 'Bạn';
+        try { user = localStorage.getItem('party_user_name') || 'Bạn'; } catch(e) {}
+
+        partyState.active = true;
+        partyState.roomId = code;
+        partyState.isHost = false;
+        partyState.user = user;
+
+        // 1. Mở ngay rạp chiếu phim Zoom Theater
+        const pModal = document.getElementById('player-modal');
+        if (pModal) {
+          pModal.classList.remove('hidden');
+          pModal.style.display = 'flex';
+          document.body.style.overflow = 'hidden';
+        }
+        enableZoomPartyView(code);
+
+        // 2. Khởi tạo Camera & Mic Native
+        await initLocalMedia();
+
+        // 3. Kết nối WebSocket & PeerJS WebRTC
+        connectPartyWS(code, user, false);
+        initPeerConnection(code, user, false);
+
+        showToast(`🎉 Đã tham gia phòng Zoom [${code}]! Đang kết nối video cùng bạn bè...`);
+      } catch (err) {
+        console.error('Error auto-joining party:', err);
+      }
+    }
+
+    async function initLocalMedia() {
+      if (partyState.localStream) return partyState.localStream;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
+          audio: { echoCancellation: true, noiseSuppression: true }
+        });
+        partyState.localStream = stream;
+        const localVideo = document.getElementById('local-video');
+        if (localVideo) {
+          localVideo.srcObject = stream;
+          localVideo.play().catch(e => {});
+        }
+        return stream;
+      } catch (err) {
+        console.warn('Chưa cấp quyền Camera/Mic, chuyển sang chế độ Avatar:', err);
+        document.getElementById('local-cam-off-avatar')?.classList.remove('hidden');
+        return null;
+      }
+    }
+
+    function initPeerConnection(roomId, user, isHost) {
+      const peerId = `puch_${roomId.toLowerCase()}_${Math.random().toString(36).substring(2, 7)}`;
+      partyState.myPeerId = peerId;
+
+      try {
+        if (typeof Peer === 'undefined') {
+          console.warn('PeerJS chưa nạp, sử dụng WebSocket đồng bộ');
+          return;
+        }
+
+        const peer = new Peer(peerId, {
+          debug: 1,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' },
+              { urls: 'stun:stun2.l.google.com:19302' }
+            ]
+          }
+        });
+        partyState.peer = peer;
+
+        peer.on('open', (id) => {
+          console.log('PeerJS sẵn sàng với ID:', id);
+          // Gửi peer_ready với cơ chế tự động thử lại nếu WebSocket chưa sẵn sàng
+          const sendPeerId = () => {
+            if (partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+              partyState.ws.send(JSON.stringify({
+                action: 'peer_ready',
+                peer_id: id,
+                room: roomId,
+                user: user
+              }));
+            } else {
+              setTimeout(sendPeerId, 300);
+            }
+          };
+          sendPeerId();
+        });
+
+        // Nhận cuộc gọi WebRTC từ thành viên khác
+        peer.on('call', (call) => {
+          console.log('Nhận cuộc gọi WebRTC từ:', call.peer);
+          // TRẢ LỜI NGAY VỚI STREAM CỦA MÌNH
+          call.answer(partyState.localStream || undefined);
+          
+          // LẮNG NGHE STREAM CỦA HỌ
+          call.on('stream', (remoteStream) => {
+              console.log('Đã nhận stream từ:', call.peer);
+              // Đảm bảo video tile tồn tại TRƯỚC KHI stream đến
+              addRemoteZoomTile(call.peer, call.metadata?.user || 'Bạn mới', remoteStream);
+              const vid = document.getElementById(`video-${call.peer}`);
+              if (vid) {
+                  vid.srcObject = remoteStream;
+                  vid.play().catch(e => console.error('Play error:', e));
+              }
+          });
+          
+          call.on('close', () => {
+            removeRemoteZoomTile(call.peer);
+          });
+          
+          // LẮNG NGHE LỖI ĐỂ TỰ ĐỘNG KẾT NỐI LẠI NẾU CẦN
+          call.on('error', (err) => {
+            console.error('Call error with', call.peer, err);
+            removeRemoteZoomTile(call.peer);
+          });
+          
+          partyState.peerCalls[call.peer] = call;
+        });
+
+        peer.on('error', (err) => console.warn('Peer warning:', err));
+      } catch(e) {
+        console.warn('PeerJS init fallback', e);
+      }
+    }
+
+    function callRemotePeer(remotePeerId, remoteUser) {
+      if (!partyState.peer || !remotePeerId || remotePeerId === partyState.myPeerId) return;
+      if (partyState.peerCalls[remotePeerId]) return;
+
+      try {
+        console.log('Bắt đầu gọi WebRTC sang peer:', remotePeerId);
+        const call = partyState.peer.call(remotePeerId, partyState.localStream || undefined, {
+          metadata: { user: partyState.user }
+        });
+        if (call) {
+          call.on('stream', (remoteStream) => {
+            addRemoteZoomTile(remotePeerId, remoteUser, remoteStream);
+          });
+          call.on('close', () => {
+            removeRemoteZoomTile(remotePeerId);
+          });
+          partyState.peerCalls[remotePeerId] = call;
+        }
+      } catch(e) {
+        console.warn('Call peer error:', e);
+      }
+    }
+
+    function addRemoteZoomTile(peerId, name, stream) {
+      const grid = document.getElementById('zoom-tiles-grid');
+      if (!grid) return;
+
+      let tile = document.getElementById(`tile-${peerId}`);
+      if (!tile) {
+        tile = document.createElement('div');
+        tile.id = `tile-${peerId}`;
+        tile.className = "relative rounded-2xl bg-zinc-900 border-2 border-zinc-700/80 overflow-hidden w-36 xs:w-44 sm:w-52 lg:w-full aspect-video flex-shrink-0 shadow-xl group";
+        tile.innerHTML = `
+          <video id="video-${peerId}" autoplay playsinline class="w-full h-full object-cover"></video>
+          <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between text-[10px] font-black text-white bg-black/70 px-2 py-0.5 rounded-lg backdrop-blur-md">
+            <span class="truncate">${escapeHtml(name || 'Thành viên')}</span>
+            <i class="fa-solid fa-microphone text-emerald-400 text-[10px]"></i>
+          </div>
+        `;
+        grid.appendChild(tile);
+      }
+      const vid = document.getElementById(`video-${peerId}`);
+      if (vid && stream) {
+        vid.srcObject = stream;
+        // BẮT BUỘC: Buộc trình duyệt phát stream khi có dữ liệu hình ảnh
+        vid.onloadedmetadata = () => {
+          vid.play().catch(e => console.error('Play error:', e));
+        };
+      }
+      updateParticipantCount();
+    }
+
+    function removeRemoteZoomTile(peerId) {
+      const tile = document.getElementById(`tile-${peerId}`);
+      if (tile) tile.remove();
+      delete partyState.peerCalls[peerId];
+      updateParticipantCount();
+    }
+
+    function updateParticipantCount() {
+      const count = 1 + Object.keys(partyState.peerCalls).length;
+      const el = document.getElementById('zoom-participant-count');
+      if (el) el.innerText = `${count} người`;
+    }
+
+    function toggleZoomMic() {
+      if (!partyState.localStream) return;
+      const audioTracks = partyState.localStream.getAudioTracks();
+      if (!audioTracks.length) return;
+      partyState.isMicMuted = !partyState.isMicMuted;
+      audioTracks.forEach(t => t.enabled = !partyState.isMicMuted);
+
+      const btnIcon = document.getElementById('zoom-mic-btn-icon');
+      const localIcon = document.getElementById('local-mic-icon');
+      if (partyState.isMicMuted) {
+        if (btnIcon) btnIcon.className = "fa-solid fa-microphone-slash text-brand-red";
+        if (localIcon) localIcon.className = "fa-solid fa-microphone-slash text-brand-red";
+        showToast('🔇 Đã tắt Micro.');
+      } else {
+        if (btnIcon) btnIcon.className = "fa-solid fa-microphone text-emerald-400";
+        if (localIcon) localIcon.className = "fa-solid fa-microphone text-emerald-400";
+        showToast('🎙️ Đã bật Micro.');
+      }
+    }
+
+    function toggleZoomCam() {
+      if (!partyState.localStream) return;
+      const videoTracks = partyState.localStream.getVideoTracks();
+      if (!videoTracks.length) return;
+      partyState.isCamMuted = !partyState.isCamMuted;
+      videoTracks.forEach(t => t.enabled = !partyState.isCamMuted);
+
+      const btnIcon = document.getElementById('zoom-cam-btn-icon');
+      const offAvatar = document.getElementById('local-cam-off-avatar');
+      if (partyState.isCamMuted) {
+        if (btnIcon) btnIcon.className = "fa-solid fa-video-slash text-brand-red";
+        if (offAvatar) offAvatar.classList.remove('hidden');
+        showToast('📷 Đã tắt Camera.');
+      } else {
+        if (btnIcon) btnIcon.className = "fa-solid fa-video text-purple-400";
+        if (offAvatar) offAvatar.classList.add('hidden');
+        showToast('📹 Đã bật Camera.');
+      }
+    }
+
+    async function toggleScreenShare() {
+      const mainVideo = document.getElementById('main-video');
+      const screenVideo = document.getElementById('screen-share-video');
+      const badge = document.getElementById('screen-share-badge');
+
+      if (partyState.isScreenSharing) {
+        if (partyState.screenStream) {
+          partyState.screenStream.getTracks().forEach(t => t.stop());
+          partyState.screenStream = null;
+        }
+        partyState.isScreenSharing = false;
+        screenVideo.classList.add('hidden');
+        mainVideo.classList.remove('hidden');
+        badge.classList.add('hidden');
+        showToast('🛑 Đã dừng trình chiếu màn hình.');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { cursor: "always" },
+          audio: true
+        });
+        partyState.screenStream = stream;
+        partyState.isScreenSharing = true;
+
+        screenVideo.srcObject = stream;
+        screenVideo.classList.remove('hidden');
+        mainVideo.classList.add('hidden');
+        badge.classList.remove('hidden');
+
+        stream.getVideoTracks()[0].onended = () => {
+          toggleScreenShare();
+        };
+
+        showToast('🖥️ Đang trình chiếu màn hình của bạn cho cả phòng cùng xem!');
+      } catch (err) {
+        console.warn('Trình chiếu màn hình bị hủy:', err);
+      }
+    }
+
+    // Bố cục Zoom Theater (Grid cho Mobile, Sidebar cho Desktop)
+    // mobile: video call nổi (floating), desktop: sidebar
+    function enableZoomPartyView(roomId) {
+        document.getElementById('zoom-room-code').innerText = roomId;
+        document.getElementById('dock-room-id').innerText = roomId;
+            
+        // Hiện dock điều khiển
+        document.getElementById('party-dock').classList.remove('hidden');
+        document.getElementById('party-dock').style.display = 'flex';
+            
+        // Xử lý sidebar: Desktop=Sidebar, Mobile=Video container nổi
+        const sidebar = document.getElementById('zoom-sidebar');
+        if (window.innerWidth >= 1024) {
+            sidebar.classList.remove('hidden');
+            sidebar.style.display = 'flex';
+        } else {
+            sidebar.classList.add('hidden');
+            sidebar.style.display = 'none';
+            document.getElementById('party-video-container').classList.remove('hidden');
+            document.getElementById('party-video-container').style.display = 'flex';
+        }
+            
+        document.getElementById('standard-player-footer')?.classList.add('hidden');
+        document.getElementById('local-user-name').innerText = `${partyState.user} (${partyState.isHost ? 'Chủ trì' : 'Khách'})`;
+    }
+
+    function promptSetPassword() {
+      const p = prompt('Nhập mật khẩu cho phòng xem chung (để trống nếu muốn mở tự do):', partyState.password || '');
+      if (p !== null) {
+        partyState.password = p.trim();
+        if (partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+          partyState.ws.send(JSON.stringify({
+            action: 'set_password',
+            password: partyState.password,
+            room: partyState.roomId,
+            user: partyState.user
+          }));
+        }
+        showToast(partyState.password ? `🔒 Đã cài mật khẩu bảo mật: ${partyState.password}` : '🔓 Phòng đã được mở công khai.');
+      }
+    }
+
+    function copyPartyLink() {
+      const link = `${window.location.origin}/flix/?room=${partyState.roomId}`;
+      navigator.clipboard.writeText(link).then(() => {
+        showToast(`📋 Đã sao chép link phòng: ${link}`);
+      }).catch(() => {
+        prompt('Sao chép link mời xem chung:', link);
+      });
+    }
+
+    function leavePartyRoom() {
+      if (confirm('Bạn có chắc muốn rời phòng xem chung Zoom không?')) {
+        if (partyState.localStream) {
+          partyState.localStream.getTracks().forEach(t => t.stop());
+          partyState.localStream = null;
+        }
+        if (partyState.screenStream) {
+          partyState.screenStream.getTracks().forEach(t => t.stop());
+          partyState.screenStream = null;
+        }
+        if (partyState.peer) {
+          try { partyState.peer.destroy(); } catch(e) {}
+        }
+        if (partyState.ws) {
+          try { partyState.ws.close(); } catch(e) {}
+        }
+        document.getElementById('zoom-sidebar')?.classList.add('hidden');
+        document.getElementById('zoom-toolbar')?.classList.add('hidden');
+        document.getElementById('standard-player-footer')?.classList.remove('hidden');
+        document.getElementById('party-dock')?.classList.add('hidden');
+        partyState.active = false;
+        partyState.peerCalls = {};
+        showToast('Đã rời phòng xem chung.');
+      }
+    }
+
+    function connectPartyWS(roomId, user, isHost) {
+      const wsUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/party?room=${roomId}&user=${encodeURIComponent(user)}&host=${isHost ? '1' : '0'}`;
+      try {
+        const ws = new WebSocket(wsUrl);
+        partyState.ws = ws;
+        ws.onopen = () => {
+          const statusEl = document.getElementById('dock-status');
+          if (statusEl) statusEl.innerText = `🟢 Đã kết nối Zoom • ${isHost ? 'Chủ trì' : 'Thành viên'}`;
+          // Nếu đã có PeerJS ID, gửi ngay khi WS vừa mở
+          if (partyState.myPeerId) {
+            ws.send(JSON.stringify({
+              action: 'peer_ready',
+              peer_id: partyState.myPeerId,
+              room: roomId,
+              user: user
+            }));
+          }
+        };
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            console.log('WS msg received:', data);
+
+            if (data.type === 'welcome') {
+              enableZoomPartyView(roomId);
+
+              // 1. Tự động đồng bộ phim từ Host cho thành viên mới
+              if (data.state && data.state.slug) {
+                openMovieBySlug(data.state.slug).then(() => {
+                  setTimeout(() => {
+                    if (data.state.ep_idx !== undefined && currentEpisodesList && currentEpisodesList[data.state.ep_idx]) {
+                      const ep = currentEpisodesList[data.state.ep_idx];
+                      const sv = currentSelectedMovie?.all_episodes?.[activeServerIndex]?.server_name || "Vietsub";
+                      startPlayEpisode(currentSelectedMovie, sv, ep, data.state.ep_idx);
+                      const vid = document.getElementById('main-video');
+                      if (vid && data.state.time) vid.currentTime = data.state.time;
+                    }
+                  }, 800);
+                });
+              }
+
+              // 2. Kết nối WebRTC với tất cả các thành viên đang có sẵn trong phòng
+              if (data.peers && Array.isArray(data.peers)) {
+                data.peers.forEach(p => {
+                  if (p.peer_id && p.peer_id !== partyState.myPeerId) {
+                    callRemotePeer(p.peer_id, p.user);
+                  }
+                });
+              }
+            } else if (data.type === 'member_joined') {
+              showToast(`👋 ${data.user || 'Bạn mới'} đã vào phòng (${data.members || 2} người)!`);
+              // Gửi lại peer ID để thành viên mới gọi đến mình
+              if (partyState.myPeerId && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                  action: 'peer_ready',
+                  peer_id: partyState.myPeerId,
+                  room: roomId,
+                  user: partyState.user
+                }));
+              }
+            } else if (data.type === 'member_left') {
+              showToast(`👋 ${data.user || 'Một thành viên'} đã rời phòng.`);
+            } else if (data.action === 'peer_ready' && data.peer_id) {
+              if (data.peer_id !== partyState.myPeerId) {
+                callRemotePeer(data.peer_id, data.user);
+              }
+            } else if (data.action === 'room_state_updated') {
+              if (data.state && data.state.slug && (!currentSelectedMovie || currentSelectedMovie.slug !== data.state.slug)) {
+                openMovieBySlug(data.state.slug);
+              }
+            } else {
+              handleRemotePartyEvent(data);
+            }
+          } catch(e) {
+            console.error('Error handling WS message:', e);
+          }
+        };
+        ws.onclose = () => {
+          const statusEl = document.getElementById('dock-status');
+          if (statusEl) statusEl.innerText = '🔴 Mất kết nối đồng bộ';
+        };
+      } catch(e) {
+        console.warn('WS fallback', e);
+      }
+    }
+
+    function handleRemotePartyEvent(data) {
+      if (!partyState.active) return;
+      const v = document.getElementById('main-video');
+      partyState.isApplyingRemoteSync = true;
+      if (data.action === 'play') {
+        if (v && Math.abs(v.currentTime - data.time) > 1.5) v.currentTime = data.time;
+        if (v && v.paused) v.play().catch(e => {});
+      } else if (data.action === 'pause') {
+        if (v && Math.abs(v.currentTime - data.time) > 1.5) v.currentTime = data.time;
+        if (v && !v.paused) v.pause();
+      } else if (data.action === 'seek') {
+        if (v) v.currentTime = data.time;
+      } else if (data.action === 'change_movie') {
+        if (data.slug) openMovieBySlug(data.slug);
+      }
+      setTimeout(() => { partyState.isApplyingRemoteSync = false; }, 600);
+    }
+
+    function broadcastPartySync(action, time) {
+      if (!partyState.active || !partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) return;
+      if (partyState.isApplyingRemoteSync) return;
+      try {
+        partyState.ws.send(JSON.stringify({
+          action: action,
+          time: time || 0,
+          room: partyState.roomId,
+          user: partyState.user
+        }));
+      } catch(e) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('fav-count-badge').innerText = getFavorites().length;
+      const [v] = await Promise.all([
+        fetchMovieRow('phim-moi-cap-nhat', 'row-vietsub'),
+        fetchMovieRow('phim-thuyet-minh', 'row-thuyet-minh'),
+        fetchMovieRow('phim-chieu-rap', 'row-chieu-rap'),
+        fetchMovieRow('phim-bo', 'row-phim-bo'),
+        fetchMovieRow('hoat-hinh', 'row-hoat-hinh')
+      ]);
+      if (v?.length) updateHeroBanner(v[0]);
+
+      window.addEventListener('scroll', () => {
+        const n = document.getElementById('navbar');
+        if (window.scrollY > 50) n.classList.add('bg-black', 'shadow-2xl', 'backdrop-blur-xl', 'py-2');
+        else n.classList.remove('bg-black', 'shadow-2xl', 'backdrop-blur-xl', 'py-2');
+      });
+
+      // Hook Video Player Events for Watch Party Sync
+      const vid = document.getElementById('main-video');
+      if (vid) {
+        vid.addEventListener('play', () => broadcastPartySync('play', vid.currentTime));
+        vid.addEventListener('pause', () => broadcastPartySync('pause', vid.currentTime));
+        vid.addEventListener('seeked', () => broadcastPartySync('seek', vid.currentTime));
+      }
+
+      // Check URL for Watch Party Invitation (?room=FLIX1234)
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.has('room')) {
+        const inviteCode = urlParams.get('room').toUpperCase();
+        autoJoinParty(inviteCode);
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const p = document.getElementById('player-modal');
+      if (e.key === 'Escape') { closeDetailModal(); closePlayerModal(); }
+      if (!p.classList.contains('hidden')) {
+        const v = document.getElementById('main-video');
+        if (e.code === 'Space') { e.preventDefault(); v.paused ? v.play() : v.pause(); }
+        if (e.key.toLowerCase() === 'f') toggleFullscreen();
+        if (e.key === 'ArrowRight') v.currentTime += 10;
+        if (e.key === 'ArrowLeft') v.currentTime -= 10;
+      }
+    });
+
+    // ==================== ENHANCED WATCH PARTY ENGINE v13.0 (OPTIMIZED & USER-FRIENDLY) ====================
+    partyState.memberCount = 1;
+    partyState.wsReconnectTimer = null;
+    partyState.wsPingTimer = null;
+
+    function closePartyModal() {
+      const m = document.getElementById('party-modal');
+      if (m) { m.classList.add('hidden'); m.style.display = 'none'; }
+    }
+
+    function switchPartyTab(tab) {
+      const cView = document.getElementById('party-create-view');
+      const jView = document.getElementById('party-join-view');
+      const cBtn = document.getElementById('tab-create-btn');
+      const jBtn = document.getElementById('tab-join-btn');
+      if (tab === 'join') {
+        cView?.classList.add('hidden'); jView?.classList.remove('hidden');
+        jBtn?.classList.add('bg-gradient-to-r', 'from-purple-600', 'to-brand-red', 'text-white', 'shadow');
+        cBtn?.classList.remove('bg-gradient-to-r', 'from-purple-600', 'to-brand-red', 'text-white', 'shadow');
+      } else {
+        jView?.classList.add('hidden'); cView?.classList.remove('hidden');
+        cBtn?.classList.add('bg-gradient-to-r', 'from-purple-600', 'to-brand-red', 'text-white', 'shadow');
+        jBtn?.classList.remove('bg-gradient-to-r', 'from-purple-600', 'to-brand-red', 'text-white', 'shadow');
+      }
+    }
+
+    function executeCreateRoom() {
+      const u = (document.getElementById('party-create-username')?.value || '').trim();
+      const pw = (document.getElementById('party-create-password')?.value || '').trim();
+      if (u) { try { localStorage.setItem('party_user_name', u); } catch(e) {} }
+      partyState.password = pw;
+      closePartyModal();
+      autoCreateWatchParty(currentSelectedMovie);
+    }
+
+    function executeJoinRoom() {
+      const code = (document.getElementById('party-join-code')?.value || '').trim().toUpperCase();
+      const u = (document.getElementById('party-join-username')?.value || '').trim();
+      const pw = (document.getElementById('party-join-password')?.value || '').trim();
+      if (!code) { showToast('⚠️ Vui lòng nhập mã phòng xem chung!'); return; }
+      if (u) { try { localStorage.setItem('party_user_name', u); } catch(e) {} }
+      partyState.password = pw;
+      closePartyModal();
+      autoJoinParty(code);
+    }
+
+    function toggleVideoCallWidget() {
+      const pModal = document.getElementById('player-modal');
+      if (pModal && pModal.classList.contains('hidden')) {
+        pModal.classList.remove('hidden');
+        pModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        enableZoomPartyView(partyState.roomId);
+        return;
+      }
+      const sb = document.getElementById('zoom-sidebar');
+      if (sb) {
+        const isHidden = sb.classList.contains('hidden');
+        sb.classList.toggle('hidden', !isHidden);
+        sb.style.display = isHidden ? 'flex' : 'none';
+      }
+    }
+
+    function browseMoviesWhileInParty() {
+      const pModal = document.getElementById('player-modal');
+      if (pModal) {
+        pModal.classList.add('hidden');
+        pModal.style.display = 'none';
+        document.body.style.overflow = '';
+      }
+      showToast('🎬 Hãy chọn bất kỳ bộ phim nào — phim sẽ tự động chiếu cho cả phòng!');
+    }
+
+    function changePartyDisplayName() {
+      const cur = partyState.user || 'Thành viên';
+      const next = prompt('Nhập tên hiển thị của bạn trong phòng xem chung:', cur);
+      if (next && next.trim()) {
+        partyState.user = next.trim().slice(0, 32);
+        try { localStorage.setItem('party_user_name', partyState.user); } catch(e) {}
+        const nm = document.getElementById('local-user-name');
+        if (nm) nm.innerText = `${partyState.user} (${partyState.isHost ? 'Chủ trì' : 'Khách'})`;
+        const av = document.getElementById('local-avatar-text');
+        if (av) av.innerText = partyState.user.charAt(0).toUpperCase();
+        showToast(`✅ Đã đổi tên thành: ${partyState.user}`);
+      }
+    }
+
+    function updateEmptyStageVisibility() {
+      const emptyEl = document.getElementById('party-empty-stage');
+      if (!emptyEl) return;
+      const vid = document.getElementById('main-video');
+      const ifr = document.getElementById('main-iframe');
+      const hasMedia = Boolean((vid && vid.src) || (ifr && !ifr.classList.contains('hidden') && ifr.src) || currentSelectedMovie);
+      if (partyState.active && !hasMedia) {
+        const codeEl = document.getElementById('empty-stage-room');
+        if (codeEl) codeEl.textContent = partyState.roomId || 'FLIX';
+        emptyEl.classList.remove('hidden');
+        emptyEl.style.display = 'flex';
+      } else {
+        emptyEl.classList.add('hidden');
+        emptyEl.style.display = 'none';
+      }
+    }
+
+    function syncCurrentMovieToRoom(epIdxOverride) {
+      if (!partyState.active || !partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) return;
+      if (!currentSelectedMovie || !currentSelectedMovie.slug) return;
+      const vid = document.getElementById('main-video');
+      const epIdx = (typeof epIdxOverride === 'number') ? epIdxOverride : (partyState.epIdx || 0);
+      try {
+        partyState.ws.send(JSON.stringify({
+          action: 'update_movie_state',
+          room: partyState.roomId,
+          user: partyState.user,
+          state: {
+            slug: currentSelectedMovie.slug,
+            title: currentSelectedMovie.name || '',
+            ep_idx: epIdx,
+            time: vid ? (vid.currentTime || 0) : 0,
+            playing: vid ? !vid.paused : true
+          }
+        }));
+      } catch(e) {}
+    }
+
+    function appendPartyChat(user, text, ts, isSys = false) {
+      const box = document.getElementById('party-chat-messages');
+      if (!box) return;
+      const row = document.createElement('div');
+      if (isSys) {
+        row.className = 'text-[10px] text-purple-300/90 italic';
+        row.textContent = `• ${text}`;
+      } else {
+        row.className = 'bg-zinc-900/80 border border-zinc-800/80 rounded-lg px-2 py-1';
+        row.innerHTML = `<span class="font-black text-purple-300">${escapeHtml(user)}</span> <span class="text-[9px] text-zinc-500">${escapeHtml(ts || '')}</span><div class="text-zinc-200 break-words">${escapeHtml(text)}</div>`;
+      }
+      box.appendChild(row);
+      while (box.children.length > 60) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendPartyChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById('party-chat-input');
+      if (!inp) return;
+      const text = inp.value.trim();
+      if (!text) return;
+      if (!partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) {
+        showToast('⚠️ Đang kết nối lại phòng, vui lòng đợi 2 giây...');
+        return;
+      }
+      partyState.ws.send(JSON.stringify({
+        action: 'chat',
+        room: partyState.roomId,
+        user: partyState.user,
+        text
+      }));
+      inp.value = '';
+    }
+
+    function sendPartyReaction(emoji) {
+      if (!partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) return;
+      partyState.ws.send(JSON.stringify({
+        action: 'reaction',
+        room: partyState.roomId,
+        user: partyState.user,
+        emoji
+      }));
+    }
+
+    function spawnFloatingEmoji(emoji, user) {
+      const layer = document.getElementById('party-reactions-layer');
+      if (!layer) return;
+      const el = document.createElement('div');
+      el.className = 'party-float-emoji';
+      el.style.left = (15 + Math.random() * 70) + '%';
+      el.textContent = emoji;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 2300);
+    }
+
+    // Override updateParticipantCount to use accurate WebSocket member count
+    updateParticipantCount = function(serverCount) {
+      if (typeof serverCount === 'number' && serverCount > 0) {
+        partyState.memberCount = serverCount;
+      }
+      const count = Math.max(partyState.memberCount || 1, 1 + Object.keys(partyState.peerCalls || {}).length);
+      const el = document.getElementById('zoom-participant-count');
+      if (el) el.innerText = `${count} người`;
+    };
+
+    // Safe Mic/Cam toggles that smoothly initialize media if not yet granted
+    const _origToggleMic = toggleZoomMic;
+    toggleZoomMic = async function() {
+      if (!partyState.localStream) {
+        const s = await initLocalMedia();
+        if (!s) { showToast('⚠️ Trình duyệt chưa cấp quyền Micro/Camera.'); return; }
+      }
+      _origToggleMic();
+    };
+    const _origToggleCam = toggleZoomCam;
+    toggleZoomCam = async function() {
+      if (!partyState.localStream) {
+        const s = await initLocalMedia();
+        if (!s) { showToast('⚠️ Trình duyệt chưa cấp quyền Camera.'); return; }
+      }
+      _origToggleCam();
+    };
+
+    // Crash-free responsive enableZoomPartyView (Desktop + Mobile + Toolbar visible!)
+    enableZoomPartyView = function(roomId) {
+      const zr = document.getElementById('zoom-room-code');
+      const dr = document.getElementById('dock-room-id');
+      if (zr) zr.innerText = roomId;
+      if (dr) dr.innerText = roomId;
+
+      const dock = document.getElementById('party-dock');
+      if (dock) { dock.classList.remove('hidden'); dock.style.display = 'flex'; }
+
+      const toolbar = document.getElementById('zoom-toolbar');
+      if (toolbar) { toolbar.classList.remove('hidden'); toolbar.style.display = 'flex'; }
+
+      const sidebar = document.getElementById('zoom-sidebar');
+      if (sidebar) { sidebar.classList.remove('hidden'); sidebar.style.display = 'flex'; }
+
+      const chatPanel = document.getElementById('party-chat-panel');
+      if (chatPanel) { chatPanel.classList.remove('hidden'); chatPanel.style.display = 'flex'; }
+
+      document.getElementById('standard-player-footer')?.classList.add('hidden');
+      const nm = document.getElementById('local-user-name');
+      if (nm) nm.innerText = `${partyState.user} (${partyState.isHost ? 'Chủ trì' : 'Khách'})`;
+      const av = document.getElementById('local-avatar-text');
+      if (av) av.innerText = (partyState.user || 'B').charAt(0).toUpperCase();
+      updateEmptyStageVisibility();
+    };
+
+    // Auto-reconnecting, heartbeat-enabled WebSocket Signaling
+    connectPartyWS = function(roomId, user, isHost) {
+      if (partyState.wsReconnectTimer) { clearTimeout(partyState.wsReconnectTimer); partyState.wsReconnectTimer = null; }
+      if (partyState.wsPingTimer) { clearInterval(partyState.wsPingTimer); partyState.wsPingTimer = null; }
+      if (partyState.ws) { try { partyState.ws.onclose = null; partyState.ws.close(); } catch(e) {} }
+
+      const passParam = partyState.password ? `&pass=${encodeURIComponent(partyState.password)}` : '';
+      const wsUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/party?room=${encodeURIComponent(roomId)}&user=${encodeURIComponent(user)}&host=${isHost ? '1' : '0'}${passParam}`;
+      try {
+        const ws = new WebSocket(wsUrl);
+        partyState.ws = ws;
+        ws.onopen = () => {
+          const statusEl = document.getElementById('dock-status');
+          if (statusEl) statusEl.innerText = `🟢 Đã kết nối • ${isHost ? 'Chủ trì' : 'Thành viên'}`;
+          if (partyState.myPeerId) {
+            ws.send(JSON.stringify({ action: 'peer_ready', peer_id: partyState.myPeerId, room: roomId, user }));
+          }
+          if (isHost && currentSelectedMovie && currentSelectedMovie.slug) {
+            syncCurrentMovieToRoom(partyState.epIdx || 0);
+          }
+          partyState.wsPingTimer = setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) ws.send('{"action":"ping"}');
+          }, 25000);
+        };
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === 'pong') return;
+            if (data.type === 'password_required') {
+              const pw = prompt(data.msg || 'Phòng có mật khẩu. Vui lòng nhập mật khẩu:');
+              if (pw !== null) {
+                partyState.password = pw.trim();
+                ws.send(JSON.stringify({ action: 'join', room_id: roomId, password: partyState.password, user, is_host: false, peer_id: partyState.myPeerId }));
+              }
+              return;
+            }
+            if (data.type === 'error') {
+              showToast('❌ ' + (data.msg || 'Lỗi phòng xem chung'));
+              return;
+            }
+            if (data.type === 'welcome') {
+              enableZoomPartyView(roomId);
+              updateParticipantCount(data.members || 1);
+              appendPartyChat('', `Đã vào phòng ${roomId} (${data.members || 1} người)`, '', true);
+              if (data.state && data.state.slug) {
+                openMovieBySlug(data.state.slug).then(() => {
+                  setTimeout(() => {
+                    if (data.state.ep_idx !== undefined && currentEpisodesList && currentEpisodesList[data.state.ep_idx]) {
+                      const ep = currentEpisodesList[data.state.ep_idx];
+                      const sv = currentSelectedMovie?.all_episodes?.[activeServerIndex]?.server_name || 'Vietsub';
+                      startPlayEpisode(currentSelectedMovie, sv, ep, data.state.ep_idx);
+                      const vid = document.getElementById('main-video');
+                      if (vid && data.state.time) vid.currentTime = data.state.time;
+                    }
+                    updateEmptyStageVisibility();
+                  }, 700);
+                });
+              } else {
+                updateEmptyStageVisibility();
+              }
+              if (Array.isArray(data.peers)) {
+                data.peers.forEach(p => { if (p.peer_id && p.peer_id !== partyState.myPeerId) callRemotePeer(p.peer_id, p.user); });
+              }
+            } else if (data.type === 'member_joined') {
+              updateParticipantCount(data.members);
+              appendPartyChat('', `${data.user || 'Bạn mới'} đã tham gia phòng (${data.members} người)`, '', true);
+              showToast(`👋 ${data.user || 'Bạn mới'} đã vào phòng (${data.members} người)!`);
+              if (partyState.myPeerId && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action: 'peer_ready', peer_id: partyState.myPeerId, room: roomId, user: partyState.user }));
+              }
+              if (partyState.isHost && currentSelectedMovie && currentSelectedMovie.slug) {
+                syncCurrentMovieToRoom(partyState.epIdx || 0);
+              }
+            } else if (data.type === 'member_left') {
+              updateParticipantCount(data.members);
+              if (data.peer_id) removeRemoteZoomTile(data.peer_id);
+              appendPartyChat('', `${data.user || 'Thành viên'} đã rời phòng (${data.members} người)`, '', true);
+            } else if (data.type === 'chat') {
+              appendPartyChat(data.user, data.text, data.ts, false);
+            } else if (data.type === 'reaction') {
+              spawnFloatingEmoji(data.emoji, data.user);
+            } else if (data.action === 'peer_ready' && data.peer_id) {
+              if (data.peer_id !== partyState.myPeerId) callRemotePeer(data.peer_id, data.user);
+            } else if (data.action === 'room_state_updated' && data.state && data.state.slug) {
+              if (!currentSelectedMovie || currentSelectedMovie.slug !== data.state.slug) {
+                showToast(`🎬 ${data.user || 'Phòng'} vừa đổi sang phim: ${data.state.title || data.state.slug}`);
+                openMovieBySlug(data.state.slug);
+              }
+              updateEmptyStageVisibility();
+            } else {
+              handleRemotePartyEvent(data);
+            }
+          } catch(e) { console.error('WS msg error:', e); }
+        };
+        ws.onclose = () => {
+          if (partyState.wsPingTimer) { clearInterval(partyState.wsPingTimer); partyState.wsPingTimer = null; }
+          const statusEl = document.getElementById('dock-status');
+          if (partyState.active) {
+            if (statusEl) statusEl.innerText = '🟡 Đang tự kết nối lại...';
+            partyState.wsReconnectTimer = setTimeout(() => {
+              if (partyState.active) connectPartyWS(roomId, partyState.user, partyState.isHost);
+            }, 2500);
+          } else if (statusEl) {
+            statusEl.innerText = '🔴 Đã rời phòng';
+          }
+        };
+      } catch(e) { console.warn('WS init error:', e); }
+    };
+
+    // Hook startPlayEpisode so picking any movie/episode syncs immediately to the room & hides empty lobby
+    if (typeof startPlayEpisode === 'function') {
+      const _origStartPlayEp = startPlayEpisode;
+      startPlayEpisode = function(movie, serverName, ep, epIdx) {
+        const res = _origStartPlayEp.apply(this, arguments);
+        if (partyState.active) {
+          partyState.epIdx = epIdx || 0;
+          enableZoomPartyView(partyState.roomId);
+          updateEmptyStageVisibility();
+          syncCurrentMovieToRoom(epIdx || 0);
+        }
+        return res;
+      };
+    }
+
+
+    // ==================== NATIVE WEBRTC MESH ENGINE v14.0 (DIRECT OVER /ws/party) ====================
+    // Thay thế hoàn toàn PeerJS cloud bằng Native RTCPeerConnection qua Signaling Singapore (:9999)
+    // Khắc phục triệt để: lỗi không thấy hình khi vào phòng, lỗi khách không có cam, lỗi Safari/Mobile autoplay & 4G NAT!
+    partyState.clientId = '';
+    partyState.rtcPeers = {};       // peerId -> RTCPeerConnection
+    partyState.pendingIce = {};     // peerId -> [RTCIceCandidateInit]
+    partyState.remoteStreams = {};  // peerId -> MediaStream
+    partyState.peerNames = {};      // peerId -> displayName
+
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:136.85.54.204:3478' },
+        {
+          urls: [
+            'turn:136.85.54.204:3478?transport=udp',
+            'turn:136.85.54.204:3478?transport=tcp'
+          ],
+          username: 'puchflix',
+          credential: 'PuchTurn2026SG!'
+        },
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ],
+      iceCandidatePoolSize: 6
+    };
+
+    // Vô hiệu hóa PeerJS cloud để không bao giờ xung đột hoặc treo ở 0.peerjs.com
+    initPeerConnection = function() { return; };
+
+    function ensureRemoteTile(peerId, name) {
+      const grid = document.getElementById('zoom-tiles-grid');
+      if (!grid || !peerId) return null;
+      const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, '');
+      if (name) partyState.peerNames[safeId] = name;
+      const displayName = partyState.peerNames[safeId] || 'Thành viên';
+
+      let tile = document.getElementById(`tile-${safeId}`);
+      if (!tile) {
+        tile = document.createElement('div');
+        tile.id = `tile-${safeId}`;
+        tile.className = "relative rounded-2xl bg-zinc-900 border-2 border-zinc-700/80 overflow-hidden w-36 xs:w-44 sm:w-52 lg:w-full aspect-video flex-shrink-0 shadow-xl group";
+        tile.innerHTML = `
+          <video id="video-${safeId}" autoplay playsinline class="w-full h-full object-cover"></video>
+          <div id="avatar-${safeId}" class="absolute inset-0 bg-zinc-900/95 flex flex-col items-center justify-center gap-1.5 z-10">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 to-brand-red text-white flex items-center justify-center font-black text-sm shadow">
+              ${escapeHtml(displayName.charAt(0).toUpperCase())}
+            </div>
+            <span id="status-${safeId}" class="text-[9px] text-zinc-400 font-bold">Đang kết nối hình ảnh...</span>
+          </div>
+          <button id="unmute-${safeId}" type="button" class="hidden absolute top-1.5 right-1.5 z-20 bg-black/80 hover:bg-purple-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full border border-white/20">
+            🔇 Bật tiếng
+          </button>
+          <div class="absolute bottom-1.5 left-1.5 right-1.5 z-20 flex items-center justify-between text-[10px] font-black text-white bg-black/70 px-2 py-0.5 rounded-lg backdrop-blur-md">
+            <span id="name-${safeId}" class="truncate">${escapeHtml(displayName)}</span>
+            <i class="fa-solid fa-signal text-emerald-400 text-[9px]"></i>
+          </div>
+        `;
+        grid.appendChild(tile);
+      } else {
+        const nm = document.getElementById(`name-${safeId}`);
+        if (nm) nm.textContent = displayName;
+      }
+      return tile;
+    }
+
+    function attachStreamToRemoteTile(peerId, stream) {
+      const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, '');
+      ensureRemoteTile(safeId, partyState.peerNames[safeId]);
+      const vid = document.getElementById(`video-${safeId}`);
+      const avatar = document.getElementById(`avatar-${safeId}`);
+      const statusEl = document.getElementById(`status-${safeId}`);
+      const unmuteBtn = document.getElementById(`unmute-${safeId}`);
+      if (!vid || !stream) return;
+
+      vid.srcObject = stream;
+      const hasLiveVideo = stream.getVideoTracks().some(t => t.readyState === 'live' && t.enabled);
+      if (hasLiveVideo && avatar) {
+        avatar.classList.add('hidden');
+        avatar.style.display = 'none';
+      } else if (statusEl) {
+        statusEl.textContent = 'Đã kết nối âm thanh';
+      }
+
+      vid.onloadedmetadata = () => {
+        vid.play().then(() => {
+          if (vid.videoWidth > 0 && avatar) {
+            avatar.classList.add('hidden');
+            avatar.style.display = 'none';
+          }
+        }).catch(() => {
+          // Mobile/Chrome autoplay chặn video có tiếng -> tự động phát hình (muted) + hiện nút bật tiếng!
+          vid.muted = true;
+          vid.play().catch(() => {});
+          if (vid.videoWidth > 0 && avatar) {
+            avatar.classList.add('hidden');
+            avatar.style.display = 'none';
+          }
+          if (unmuteBtn) {
+            unmuteBtn.classList.remove('hidden');
+            unmuteBtn.style.display = 'inline-flex';
+            unmuteBtn.onclick = () => {
+              vid.muted = false;
+              vid.play().catch(() => {});
+              unmuteBtn.classList.add('hidden');
+              unmuteBtn.style.display = 'none';
+            };
+          }
+        });
+      };
+      vid.onplaying = () => {
+        if (vid.videoWidth > 0 && avatar) {
+          avatar.classList.add('hidden');
+          avatar.style.display = 'none';
+        }
+      };
+    }
+
+    function closeRtcPeer(peerId) {
+      const safeId = String(peerId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+      if (partyState.rtcPeers[safeId]) {
+        try { partyState.rtcPeers[safeId].close(); } catch(e) {}
+        delete partyState.rtcPeers[safeId];
+      }
+      delete partyState.pendingIce[safeId];
+      delete partyState.remoteStreams[safeId];
+      const tile = document.getElementById(`tile-${safeId}`);
+      if (tile) tile.remove();
+      updateParticipantCount();
+    }
+
+    function createRtcConnection(peerId, remoteName, isInitiator) {
+      const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!safeId || safeId === partyState.clientId) return null;
+      if (partyState.rtcPeers[safeId]) {
+        try { partyState.rtcPeers[safeId].close(); } catch(e) {}
+      }
+
+      ensureRemoteTile(safeId, remoteName);
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      partyState.rtcPeers[safeId] = pc;
+      partyState.pendingIce[safeId] = [];
+      partyState.remoteStreams[safeId] = new MediaStream();
+
+      // Gắn luồng Camera/Mic của mình (hoặc mở recvonly nếu mình không có cam để VẪN NHẬN ĐƯỢC hình người khác!)
+      const localStream = partyState.localStream;
+      if (localStream && localStream.getTracks().length > 0) {
+        const hasVid = localStream.getVideoTracks().length > 0;
+        const hasAud = localStream.getAudioTracks().length > 0;
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+        if (!hasVid) pc.addTransceiver('video', { direction: 'recvonly' });
+        if (!hasAud) pc.addTransceiver('audio', { direction: 'recvonly' });
+      } else {
+        pc.addTransceiver('video', { direction: 'recvonly' });
+        pc.addTransceiver('audio', { direction: 'recvonly' });
+      }
+
+      pc.ontrack = (event) => {
+        const rStream = (event.streams && event.streams[0]) ? event.streams[0] : partyState.remoteStreams[safeId];
+        if (!event.streams || !event.streams[0]) {
+          rStream.addTrack(event.track);
+        }
+        partyState.remoteStreams[safeId] = rStream;
+        attachStreamToRemoteTile(safeId, rStream);
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+          partyState.ws.send(JSON.stringify({
+            action: 'rtc_ice',
+            room: partyState.roomId,
+            to: safeId,
+            candidate: event.candidate
+          }));
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const st = pc.iceConnectionState;
+        const stEl = document.getElementById(`status-${safeId}`);
+        if (st === 'connected' || st === 'completed') {
+          if (stEl) stEl.textContent = 'Đã kết nối';
+        } else if (st === 'failed' || st === 'disconnected') {
+          if (stEl) stEl.textContent = 'Đang kết nối lại...';
+          if (st === 'failed' && isInitiator && partyState.active) {
+            setTimeout(() => {
+              if (partyState.active && partyState.rtcPeers[safeId] === pc) {
+                startRtcOffer(safeId, partyState.peerNames[safeId]);
+              }
+            }, 2000);
+          }
+        }
+      };
+
+      return pc;
+    }
+
+    async function startRtcOffer(peerId, remoteName) {
+      try {
+        const pc = createRtcConnection(peerId, remoteName, true);
+        if (!pc) return;
+        const offer = await pc.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        if (partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+          partyState.ws.send(JSON.stringify({
+            action: 'rtc_offer',
+            room: partyState.roomId,
+            to: peerId,
+            sdp: pc.localDescription
+          }));
+        }
+      } catch (err) {
+        console.warn('startRtcOffer error:', err);
+      }
+    }
+
+    async function handleRtcOffer(fromId, remoteName, sdp) {
+      try {
+        const pc = createRtcConnection(fromId, remoteName, false);
+        if (!pc) return;
+        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+        const queued = partyState.pendingIce[fromId] || [];
+        for (const c of queued) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch(e) {}
+        }
+        partyState.pendingIce[fromId] = [];
+
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        if (partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+          partyState.ws.send(JSON.stringify({
+            action: 'rtc_answer',
+            room: partyState.roomId,
+            to: fromId,
+            sdp: pc.localDescription
+          }));
+        }
+      } catch (err) {
+        console.warn('handleRtcOffer error:', err);
+      }
+    }
+
+    async function handleRtcAnswer(fromId, sdp) {
+      try {
+        const pc = partyState.rtcPeers[fromId];
+        if (!pc) return;
+        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+        const queued = partyState.pendingIce[fromId] || [];
+        for (const c of queued) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch(e) {}
+        }
+        partyState.pendingIce[fromId] = [];
+      } catch (err) {
+        console.warn('handleRtcAnswer error:', err);
+      }
+    }
+
+    async function handleRtcIce(fromId, candidate) {
+      try {
+        const pc = partyState.rtcPeers[fromId];
+        if (!pc || !pc.remoteDescription) {
+          partyState.pendingIce[fromId] = partyState.pendingIce[fromId] || [];
+          partyState.pendingIce[fromId].push(candidate);
+          return;
+        }
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (err) {}
+    }
+
+    async function renegotiateAllPeers() {
+      const peers = Object.keys(partyState.rtcPeers);
+      for (const pid of peers) {
+        await startRtcOffer(pid, partyState.peerNames[pid]);
+      }
+    }
+
+    // Khi bật Cam/Mic muộn -> tự động gửi lại luồng hình ảnh cho mọi người trong phòng!
+    const _v14OrigInitMedia = initLocalMedia;
+    initLocalMedia = async function() {
+      const hadStream = Boolean(partyState.localStream);
+      const stream = await _v14OrigInitMedia();
+      if (stream) {
+        const offAv = document.getElementById('local-cam-off-avatar');
+        if (offAv) offAv.classList.add('hidden');
+        if (!hadStream && Object.keys(partyState.rtcPeers).length > 0) {
+          renegotiateAllPeers();
+        }
+      }
+      return stream;
+    };
+
+    // Ghi đè connectPartyWS để tích hợp Native WebRTC Signaling trực tiếp (0% PeerJS)
+    const _v14PrevConnectWS = connectPartyWS;
+    connectPartyWS = function(roomId, user, isHost) {
+      if (partyState.wsReconnectTimer) { clearTimeout(partyState.wsReconnectTimer); partyState.wsReconnectTimer = null; }
+      if (partyState.wsPingTimer) { clearInterval(partyState.wsPingTimer); partyState.wsPingTimer = null; }
+      if (partyState.ws) { try { partyState.ws.onclose = null; partyState.ws.close(); } catch(e) {} }
+
+      const passParam = partyState.password ? `&pass=${encodeURIComponent(partyState.password)}` : '';
+      const wsUrl = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws/party?room=${encodeURIComponent(roomId)}&user=${encodeURIComponent(user)}&host=${isHost ? '1' : '0'}${passParam}`;
+      try {
+        const ws = new WebSocket(wsUrl);
+        partyState.ws = ws;
+        ws.onopen = () => {
+          const statusEl = document.getElementById('dock-status');
+          if (statusEl) statusEl.innerText = `🟢 Đã kết nối • ${isHost ? 'Chủ trì' : 'Thành viên'}`;
+          if (isHost && currentSelectedMovie && currentSelectedMovie.slug) {
+            syncCurrentMovieToRoom(partyState.epIdx || 0);
+          }
+          partyState.wsPingTimer = setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) ws.send('{"action":"ping"}');
+          }, 25000);
+        };
+        ws.onmessage = async (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data.type === 'pong') return;
+            if (data.type === 'password_required') {
+              const pw = prompt(data.msg || 'Phòng có mật khẩu. Vui lòng nhập mật khẩu:');
+              if (pw !== null) {
+                partyState.password = pw.trim();
+                ws.send(JSON.stringify({ action: 'join', room_id: roomId, password: partyState.password, user, is_host: false }));
+              }
+              return;
+            }
+            if (data.type === 'error') { showToast('❌ ' + (data.msg || 'Lỗi phòng')); return; }
+
+            if (data.type === 'welcome') {
+              partyState.clientId = data.client_id || '';
+              enableZoomPartyView(roomId);
+              updateParticipantCount(data.members || 1);
+              appendPartyChat('', `Đã vào phòng ${roomId} (${data.members || 1} người)`, '', true);
+
+              // Đồng bộ phim nếu phòng đang chiếu
+              if (data.state && data.state.slug) {
+                openMovieBySlug(data.state.slug).then(() => {
+                  setTimeout(() => {
+                    if (data.state.ep_idx !== undefined && currentEpisodesList && currentEpisodesList[data.state.ep_idx]) {
+                      const ep = currentEpisodesList[data.state.ep_idx];
+                      const sv = currentSelectedMovie?.all_episodes?.[activeServerIndex]?.server_name || 'Vietsub';
+                      startPlayEpisode(currentSelectedMovie, sv, ep, data.state.ep_idx);
+                      const vid = document.getElementById('main-video');
+                      if (vid && data.state.time) vid.currentTime = data.state.time;
+                    }
+                    updateEmptyStageVisibility();
+                  }, 700);
+                });
+              } else {
+                updateEmptyStageVisibility();
+              }
+
+              // Người mới vào chủ động gửi WebRTC Offer tới TẤT CẢ mọi người đang có sẵn trong phòng (Zero Glare!)
+              if (Array.isArray(data.peers)) {
+                for (const p of data.peers) {
+                  if (p.peer_id && p.peer_id !== partyState.clientId) {
+                    await startRtcOffer(p.peer_id, p.user);
+                  }
+                }
+              }
+            } else if (data.type === 'member_joined') {
+              updateParticipantCount(data.members);
+              if (data.peer_id) ensureRemoteTile(data.peer_id, data.user);
+              appendPartyChat('', `${data.user || 'Bạn mới'} đã vào phòng (${data.members} người)`, '', true);
+              showToast(`👋 ${data.user || 'Bạn mới'} đã vào phòng (${data.members} người)!`);
+              if (partyState.isHost && currentSelectedMovie && currentSelectedMovie.slug) {
+                syncCurrentMovieToRoom(partyState.epIdx || 0);
+              }
+            } else if (data.type === 'member_left') {
+              updateParticipantCount(data.members);
+              if (data.peer_id) closeRtcPeer(data.peer_id);
+              appendPartyChat('', `${data.user || 'Thành viên'} đã rời phòng (${data.members} người)`, '', true);
+            } else if (data.type === 'member_renamed') {
+              if (data.peer_id && data.user) ensureRemoteTile(data.peer_id, data.user);
+            } else if (data.type === 'rtc_offer') {
+              await handleRtcOffer(data.from, data.user, data.sdp);
+            } else if (data.type === 'rtc_answer') {
+              await handleRtcAnswer(data.from, data.sdp);
+            } else if (data.type === 'rtc_ice') {
+              await handleRtcIce(data.from, data.candidate);
+            } else if (data.type === 'chat') {
+              appendPartyChat(data.user, data.text, data.ts, false);
+            } else if (data.type === 'reaction') {
+              spawnFloatingEmoji(data.emoji, data.user);
+            } else if (data.action === 'room_state_updated' && data.state && data.state.slug) {
+              if (!currentSelectedMovie || currentSelectedMovie.slug !== data.state.slug) {
+                showToast(`🎬 ${data.user || 'Phòng'} vừa đổi sang phim: ${data.state.title || data.state.slug}`);
+                openMovieBySlug(data.state.slug);
+              }
+              updateEmptyStageVisibility();
+            } else {
+              handleRemotePartyEvent(data);
+            }
+          } catch(e) { console.error('WS v14 error:', e); }
+        };
+        ws.onclose = () => {
+          if (partyState.wsPingTimer) { clearInterval(partyState.wsPingTimer); partyState.wsPingTimer = null; }
+          const statusEl = document.getElementById('dock-status');
+          if (partyState.active) {
+            if (statusEl) statusEl.innerText = '🟡 Đang tự kết nối lại...';
+            partyState.wsReconnectTimer = setTimeout(() => {
+              if (partyState.active) connectPartyWS(roomId, partyState.user, partyState.isHost);
+            }, 2500);
+          } else if (statusEl) {
+            statusEl.innerText = '🔴 Đã rời phòng';
+          }
+        };
+      } catch(e) { console.warn('WS v14 init error:', e); }
+    };
+
+    // Dọn sạch toàn bộ RTCPeerConnection khi rời phòng
+    const _v14OrigLeave = leavePartyRoom;
+    leavePartyRoom = function() {
+      Object.keys(partyState.rtcPeers).forEach(pid => closeRtcPeer(pid));
+      _v14OrigLeave();
+    };
+
+
+    // ==================== WATCH PARTY v15.0 (ALL-DEVICE + UNCOVERED CHAT + ANYWHERE PIP) ====================
+    // 1. Khởi tạo Camera/Mic tương thích MỌI THIẾT BỊ (iOS Safari, Android Chrome, Laptop, PC không có Cam)
+    initLocalMedia = async function() {
+      if (partyState.localStream) return partyState.localStream;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('local-cam-off-avatar')?.classList.remove('hidden');
+        return null;
+      }
+      const hadStream = Boolean(partyState.localStream);
+      const attempts = [
+        { video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' }, audio: { echoCancellation: true, noiseSuppression: true } },
+        { video: true, audio: true },
+        { video: true, audio: false },
+        { video: false, audio: true }
+      ];
+      let stream = null;
+      for (const constraints of attempts) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          if (stream) break;
+        } catch (e) {}
+      }
+      if (stream) {
+        partyState.localStream = stream;
+        const localVideo = document.getElementById('local-video');
+        if (localVideo) {
+          localVideo.setAttribute('playsinline', '');
+          localVideo.setAttribute('webkit-playsinline', '');
+          localVideo.muted = true;
+          localVideo.srcObject = stream;
+          localVideo.play().catch(() => {});
+        }
+        const hasVid = stream.getVideoTracks().length > 0;
+        const offAv = document.getElementById('local-cam-off-avatar');
+        if (offAv) {
+          if (hasVid) { offAv.classList.add('hidden'); offAv.style.display = 'none'; }
+          else { offAv.classList.remove('hidden'); offAv.style.display = 'flex'; }
+        }
+        if (!hadStream && Object.keys(partyState.rtcPeers || {}).length > 0 && typeof renegotiateAllPeers === 'function') {
+          renegotiateAllPeers();
+        }
+        refreshFloatingPip();
+        return stream;
+      } else {
+        const offAv = document.getElementById('local-cam-off-avatar');
+        if (offAv) { offAv.classList.remove('hidden'); offAv.style.display = 'flex'; }
+        return null;
+      }
+    };
+
+    // 2. Đồng bộ hiển thị Dock & PiP Camera nổi:
+    //    - Khi ĐANG MỞ phòng chiếu (#player-modal hiển thị): ẨN #party-dock & #party-floating-pip để KHÔNG CHE khung chat!
+    //    - Khi THU GỌN ra ngoài chọn phim: HIỆN #party-dock & #party-floating-pip để VẪN THẤY NHAU Ở BẤT CỨ ĐÂU!
+    function syncPartyOverlays() {
+      const pModal = document.getElementById('player-modal');
+      const dock = document.getElementById('party-dock');
+      const pip = document.getElementById('party-floating-pip');
+      const body = document.getElementById('player-body');
+      if (!partyState.active) {
+        if (dock) { dock.classList.add('hidden'); dock.style.display = 'none'; }
+        if (pip) pip.classList.remove('active');
+        if (body) body.classList.remove('party-layout-active');
+        return;
+      }
+      const modalOpen = pModal && !pModal.classList.contains('hidden') && pModal.style.display !== 'none';
+      if (modalOpen) {
+        if (body) body.classList.add('party-layout-active');
+        if (dock) { dock.classList.add('hidden'); dock.style.display = 'none'; }
+        if (pip) pip.classList.remove('active');
+      } else {
+        if (dock) { dock.classList.remove('hidden'); dock.style.display = 'flex'; }
+        if (pip) {
+          pip.classList.add('active');
+          refreshFloatingPip();
+        }
+      }
+    }
+
+    function refreshFloatingPip() {
+      const pip = document.getElementById('party-floating-pip');
+      if (!pip || !partyState.active || !pip.classList.contains('active')) return;
+      pip.innerHTML = '';
+      const addMini = (label, stream, mirrored) => {
+        const box = document.createElement('div');
+        box.className = 'pip-mini-tile';
+        box.onclick = () => toggleVideoCallWidget();
+        if (stream && stream.getVideoTracks().some(t => t.readyState === 'live' && t.enabled)) {
+          const v = document.createElement('video');
+          v.autoplay = true;
+          v.playsInline = true;
+          v.setAttribute('webkit-playsinline', '');
+          v.muted = true;
+          if (mirrored) v.style.transform = 'scaleX(-1)';
+          v.srcObject = stream;
+          v.play().catch(() => {});
+          box.appendChild(v);
+        } else {
+          const av = document.createElement('div');
+          av.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;background:linear-gradient(135deg,#7c3aed,#e50914);font-size:16px;';
+          av.textContent = (label || 'B').charAt(0).toUpperCase();
+          box.appendChild(av);
+        }
+        const lbl = document.createElement('div');
+        lbl.className = 'pip-mini-label';
+        lbl.textContent = label || 'Thành viên';
+        box.appendChild(lbl);
+        pip.appendChild(box);
+      };
+      addMini(partyState.user + ' (Bạn)', partyState.localStream, true);
+      Object.keys(partyState.peerNames || {}).forEach(pid => {
+        if (partyState.rtcPeers[pid] || document.getElementById('tile-' + pid)) {
+          addMini(partyState.peerNames[pid], partyState.remoteStreams[pid], false);
+        }
+      });
+    }
+
+    // Patch enableZoomPartyView, browseMoviesWhileInParty, toggleVideoCallWidget, closePlayerModal, leavePartyRoom
+    const _v15EnableView = enableZoomPartyView;
+    enableZoomPartyView = function(roomId) {
+      _v15EnableView(roomId);
+      syncPartyOverlays();
+    };
+
+    const _v15Browse = browseMoviesWhileInParty;
+    browseMoviesWhileInParty = function() {
+      _v15Browse();
+      syncPartyOverlays();
+    };
+
+    const _v15ToggleWidget = toggleVideoCallWidget;
+    toggleVideoCallWidget = function() {
+      const pModal = document.getElementById('player-modal');
+      if (pModal && (pModal.classList.contains('hidden') || pModal.style.display === 'none')) {
+        pModal.classList.remove('hidden');
+        pModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        enableZoomPartyView(partyState.roomId);
+        return;
+      }
+      _v15ToggleWidget();
+    };
+
+    if (typeof closePlayerModal === 'function') {
+      const _v15ClosePlayer = closePlayerModal;
+      closePlayerModal = function() {
+        _v15ClosePlayer();
+        syncPartyOverlays();
+      };
+    }
+
+    const _v15AttachStream = attachStreamToRemoteTile;
+    attachStreamToRemoteTile = function(peerId, stream) {
+      const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, '');
+      const vid = document.getElementById(`video-${safeId}`);
+      if (vid) {
+        vid.setAttribute('playsinline', '');
+        vid.setAttribute('webkit-playsinline', '');
+      }
+      _v15AttachStream(peerId, stream);
+      refreshFloatingPip();
+    };
+
+    const _v15Leave = leavePartyRoom;
+    leavePartyRoom = function() {
+      _v15Leave();
+      syncPartyOverlays();
+    };
+
+
+    // ==================== WATCH PARTY v16.0 (SINGAPORE DEDICATED TURN + SAFARI/CHROME MEDIA FIX) ====================
+    // 1. Sửa triệt để lỗi Safari/Chrome tách rời audio & video track và lỗi ẩn avatar sớm gây màn hình đen
+    createRtcConnection = function(peerId, remoteName, isInitiator) {
+      const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!safeId || safeId === partyState.clientId) return null;
+      if (partyState.rtcPeers[safeId]) {
+        try { partyState.rtcPeers[safeId].close(); } catch(e) {}
+      }
+
+      ensureRemoteTile(safeId, remoteName);
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      partyState.rtcPeers[safeId] = pc;
+      partyState.pendingIce[safeId] = [];
+      const stableStream = new MediaStream();
+      partyState.remoteStreams[safeId] = stableStream;
+
+      const localStream = partyState.localStream;
+      if (localStream && localStream.getTracks().length > 0) {
+        const hasVid = localStream.getVideoTracks().length > 0;
+        const hasAud = localStream.getAudioTracks().length > 0;
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+        if (!hasVid) pc.addTransceiver('video', { direction: 'recvonly' });
+        if (!hasAud) pc.addTransceiver('audio', { direction: 'recvonly' });
+      } else {
+        pc.addTransceiver('video', { direction: 'recvonly' });
+        pc.addTransceiver('audio', { direction: 'recvonly' });
+      }
+
+      pc.ontrack = (event) => {
+        const track = event.track;
+        if (!stableStream.getTracks().some(t => t.id === track.id)) {
+          stableStream.addTrack(track);
+        }
+        attachStreamToRemoteTile(safeId, stableStream);
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+          partyState.ws.send(JSON.stringify({
+            action: 'rtc_ice',
+            room: partyState.roomId,
+            to: safeId,
+            candidate: event.candidate
+          }));
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const st = pc.iceConnectionState;
+        const stEl = document.getElementById(`status-${safeId}`);
+        if (st === 'checking') {
+          if (stEl) stEl.textContent = 'Đang nối TURN Singapore...';
+        } else if (st === 'connected' || st === 'completed') {
+          if (stEl) stEl.textContent = 'Đã kết nối âm thanh/hình ảnh';
+          const vid = document.getElementById(`video-${safeId}`);
+          if (vid && vid.srcObject) vid.play().catch(() => {});
+        } else if (st === 'failed' || st === 'disconnected') {
+          if (stEl) stEl.textContent = 'Đang tự kết nối lại...';
+          if (st === 'failed' && isInitiator && partyState.active) {
+            setTimeout(() => {
+              if (partyState.active && partyState.rtcPeers[safeId] === pc) {
+                startRtcOffer(safeId, partyState.peerNames[safeId]);
+              }
+            }, 1800);
+          }
+        }
+      };
+
+      return pc;
+    };
+
+    // 2. Chỉ ẩn Avatar khi thực sự nhận được khung hình video (videoWidth > 0) + đảm bảo phát tiếng trên Safari
+    attachStreamToRemoteTile = function(peerId, stream) {
+      const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, '');
+      ensureRemoteTile(safeId, partyState.peerNames[safeId]);
+      const vid = document.getElementById(`video-${safeId}`);
+      const avatar = document.getElementById(`avatar-${safeId}`);
+      const unmuteBtn = document.getElementById(`unmute-${safeId}`);
+      if (!vid || !stream) return;
+
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('webkit-playsinline', '');
+      vid.setAttribute('autoplay', '');
+      if (vid.srcObject !== stream) {
+        vid.srcObject = stream;
+      }
+
+      const hideAvatarIfVideoReady = () => {
+        if (vid.videoWidth > 0 && avatar) {
+          avatar.classList.add('hidden');
+          avatar.style.display = 'none';
+        }
+      };
+
+      const tryPlayRemote = () => {
+        vid.muted = false;
+        vid.volume = 1.0;
+        vid.play().then(() => {
+          hideAvatarIfVideoReady();
+          if (unmuteBtn) { unmuteBtn.classList.add('hidden'); unmuteBtn.style.display = 'none'; }
+        }).catch(() => {
+          // Safari/Mobile chặn tiếng tự động -> phát hình trước (muted) + hiện nút Bật tiếng
+          vid.muted = true;
+          vid.play().then(hideAvatarIfVideoReady).catch(() => {});
+          if (unmuteBtn) {
+            unmuteBtn.classList.remove('hidden');
+            unmuteBtn.style.display = 'inline-flex';
+            unmuteBtn.onclick = (e) => {
+              e.stopPropagation();
+              vid.muted = false;
+              vid.volume = 1.0;
+              vid.play().catch(() => {});
+              unmuteBtn.classList.add('hidden');
+              unmuteBtn.style.display = 'none';
+            };
+          }
+        });
+      };
+
+      vid.onloadedmetadata = tryPlayRemote;
+      vid.onloadeddata = hideAvatarIfVideoReady;
+      vid.onplaying = hideAvatarIfVideoReady;
+      vid.onresize = hideAvatarIfVideoReady;
+      tryPlayRemote();
+      if (typeof refreshFloatingPip === 'function') refreshFloatingPip();
+    };
+
+    // 3. Tự động mở khóa âm thanh Safari/Chrome khi người dùng chạm/click bất kỳ đâu trong phòng
+    window.addEventListener('pointerdown', () => {
+      if (!partyState.active) return;
+      Object.keys(partyState.remoteStreams || {}).forEach(pid => {
+        const vid = document.getElementById(`video-${pid}`);
+        const unmuteBtn = document.getElementById(`unmute-${pid}`);
+        if (vid && vid.srcObject && (vid.muted || vid.paused)) {
+          vid.muted = false;
+          vid.volume = 1.0;
+          vid.play().then(() => {
+            if (unmuteBtn) { unmuteBtn.classList.add('hidden'); unmuteBtn.style.display = 'none'; }
+          }).catch(() => {});
+        }
+      });
+    }, { passive: true });
+
+
+    // ==================== WATCH PARTY v17.0 (ALWAYS-ON PER-TILE AUDIO BUTTON + UNCOVERED EPISODE PICKER) ====================
+    function updateTileAudioButton(safeId, vid) {
+      const btn = document.getElementById(`unmute-${safeId}`);
+      if (!btn || !vid) return;
+      btn.classList.remove('hidden');
+      btn.style.display = 'inline-flex';
+      btn.style.alignItems = 'center';
+      btn.style.gap = '4px';
+      btn.style.cursor = 'pointer';
+      if (vid.muted || vid.paused) {
+        btn.textContent = '🔇 Bật tiếng';
+        btn.className = 'absolute top-1.5 right-1.5 z-30 bg-brand-red/90 hover:bg-brand-red text-white text-[9px] font-black px-2 py-0.5 rounded-full border border-white/25 shadow-lg';
+      } else {
+        btn.textContent = '🔊 Tiếng';
+        btn.className = 'absolute top-1.5 right-1.5 z-30 bg-emerald-600/90 hover:bg-emerald-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full border border-white/25 shadow-lg';
+      }
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        if (vid.muted || vid.paused) {
+          vid.muted = false;
+          vid.volume = 1.0;
+          vid.play().then(() => updateTileAudioButton(safeId, vid)).catch(() => updateTileAudioButton(safeId, vid));
+          showToast(`🔊 Đã bật tiếng: ${partyState.peerNames[safeId] || 'Thành viên'}`);
+        } else {
+          vid.muted = true;
+          updateTileAudioButton(safeId, vid);
+          showToast(`🔇 Đã tắt tiếng: ${partyState.peerNames[safeId] || 'Thành viên'}`);
+        }
+      };
+    }
+
+    // Override ensureRemoteTile so #unmute-${safeId} is ALWAYS visible right from creation
+    const _v17EnsureTile = ensureRemoteTile;
+    ensureRemoteTile = function(peerId, name) {
+      const tile = _v17EnsureTile(peerId, name);
+      const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, '');
+      const vid = document.getElementById(`video-${safeId}`);
+      if (vid) updateTileAudioButton(safeId, vid);
+      return tile;
+    };
+
+    // Override attachStreamToRemoteTile to keep per-tile audio button ALWAYS visible and synced
+    const _v17AttachStream = attachStreamToRemoteTile;
+    attachStreamToRemoteTile = function(peerId, stream) {
+      _v17AttachStream(peerId, stream);
+      const safeId = String(peerId).replace(/[^a-zA-Z0-9_-]/g, '');
+      const vid = document.getElementById(`video-${safeId}`);
+      if (vid) {
+        updateTileAudioButton(safeId, vid);
+        vid.addEventListener('volumechange', () => updateTileAudioButton(safeId, vid));
+        vid.addEventListener('play', () => updateTileAudioButton(safeId, vid));
+        vid.addEventListener('pause', () => updateTileAudioButton(safeId, vid));
+      }
+    };
+
+    // Uncovered Episode Picker Drawer for Watch Party
+    function openPartyEpisodeDrawer() {
+      const drawer = document.getElementById('party-episode-drawer');
+      const titleEl = document.getElementById('party-ep-drawer-title');
+      const tabsEl = document.getElementById('party-ep-server-tabs');
+      const gridEl = document.getElementById('party-ep-drawer-grid');
+      if (!drawer || !gridEl) return;
+
+      if (!currentSelectedMovie || !currentSelectedMovie.all_episodes || !currentSelectedMovie.all_episodes.length) {
+        showToast('🎬 Chưa chọn phim nào — bấm "Chọn Phim" để chọn phim trước nhé!');
+        browseMoviesWhileInParty();
+        return;
+      }
+
+      if (titleEl) titleEl.textContent = currentSelectedMovie.name || 'Danh Sách Tập Phim';
+      const servers = currentSelectedMovie.all_episodes;
+      let svIdx = (typeof activeServerIndex === 'number' && servers[activeServerIndex]) ? activeServerIndex : 0;
+
+      const renderDrawerEpisodes = (sIndex) => {
+        svIdx = sIndex;
+        if (typeof activeServerIndex !== 'undefined') activeServerIndex = sIndex;
+        const sv = servers[sIndex] || servers[0];
+        const eps = (sv && sv.server_data) ? sv.server_data : [];
+        if (tabsEl) {
+          tabsEl.innerHTML = '';
+          servers.forEach((s, idx) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = idx === sIndex
+              ? 'px-3 py-1.5 rounded-xl bg-brand-red text-white text-xs font-black'
+              : 'px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold border border-zinc-800';
+            b.textContent = s.server_name || `Server ${idx + 1}`;
+            b.onclick = () => renderDrawerEpisodes(idx);
+            tabsEl.appendChild(b);
+          });
+        }
+        gridEl.innerHTML = '';
+        eps.forEach((ep, idx) => {
+          const isCur = (idx === (partyState.epIdx || 0));
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = isCur
+            ? 'py-2.5 px-2 rounded-xl bg-brand-red text-white font-black text-xs shadow-lg border border-red-400/50 truncate'
+            : 'py-2.5 px-2 rounded-xl bg-zinc-900 hover:bg-purple-600 text-zinc-200 hover:text-white font-bold text-xs border border-zinc-800 transition-colors truncate';
+          b.textContent = ep.name || `Tập ${idx + 1}`;
+          b.onclick = () => {
+            if (typeof currentEpisodesList !== 'undefined') currentEpisodesList = eps;
+            startPlayEpisode(currentSelectedMovie, sv.server_name || 'Vietsub', ep, idx);
+            closePartyEpisodeDrawer();
+            showToast(`🎬 Đã chuyển sang ${ep.name || ('Tập ' + (idx + 1))} cho cả phòng!`);
+          };
+          gridEl.appendChild(b);
+        });
+      };
+
+      renderDrawerEpisodes(svIdx);
+      drawer.classList.remove('hidden');
+      drawer.style.display = 'flex';
+    }
+
+    function closePartyEpisodeDrawer() {
+      const drawer = document.getElementById('party-episode-drawer');
+      if (drawer) {
+        drawer.classList.add('hidden');
+        drawer.style.display = 'none';
+      }
+    }
+
+    // Ensure detail-modal is never covered when browsing episodes while in Watch Party
+    const _detailModalEl = document.getElementById('detail-modal');
+    if (_detailModalEl) {
+      _detailModalEl.style.zIndex = '260';
+    }
+
+    // ==================== PUCHFLIX v18.0: MULTI-SOURCE + PRO WATCH PARTY SYNC ====================
+    const NGUONC_API = 'https://phim.nguonc.com/api';
+    const BLOCKED_CAT_RE = /(?:18\+|phim-18|nguoi-lon|adult|jav|hentai|sex|porn|xxx|ecchi|nsfw)/i;
+
+    function isSafeMovie(m) {
+      if (!m) return false;
+      const text = [
+        m.name, m.origin_name, m.original_name, m.slug,
+        ...(Array.isArray(m.category) ? m.category.map(c => (c.slug || '') + ' ' + (c.name || '')) : [])
+      ].join(' ');
+      return !BLOCKED_CAT_RE.test(text);
+    }
+
+    function normalizeNguonCItem(item) {
+      return {
+        slug: item.slug,
+        name: item.name || 'Không rõ tên',
+        origin_name: item.original_name || '',
+        poster_url: item.poster_url || item.thumb_url || '',
+        thumb_url: item.thumb_url || item.poster_url || '',
+        quality: item.quality || 'FHD',
+        year: item.year || '2026',
+        lang: item.language || 'Vietsub',
+        episode_current: item.current_episode || 'Full',
+        _source: 'nguonc'
+      };
+    }
+
+    const _v18OrigCreateCard = createMovieCard;
+    createMovieCard = function(movie, isCarousel = false) {
+      const card = _v18OrigCreateCard(movie, isCarousel);
+      const src = movie._source || 'kkphim';
+      card.onclick = () => openMovieBySlug(movie.slug, src);
+      if (src === 'nguonc') {
+        const badgeWrap = card.querySelector('.absolute.top-2.left-2');
+        if (badgeWrap) {
+          const b = document.createElement('span');
+          b.className = 'bg-emerald-600/90 text-white text-[8px] font-black px-1.5 py-0.5 rounded-md shadow uppercase';
+          b.textContent = 'NGUỒN 2';
+          badgeWrap.appendChild(b);
+        }
+      }
+      return card;
+    };
+
+    async function fetchNguonCRow(slug, containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return [];
+      renderSkeletons(containerId, 6);
+      try {
+        const ep = slug === 'phim-moi-cap-nhat'
+          ? `${NGUONC_API}/films/phim-moi-cap-nhat?page=1`
+          : `${NGUONC_API}/films/danh-sach/${slug}?page=1`;
+        const res = await fetch(ep);
+        const data = await res.json();
+        const items = (data.items || []).map(normalizeNguonCItem).filter(isSafeMovie);
+        container.innerHTML = '';
+        items.slice(0, 15).forEach(m => container.appendChild(createMovieCard(m, true)));
+        return items;
+      } catch (err) {
+        console.warn('NguonC row error:', err);
+        container.innerHTML = `<div class="text-[10px] font-black text-zinc-600 uppercase py-10">Nguồn 2 đang bảo trì...</div>`;
+        return [];
+      }
+    }
+
+    async function loadNguonCGrid(slug, title, page = 1) {
+      currentGridState = { type: 'nguonc', slug, title, page };
+      document.getElementById('home-carousels-section')?.classList.add('hidden');
+      document.getElementById('grid-view-section')?.classList.remove('hidden');
+      const titleEl = document.getElementById('grid-view-title');
+      if (titleEl) titleEl.innerText = title.toUpperCase();
+      const pageEl = document.getElementById('current-page-display');
+      if (pageEl) pageEl.innerText = `TRANG ${page}`;
+      const prevBtn = document.getElementById('prev-page-btn');
+      if (prevBtn) prevBtn.disabled = page <= 1;
+
+      const grid = document.getElementById('main-movies-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      renderSkeletons('main-movies-grid', 12);
+      window.scrollTo({ top: 360, behavior: 'smooth' });
+
+      try {
+        const ep = slug === 'phim-moi-cap-nhat'
+          ? `${NGUONC_API}/films/phim-moi-cap-nhat?page=${page}`
+          : `${NGUONC_API}/films/danh-sach/${slug}?page=${page}`;
+        const res = await fetch(ep);
+        const data = await res.json();
+        const items = (data.items || []).map(normalizeNguonCItem).filter(isSafeMovie);
+        const cntEl = document.getElementById('grid-total-count');
+        if (cntEl) cntEl.innerText = `${items.length} PHIM (NGUỒN 2)`;
+        grid.innerHTML = '';
+        if (!items.length) {
+          grid.innerHTML = `<div class="col-span-full py-20 text-center text-zinc-600 font-black uppercase">Không có dữ liệu ở trang này...</div>`;
+        } else {
+          items.forEach(m => grid.appendChild(createMovieCard(m)));
+        }
+      } catch (e) {
+        grid.innerHTML = `<div class="col-span-full py-20 text-center text-brand-red font-black uppercase">Lỗi kết nối Nguồn 2</div>`;
+      }
+    }
+
+    const _v18OrigChangePage = changePage;
+    changePage = function(delta) {
+      if (currentGridState && currentGridState.type === 'nguonc') {
+        const p = (currentGridState.page || 1) + delta;
+        if (p < 1) return;
+        loadNguonCGrid(currentGridState.slug, currentGridState.title, p);
+        return;
+      }
+      _v18OrigChangePage(delta);
+    };
+
+    async function fetchNguonCDetail(slug) {
+      const res = await fetch(`${NGUONC_API}/film/${slug}`);
+      const d = await res.json();
+      const raw = d.movie;
+      if (!raw || !raw.slug) throw new Error('Not found on NguonC');
+      const cats = [];
+      if (raw.category && typeof raw.category === 'object') {
+        Object.values(raw.category).forEach(group => {
+          if (group && Array.isArray(group.list)) {
+            group.list.forEach(x => cats.push({ name: x.name, slug: x.slug || '' }));
+          }
+        });
+      }
+      const episodes = (raw.episodes || []).map(sv => ({
+        server_name: (sv.server_name || 'Server Nguồn 2') + ' (Nguồn 2)',
+        server_data: (sv.items || []).map(it => ({
+          name: it.name || 'Full',
+          slug: it.slug || 'full',
+          link_embed: it.embed || '',
+          link_m3u8: it.m3u8 || ''
+        }))
+      }));
+      return {
+        movie: {
+          slug: raw.slug,
+          name: raw.name,
+          origin_name: raw.original_name || '',
+          year: raw.year || '2026',
+          quality: raw.quality || 'FHD',
+          lang: raw.language || 'Vietsub',
+          content: raw.description || 'Nội dung đang cập nhật...',
+          director: raw.director ? [raw.director] : [],
+          actor: raw.casts ? String(raw.casts).split(',').map(s => s.trim()) : [],
+          country: [],
+          category: cats,
+          poster_url: raw.poster_url || raw.thumb_url || '',
+          thumb_url: raw.thumb_url || raw.poster_url || '',
+          _source: 'nguonc'
+        },
+        episodes
+      };
+    }
+
+    const _v18OrigOpenMovie = openMovieBySlug;
+    openMovieBySlug = async function(slug, source = 'kkphim') {
+      if (source !== 'nguonc') {
+        try {
+          await _v18OrigOpenMovie(slug);
+          if (currentSelectedMovie && currentSelectedMovie.slug) {
+            currentSelectedMovie._source = 'kkphim';
+            return;
+          }
+        } catch (e) {
+          console.warn('KKPhim detail fallback to NguonC:', e);
+        }
+      }
+      const modal = document.getElementById('detail-modal');
+      if (modal) { modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+      try {
+        const cacheKey = 'nguonc:' + slug;
+        let data = movieDetailCache[cacheKey];
+        if (!data) {
+          data = await fetchNguonCDetail(slug);
+          movieDetailCache[cacheKey] = data;
+        }
+        const m = data.movie;
+        const episodes = data.episodes || [];
+        currentSelectedMovie = m;
+        currentSelectedMovie.all_episodes = episodes;
+
+        document.getElementById('modal-banner').style.backgroundImage = `url('${formatImgUrl(m.thumb_url || m.poster_url)}')`;
+        document.getElementById('modal-poster').src = formatImgUrl(m.poster_url || m.thumb_url);
+        document.getElementById('modal-title').innerText = m.name;
+        document.getElementById('modal-orig-title').innerText = m.origin_name || '';
+        document.getElementById('modal-year').innerText = m.year || '2026';
+        document.getElementById('modal-quality').innerText = m.quality || 'FHD';
+        document.getElementById('modal-lang').innerText = (m.lang || 'VIETSUB') + ' • NGUỒN 2';
+        document.getElementById('modal-overview').textContent = stripHtmlTags(m.content || 'Nội dung đang cập nhật...');
+        document.getElementById('modal-director').innerText = m.director?.join(', ') || 'N/A';
+        document.getElementById('modal-country').innerText = m.country?.map(c => c.name).join(', ') || 'Quốc Tế';
+        document.getElementById('modal-actors').innerText = m.actor?.join(', ') || 'N/A';
+
+        const genres = document.getElementById('modal-genres');
+        genres.innerHTML = '';
+        (m.category || []).slice(0, 6).forEach(c => {
+          const s = document.createElement('span');
+          s.className = 'bg-emerald-500/15 text-emerald-200 text-[10px] md:text-xs font-black px-3 py-1 rounded-lg border border-emerald-500/30 uppercase tracking-tighter';
+          s.innerText = c.name;
+          genres.appendChild(s);
+        });
+        renderServersAndEpisodes(episodes);
+      } catch (err) {
+        showToast('❌ Không tải được phim từ cả 2 nguồn.');
+      }
+    };
+
+    // Multi-source parallel search (KKPhim + NguonC, clean filter)
+    if (typeof handleSearch === 'function') {
+      const _v18OrigSearch = handleSearch;
+      let _v18SearchTimer = null;
+      handleSearch = function(e) {
+        clearTimeout(_v18SearchTimer);
+        const kw = (e && e.target ? e.target.value : '').trim();
+        if (!kw) return _v18OrigSearch(e);
+        _v18SearchTimer = setTimeout(async () => {
+          document.getElementById('home-carousels-section')?.classList.add('hidden');
+          document.getElementById('grid-view-section')?.classList.remove('hidden');
+          const titleEl = document.getElementById('grid-view-title');
+          if (titleEl) titleEl.innerText = `TÌM KIẾM ĐA NGUỒN: "${kw.toUpperCase()}"`;
+          const grid = document.getElementById('main-movies-grid');
+          if (!grid) return;
+          renderSkeletons('main-movies-grid', 10);
+
+          const [r1, r2] = await Promise.allSettled([
+            fetch(`${API_BASE}/v1/api/tim-kiem?keyword=${encodeURIComponent(kw)}&limit=20`).then(r => r.json()),
+            fetch(`${NGUONC_API}/films/search?keyword=${encodeURIComponent(kw)}`).then(r => r.json())
+          ]);
+          const kkItems = (r1.status === 'fulfilled' ? (r1.value?.data?.items || r1.value?.items || []) : [])
+            .map(m => ({ ...m, _source: 'kkphim' }));
+          const ncItems = (r2.status === 'fulfilled' ? (r2.value?.items || []) : [])
+            .map(normalizeNguonCItem);
+
+          const seen = new Set();
+          const merged = [];
+          for (const item of [...kkItems, ...ncItems]) {
+            if (!item || !item.slug || seen.has(item.slug) || !isSafeMovie(item)) continue;
+            seen.add(item.slug);
+            merged.push(item);
+          }
+
+          const cntEl = document.getElementById('grid-total-count');
+          if (cntEl) cntEl.innerText = `${merged.length} KẾT QUẢ (2 NGUỒN)`;
+          grid.innerHTML = '';
+          if (!merged.length) {
+            grid.innerHTML = `<div class="col-span-full py-20 text-center text-zinc-600 font-black uppercase">Không tìm thấy phim phù hợp cho "${escapeHtml(kw)}"</div>`;
+          } else {
+            merged.forEach(m => grid.appendChild(createMovieCard(m)));
+          }
+        }, 350);
+      };
+    }
+
+    // Load additional rows on startup
+    setTimeout(() => {
+      fetchMovieRow('phim-long-tieng', 'row-long-tieng');
+      fetchMovieRow('tv-shows', 'row-tv-shows');
+      fetchNguonCRow('phim-moi-cap-nhat', 'row-nguonc-new');
+      fetchNguonCRow('phim-le', 'row-nguonc-le');
+    }, 300);
+
+    // ==================== WATCH PARTY v18.0: DRIFT CORRECTION, PING, HOST LOCK & QUEUE ====================
+    partyState.queue = [];
+    partyState.hostOnly = false;
+    partyState.baseRate = 1.0;
+    partyState.heartbeatTimer = null;
+    partyState.rttPingTimer = null;
+    partyState.driftResetTimer = null;
+
+    function updatePingBadge(ms) {
+      const el = document.getElementById('zoom-ping-badge');
+      if (!el) return;
+      el.textContent = `${ms} ms`;
+      el.className = ms < 90
+        ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300'
+        : ms < 220
+          ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-500/40 text-amber-300'
+          : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-red-950/80 border border-red-500/40 text-red-300';
+    }
+
+    function updateHostLockUI() {
+      const btn = document.getElementById('zoom-host-lock-btn');
+      const lbl = document.getElementById('zoom-host-lock-label');
+      if (!btn) return;
+      if (partyState.isHost) {
+        btn.classList.remove('hidden');
+        btn.classList.add('flex');
+      } else {
+        btn.classList.add('hidden');
+      }
+      if (partyState.hostOnly) {
+        btn.classList.remove('bg-zinc-800', 'border-zinc-700');
+        btn.classList.add('bg-amber-600/35', 'border-amber-400/60', 'text-amber-200');
+        if (lbl) lbl.textContent = 'Chỉ Chủ phòng';
+      } else {
+        btn.classList.remove('bg-amber-600/35', 'border-amber-400/60', 'text-amber-200');
+        btn.classList.add('bg-zinc-800', 'border-zinc-700');
+        if (lbl) lbl.textContent = 'Mở điều khiển';
+      }
+    }
+
+    function toggleHostOnlyControl() {
+      if (!partyState.active || !partyState.isHost || !partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) return;
+      partyState.hostOnly = !partyState.hostOnly;
+      partyState.ws.send(JSON.stringify({
+        action: 'set_host_only',
+        room: partyState.roomId,
+        enabled: partyState.hostOnly
+      }));
+      updateHostLockUI();
+    }
+
+    function requestPartySyncNow() {
+      if (!partyState.active || !partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) {
+        showToast('⚠️ Bạn chưa vào phòng Xem Chung.');
+        return;
+      }
+      const vid = document.getElementById('main-video');
+      if (partyState.isHost) {
+        partyState.ws.send(JSON.stringify({
+          action: 'heartbeat',
+          room: partyState.roomId,
+          time: vid ? vid.currentTime : 0,
+          playing: vid ? !vid.paused : false,
+          rate: vid ? vid.playbackRate : 1.0
+        }));
+        showToast('⚡ Đã gửi tín hiệu đồng bộ thời gian tới cả phòng!');
+      } else {
+        partyState.ws.send(JSON.stringify({ action: 'sync_request', room: partyState.roomId }));
+        showToast('⚡ Đang đồng bộ lại đúng giây với Chủ phòng...');
+      }
+    }
+
+    function applySmartDriftCorrection(targetTime, isPlaying, targetRate = 1.0, forceSnap = false) {
+      const vid = document.getElementById('main-video');
+      if (!vid || vid.classList.contains('hidden')) return;
+      partyState.isApplyingRemoteSync = true;
+      const safeRate = Math.min(2.0, Math.max(0.5, Number(targetRate) || 1.0));
+      partyState.baseRate = safeRate;
+
+      const drift = Number(targetTime || 0) - Number(vid.currentTime || 0);
+      const absDrift = Math.abs(drift);
+
+      if (forceSnap || absDrift > 2.5) {
+        vid.currentTime = Number(targetTime || 0);
+        vid.playbackRate = safeRate;
+      } else if (absDrift >= 0.65 && isPlaying) {
+        // Smooth catch-up without jarring video stutter
+        vid.playbackRate = Math.min(2.0, Math.max(0.5, safeRate * (drift > 0 ? 1.08 : 0.92)));
+        clearTimeout(partyState.driftResetTimer);
+        partyState.driftResetTimer = setTimeout(() => {
+          if (vid) vid.playbackRate = partyState.baseRate || 1.0;
+        }, 2000);
+      } else {
+        vid.playbackRate = safeRate;
+      }
+
+      if (isPlaying && vid.paused) vid.play().catch(() => {});
+      if (!isPlaying && !vid.paused) vid.pause();
+      setTimeout(() => { partyState.isApplyingRemoteSync = false; }, 550);
+    }
+
+    // Shared Watch Queue UI & Actions
+    function updateQueueCountBadge() {
+      const el = document.getElementById('zoom-queue-count');
+      if (el) el.textContent = String((partyState.queue || []).length);
+    }
+
+    function addCurrentMovieToPartyQueue() {
+      if (!currentSelectedMovie || !currentSelectedMovie.slug) {
+        showToast('⚠️ Hãy chọn một bộ phim trước!');
+        return;
+      }
+      if (!partyState.active || !partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) {
+        showToast('💡 Hãy vào Phòng Xem Chung trước để dùng Hàng Chờ Chung!');
+        openPartyModal(currentSelectedMovie);
+        return;
+      }
+      partyState.ws.send(JSON.stringify({
+        action: 'queue_add',
+        room: partyState.roomId,
+        slug: currentSelectedMovie.slug,
+        title: currentSelectedMovie.name || currentSelectedMovie.slug,
+        source: currentSelectedMovie._source || 'kkphim',
+        poster: formatImgUrl(currentSelectedMovie.poster_url || currentSelectedMovie.thumb_url)
+      }));
+      showToast(`📋 Đã thêm "${currentSelectedMovie.name}" vào hàng chờ chung!`);
+    }
+
+    function playQueuedMovie(slug, source, qid) {
+      if (partyState.hostOnly && !partyState.isHost) {
+        showToast('🔒 Phòng đang bật chế độ Chỉ Chủ phòng điều khiển!');
+        return;
+      }
+      closePartyQueueDrawer();
+      openMovieBySlug(slug, source || 'kkphim').then(() => {
+        setTimeout(() => {
+          if (currentEpisodesList && currentEpisodesList.length > 0) {
+            const sv = currentSelectedMovie?.all_episodes?.[activeServerIndex]?.server_name || 'Vietsub';
+            startPlayEpisode(currentSelectedMovie, sv, currentEpisodesList[0], 0);
+          }
+          if (partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+            partyState.ws.send(JSON.stringify({
+              action: 'change_movie',
+              room: partyState.roomId,
+              slug,
+              source: source || 'kkphim'
+            }));
+            if (qid) {
+              partyState.ws.send(JSON.stringify({ action: 'queue_remove', room: partyState.roomId, id: qid }));
+            }
+          }
+        }, 500);
+      });
+    }
+
+    function removeQueuedMovie(qid) {
+      if (!partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) return;
+      partyState.ws.send(JSON.stringify({ action: 'queue_remove', room: partyState.roomId, id: qid }));
+    }
+
+    function renderPartyQueueDrawer() {
+      const listEl = document.getElementById('party-queue-list');
+      if (!listEl) return;
+      const q = partyState.queue || [];
+      if (!q.length) {
+        listEl.innerHTML = `<div class="text-center py-10 text-zinc-500 text-xs font-bold">Chưa có phim nào trong hàng chờ.<br>Bấm "+ Hàng Chờ Chung" ở chi tiết phim để thêm!</div>`;
+        return;
+      }
+      listEl.innerHTML = '';
+      q.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-3 p-2.5 rounded-xl bg-zinc-900/90 border border-zinc-800 hover:border-purple-500/40 transition-colors';
+        row.innerHTML = `
+          <span class="text-[11px] font-mono font-black text-zinc-500 w-5 text-center">${idx + 1}</span>
+          <img src="${escapeHtml(item.poster || '')}" class="w-10 h-14 object-cover rounded-lg bg-zinc-800 flex-shrink-0" onerror="this.style.display='none'">
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-black text-white truncate">${escapeHtml(item.title)}</div>
+            <div class="text-[10px] text-zinc-400">Thêm bởi ${escapeHtml(item.added_by || 'Thành viên')} • <span class="uppercase text-emerald-400">${escapeHtml(item.source || 'kkphim')}</span></div>
+          </div>
+          <button type="button" class="px-2.5 py-1.5 rounded-lg bg-brand-red hover:bg-red-500 text-white text-[10px] font-black flex-shrink-0">▶ Chiếu</button>
+          <button type="button" class="px-2 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[10px] font-bold flex-shrink-0">✕</button>
+        `;
+        const btns = row.querySelectorAll('button');
+        btns[0].onclick = () => playQueuedMovie(item.slug, item.source, item.id);
+        btns[1].onclick = () => removeQueuedMovie(item.id);
+        listEl.appendChild(row);
+      });
+    }
+
+    function openPartyQueueDrawer() {
+      let drawer = document.getElementById('party-queue-drawer');
+      if (!drawer) {
+        drawer = document.createElement('div');
+        drawer.id = 'party-queue-drawer';
+        drawer.style.cssText = 'position:fixed;inset:0;z-index:270;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;';
+        drawer.innerHTML = `
+          <div style="width:100%;max-width:540px;max-height:80vh;background:#111115;border:1px solid rgba(16,185,129,0.4);border-radius:20px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,0.9);">
+            <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(16,185,129,0.2),rgba(147,51,234,0.18));">
+              <div>
+                <div class="text-sm font-black text-white uppercase">📋 Hàng Chờ Phim Xem Chung</div>
+                <div class="text-[11px] text-zinc-400">Đồng bộ trực tiếp cho tất cả thành viên trong phòng</div>
+              </div>
+              <button type="button" onclick="closePartyQueueDrawer()" class="w-9 h-9 rounded-full bg-zinc-800 hover:bg-brand-red text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="party-queue-list" class="p-4 overflow-y-auto space-y-2 custom-scrollbar" style="max-height:60vh;"></div>
+          </div>
+        `;
+        drawer.addEventListener('click', (e) => { if (e.target === drawer) closePartyQueueDrawer(); });
+        document.body.appendChild(drawer);
+      }
+      renderPartyQueueDrawer();
+      drawer.style.display = 'flex';
+    }
+
+    function closePartyQueueDrawer() {
+      const d = document.getElementById('party-queue-drawer');
+      if (d) d.style.display = 'none';
+    }
+
+    // Hook ratechange & episode switch sync
+    const _v18Vid = document.getElementById('main-video');
+    if (_v18Vid) {
+      _v18Vid.addEventListener('ratechange', () => {
+        if (!partyState.active || partyState.isApplyingRemoteSync) return;
+        if (!partyState.ws || partyState.ws.readyState !== WebSocket.OPEN) return;
+        if (Math.abs(_v18Vid.playbackRate - (partyState.baseRate || 1.0)) < 0.09) return;
+        partyState.baseRate = _v18Vid.playbackRate;
+        partyState.ws.send(JSON.stringify({
+          action: 'rate',
+          room: partyState.roomId,
+          rate: _v18Vid.playbackRate,
+          time: _v18Vid.currentTime
+        }));
+      });
+    }
+
+    const _v18OrigStartPlay = startPlayEpisode;
+    startPlayEpisode = function(movie, svName, ep, idx) {
+      _v18OrigStartPlay(movie, svName, ep, idx);
+      partyState.epIdx = idx;
+      if (partyState.active && !partyState.isApplyingRemoteSync && partyState.ws && partyState.ws.readyState === WebSocket.OPEN) {
+        partyState.ws.send(JSON.stringify({
+          action: 'change_ep',
+          room: partyState.roomId,
+          slug: movie?.slug || '',
+          source: movie?._source || 'kkphim',
+          ep_idx: idx,
+          ep_name: ep?.name || ''
+        }));
+      }
+    };
+
+    // Upgrade handleRemotePartyEvent for rate, change_ep, change_movie with source
+    const _v18OrigHandleRemote = handleRemotePartyEvent;
+    handleRemotePartyEvent = function(data) {
+      if (!partyState.active) return;
+      if (data.action === 'rate') {
+        const vid = document.getElementById('main-video');
+        if (vid && data.rate) {
+          partyState.isApplyingRemoteSync = true;
+          partyState.baseRate = Number(data.rate) || 1.0;
+          vid.playbackRate = partyState.baseRate;
+          showToast(`⏩ ${data.user || 'Phòng'} đổi tốc độ phát: ${partyState.baseRate}x`);
+          setTimeout(() => { partyState.isApplyingRemoteSync = false; }, 500);
+        }
+        return;
+      }
+      if (data.action === 'change_ep' && data.ep_idx !== undefined) {
+        if (currentSelectedMovie && currentEpisodesList && currentEpisodesList[data.ep_idx] && partyState.epIdx !== data.ep_idx) {
+          partyState.isApplyingRemoteSync = true;
+          const sv = currentSelectedMovie?.all_episodes?.[activeServerIndex]?.server_name || 'Vietsub';
+          _v18OrigStartPlay(currentSelectedMovie, sv, currentEpisodesList[data.ep_idx], data.ep_idx);
+          partyState.epIdx = data.ep_idx;
+          showToast(`🎬 ${data.user || 'Phòng'} đã chuyển sang ${data.ep_name || ('Tập ' + (data.ep_idx + 1))}`);
+          setTimeout(() => { partyState.isApplyingRemoteSync = false; }, 800);
+        }
+        return;
+      }
+      if (data.action === 'change_movie' && data.slug) {
+        openMovieBySlug(data.slug, data.source || 'kkphim');
+        return;
+      }
+      _v18OrigHandleRemote(data);
+    };
+
+    // Wrap connectPartyWS to attach v18.0 heartbeat, RTT ping, queue, and host-lock handlers
+    const _v18PrevConnectWS = connectPartyWS;
+    connectPartyWS = function(roomId, user, isHost) {
+      clearInterval(partyState.heartbeatTimer);
+      clearInterval(partyState.rttPingTimer);
+      _v18PrevConnectWS(roomId, user, isHost);
+
+      const ws = partyState.ws;
+      if (!ws) return;
+      const origOnOpen = ws.onopen;
+      const origOnMsg = ws.onmessage;
+      const origOnClose = ws.onclose;
+
+      ws.onopen = (ev) => {
+        if (origOnOpen) origOnOpen(ev);
+        updateHostLockUI();
+        // Fast RTT Ping every 8s
+        partyState.rttPingTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ action: 'ping', t: Date.now() }));
+          }
+        }, 8000);
+        // Host 5s Heartbeat for zero-drift Watch Party
+        if (isHost) {
+          partyState.heartbeatTimer = setInterval(() => {
+            if (ws.readyState !== WebSocket.OPEN || !partyState.active) return;
+            const vid = document.getElementById('main-video');
+            if (!vid || vid.classList.contains('hidden')) return;
+            ws.send(JSON.stringify({
+              action: 'heartbeat',
+              room: roomId,
+              time: vid.currentTime || 0,
+              playing: !vid.paused,
+              rate: vid.playbackRate || 1.0
+            }));
+          }, 5000);
+        }
+      };
+
+      ws.onmessage = async (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'pong' && data.t) {
+            updatePingBadge(Math.max(1, Date.now() - Number(data.t)));
+            return;
+          }
+          if (data.type === 'welcome') {
+            partyState.hostOnly = Boolean(data.host_only);
+            partyState.queue = Array.isArray(data.queue) ? data.queue : [];
+            updateHostLockUI();
+            updateQueueCountBadge();
+          }
+          if (data.type === 'heartbeat') {
+            if (!partyState.isHost) {
+              applySmartDriftCorrection(data.time, data.playing, data.rate, false);
+            }
+            return;
+          }
+          if (data.type === 'sync_snapshot' && data.state) {
+            partyState.hostOnly = Boolean(data.host_only);
+            partyState.queue = Array.isArray(data.queue) ? data.queue : partyState.queue;
+            updateHostLockUI();
+            updateQueueCountBadge();
+            if (data.state.slug && (!currentSelectedMovie || currentSelectedMovie.slug !== data.state.slug)) {
+              await openMovieBySlug(data.state.slug, data.state.source || 'kkphim');
+            }
+            applySmartDriftCorrection(data.state.time, data.state.playing, data.state.rate, true);
+            showToast('⚡ Đã đồng bộ chính xác với phòng!');
+            return;
+          }
+          if (data.type === 'host_only_updated') {
+            partyState.hostOnly = Boolean(data.enabled);
+            updateHostLockUI();
+            showToast(partyState.hostOnly
+              ? '🔒 Chủ phòng đã bật chế độ Chỉ Chủ phòng điều khiển'
+              : '🔓 Chủ phòng đã mở quyền điều khiển cho mọi người');
+            return;
+          }
+          if (data.type === 'queue_updated') {
+            partyState.queue = Array.isArray(data.queue) ? data.queue : [];
+            updateQueueCountBadge();
+            renderPartyQueueDrawer();
+            if (data.notice) showToast('📋 ' + data.notice);
+            return;
+          }
+        } catch (e) {}
+        if (origOnMsg) await origOnMsg(event);
+      };
+
+      ws.onclose = (ev) => {
+        clearInterval(partyState.heartbeatTimer);
+        clearInterval(partyState.rttPingTimer);
+        if (origOnClose) origOnClose(ev);
+      };
+    };
+
+  </script>
+</body>
+</html>

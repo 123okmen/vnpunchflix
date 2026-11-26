@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>PHẠM VĂN QUYỀN — OVERALL MEN'S PHYSIQUE & ANYA FITNESS CENTER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07070a;
+      --surface: #101015;
+      --surface-2: #16161e;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-gold: rgba(230, 179, 85, 0.38);
+      --border-red: rgba(220, 38, 38, 0.45);
+      --red: #dc2626;
+      --red-bright: #ef4444;
+      --gold: #e6b355;
+      --emerald: #10b981;
+      --text: #f8fafc;
+      --muted: #9ca3af;
+      --font-display: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 65% 45% at 82% 8%, rgba(220, 38, 38, 0.13), transparent 70%),
+        radial-gradient(ellipse 55% 40% at 10% 88%, rgba(230, 179, 85, 0.08), transparent 70%);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.62;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; text-decoration: none; }
+
+    /* ======================== HEADER & NAVIGATION ======================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: rgba(7, 7, 10, 0.86);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 5vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1.5px solid var(--border-gold);
+      box-shadow: 0 0 20px rgba(230, 179, 85, 0.16);
+    }
+    .brand-name {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 17px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .brand-name span { color: var(--gold); }
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .tab-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 14px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .tab-pill {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.2s ease, background 0.28s var(--ease), box-shadow 0.28s ease;
+    }
+    .tab-pill:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+    .tab-pill.active {
+      color: #fff;
+      background: linear-gradient(135deg, var(--red), #991b1b);
+      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.35);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.22s var(--ease), background 0.2s ease, box-shadow 0.25s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--red-bright), #b91c1c);
+      color: #fff;
+      box-shadow: 0 10px 28px rgba(220, 38, 38, 0.34);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(220, 38, 38, 0.48); }
+    .btn-gold {
+      background: linear-gradient(135deg, #f3c86f, #c98f2b);
+      color: #0b0b0f;
+      box-shadow: 0 10px 26px rgba(230, 179, 85, 0.26);
+    }
+    .btn-gold:hover { transform: translateY(-2px); }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); }
+
+    /* ======================== TAB STAGE & SMOOTH TRANSITIONS ======================== */
+    .stage {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 32px 5vw 72px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active {
+      display: block;
+      animation: panelSlide 0.45s var(--ease) both;
+    }
+    @keyframes panelSlide {
+      0% { opacity: 0; transform: translateY(16px); filter: blur(3px); }
+      100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+    .stagger {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: cardReveal 0.48s var(--ease) forwards;
+    }
+    @keyframes cardReveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ======================== HERO EDITORIAL (ZERO CLIPPED ACCENTS!) ======================== */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+      margin-bottom: 40px;
+    }
+    @media (max-width: 920px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 30px; }
+    }
+    .champion-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      background: rgba(230, 179, 85, 0.12);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      margin-bottom: 20px;
+    }
+    /* Upright Montserrat 900 with generous line-height: 1.16 -> 0% clipped Vietnamese accents! */
+    .hero-h1 {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4.9vw, 60px);
+      font-weight: 900;
+      font-style: normal;
+      text-transform: uppercase;
+      letter-spacing: -0.5px;
+      line-height: 1.18;
+      color: #ffffff;
+      margin-bottom: 18px;
+    }
+    .hero-h1 .accent-gold { color: var(--gold); display: inline-block; }
+    .hero-h1 .accent-red { color: var(--red-bright); display: inline-block; }
+    .hero-lead {
+      font-size: 16px;
+      color: #cbd5e1;
+      max-width: 560px;
+      margin-bottom: 26px;
+    }
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .hero-micro {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      flex-shrink: 0;
+    }
+
+    /* Clean Un-obscured 4:5 Champion Card (Caption BELOW image, NEVER covering poster text!) */
+    .champion-card {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border-gold);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(230, 179, 85, 0.1);
+    }
+    .champion-img-wrap {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      background: #0c0c10;
+    }
+    .champion-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transition: transform 0.6s var(--ease);
+    }
+    .champion-card:hover .champion-img-wrap img { transform: scale(1.025); }
+    .champion-footer {
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      background: rgba(16, 16, 22, 0.96);
+    }
+
+    /* ======================== AUTHORITY STRIP ======================== */
+    .authority-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 44px;
+    }
+    .auth-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      transition: transform 0.22s var(--ease), border-color 0.22s ease;
+    }
+    .auth-box:hover { transform: translateY(-3px); border-color: var(--border-gold); }
+    .auth-val {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--gold);
+      line-height: 1.2;
+    }
+    .auth-lbl { font-size: 12.5px; color: var(--muted); margin-top: 4px; font-weight: 500; }
+
+    /* ======================== SECTION HEADERS & BENTO GRID ======================== */
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .sec-kicker {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      margin-bottom: 6px;
+    }
+    .sec-h2 {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 3.2vw, 34px);
+      font-weight: 900;
+      text-transform: uppercase;
+      line-height: 1.22;
+    }
+    .bento-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-bottom: 44px;
+    }
+    .bento-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      transition: transform 0.25s var(--ease), border-color 0.25s ease;
+    }
+    .bento-card:hover { transform: translateY(-4px); border-color: var(--border-red); }
+    .bento-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      background: rgba(220, 38, 38, 0.16);
+      border: 1px solid var(--border-red);
+      color: var(--red-bright);
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .bento-card h3 { font-family: var(--font-display); font-size: 15.5px; font-weight: 800; margin-bottom: 8px; }
+    .bento-card p { font-size: 13.5px; color: var(--muted); }
+
+    /* Anya Center Feature & FAQ */
+    .anya-banner {
+      background: linear-gradient(135deg, rgba(230, 179, 85, 0.1), var(--surface));
+      border: 1px solid var(--border-gold);
+      border-radius: 22px;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+    }
+    .anya-info { display: flex; align-items: center; gap: 18px; flex: 1; min-width: 260px; }
+    .anya-info img {
+      width: 72px; height: 72px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 1.5px solid var(--border-gold);
+      flex-shrink: 0;
+    }
+    .faq-list { display: flex; flex-direction: column; gap: 10px; }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .faq-q {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 16px 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .faq-a {
+      display: none;
+      padding: 0 20px 16px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .faq-item.open .faq-a { display: block; }
+    .faq-item.open .faq-arrow { transform: rotate(45deg); color: var(--gold); }
+    .faq-arrow { font-size: 18px; color: var(--muted); transition: transform 0.2s ease; }
+
+    /* ======================== TAB 2: YOUTUBE LIBRARY ======================== */
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+    .filter-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.28); }
+    .filter-btn.active { background: var(--red); border-color: var(--red); color: #fff; }
+    .yt-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 20px;
+    }
+    .yt-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.26s var(--ease), border-color 0.25s ease, box-shadow 0.26s ease;
+    }
+    .yt-card:hover { transform: translateY(-5px); border-color: var(--border-gold); box-shadow: 0 18px 40px rgba(0,0,0,0.55); }
+    .yt-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #000;
+    }
+    .yt-thumb-wrap img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transform: scale(1.16);
+      transition: transform 0.5s var(--ease);
+    }
+    .yt-card:hover .yt-thumb-wrap img { transform: scale(1.22); }
+    .yt-play-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.56) 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .yt-play-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: rgba(220, 38, 38, 0.92); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px; padding-left: 4px;
+      box-shadow: 0 0 28px rgba(220, 38, 38, 0.55);
+      transition: transform 0.25s var(--ease);
+    }
+    .yt-card:hover .yt-play-btn { transform: scale(1.12); }
+    .yt-muscle-tag {
+      position: absolute; top: 12px; left: 12px;
+      padding: 4px 11px; border-radius: 8px;
+      background: rgba(7, 7, 10, 0.84);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    }
+    .yt-body { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .yt-title { font-family: var(--font-display); font-size: 14.5px; font-weight: 800; color: #fff; line-height: 1.4; }
+    .yt-tip { font-size: 13px; color: var(--muted); }
+    .yt-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; font-weight: 700; color: #d4d4d8;
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+
+    /* ======================== TAB 3: COACHING TIERS ======================== */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .tier-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform 0.25s var(--ease), border-color 0.25s ease;
+    }
+    .tier-card:hover { transform: translateY(-4px); border-color: var(--border-gold); }
+    .tier-card.featured {
+      background: linear-gradient(160deg, rgba(220, 38, 38, 0.14), var(--surface));
+      border-color: var(--border-red);
+    }
+    .tier-tag { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; letter-spacing: 0.7px; }
+    .tier-card h3 { font-family: var(--font-display); font-size: 19px; font-weight: 800; margin-bottom: 12px; line-height: 1.3; }
+    .tier-card ul { list-style: none; color: #d4d4d8; font-size: 13.5px; margin-bottom: 24px; }
+    .tier-card li { padding: 6px 0; }
+    .tier-card li::before { content: "✓ "; color: var(--emerald); font-weight: 900; }
+
+    /* ======================== TAB 4: APPLICATION FUNNEL ======================== */
+    .contact-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 34px;
+      align-items: start;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block; font-size: 11.5px; font-weight: 700;
+      color: var(--muted); margin-bottom: 6px; text-transform: uppercase;
+    }
+    .form-input {
+      width: 100%; padding: 13px 15px; border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: var(--bg); color: #fff;
+      font-family: var(--font-body); font-size: 14px; outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .form-input:focus { border-color: var(--gold); }
+
+    /* ======================== MODAL & TOAST ======================== */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.hidden { display: none !important; }
+    .yt-modal-box {
+      width: 100%; max-width: 920px;
+      background: var(--surface);
+      border: 1px solid var(--border-gold);
+      border-radius: 22px; overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
+    }
+    .yt-modal-head {
+      padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .yt-modal-frame { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; background: #000; }
+    .yt-modal-foot {
+      padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      font-size: 13px; color: var(--muted);
+    }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 240;
+      background: #14141d; border: 1px solid var(--emerald); color: #fff;
+      padding: 14px 20px; border-radius: 12px; font-size: 13.5px; font-weight: 700;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); display: none;
+    }
+    .footer {
+      text-align: center; padding: 28px 5vw 42px;
+      color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--border);
+    }
+    @media (max-width: 720px) {
+      .topbar { padding: 10px 4vw; }
+      .cta-top { display: none; }
+      .contact-wrap { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" onclick="switchGymTab('overview')">
+      <img src="/gym/img/anya_logo.jpg" alt="Anya Fitness Center" class="brand-logo" />
+      <div>
+        <div class="brand-name">QUYỀN <span>PV FITNESS</span></div>
+        <div class="brand-tag">Overall Men's Physique • Anya Fitness</div>
+      </div>
+    </div>
+
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-pill active" data-tab="overview" onclick="switchGymTab('overview')">🏆 Hồ Sơ &amp; Thành Tích</button>
+      <button class="tab-pill" data-tab="youtube" onclick="switchGymTab('youtube')">🎬 Bài Tập YouTube (6)</button>
+      <button class="tab-pill" data-tab="programs" onclick="switchGymTab('programs')">💪 Lộ Trình 12 Tuần</button>
+      <button class="tab-pill" data-tab="contact" onclick="switchGymTab('contact')">📩 Đăng Ký 1:1</button>
+    </nav>
+
+    <button class="btn btn-gold cta-top" onclick="switchGymTab('contact')" style="padding: 9px 18px; font-size: 11.5px;">
+      Đăng Ký Coaching
+    </button>
+  </header>
+
+  <main class="stage">
+    <!-- ==================== TAB 1: HỒ SƠ VĐV & THÀNH TÍCH ==================== -->
+    <section id="panel-overview" class="tab-panel active">
+      <div class="hero-grid">
+        <div>
+          <div class="champion-pill">🏆 MUSCLE CONTEST NATURAL VIETNAM 2025 • OVERALL CHAMPION</div>
+          <h1 class="hero-h1">
+            12 TUẦN <span class="accent-gold">THAY ĐỔI</span><br />
+            <span class="accent-red">NGOẠI HÌNH</span> CÙNG QUYỀN PV
+          </h1>
+          <p class="hero-lead">
+            Huấn luyện hình thể chuẩn khoa học &amp; dinh dưỡng cá nhân hóa 1:1 tại <b>Anya Fitness Center</b>, dẫn dắt trực tiếp bởi nhà vô địch Overall Men's Physique &amp; VĐV ICN Pro <b>Phạm Văn Quyền</b>.
+          </p>
+          <div class="hero-cta-row">
+            <button class="btn btn-primary" onclick="switchGymTab('contact')">Đăng Ký Đánh Giá 1:1</button>
+            <button class="btn btn-outline" onclick="switchGymTab('youtube')">🎬 Xem 6 Bài Tập YouTube</button>
+          </div>
+          <div class="hero-micro">
+            <span class="live-dot"></span>
+            <span>Giới hạn học viên kèm 1:1 mỗi tháng để đảm bảo theo sát từng buổi tập &amp; chỉ số InBody.</span>
+          </div>
+        </div>
+
+        <div class="champion-card">
+          <div class="champion-img-wrap">
+            <img src="/gym/img/hero_award.jpg" alt="Phạm Văn Quyền — Overall Men's Physique Muscle Contest Natural Vietnam 2025" />
+          </div>
+          <div class="champion-footer">
+            <div>
+              <div style="font-family:var(--font-display); font-size:14px; font-weight:900; color:#fff;">HLV PHẠM VĂN QUYỀN</div>
+              <div style="font-size:11.5px; color:var(--gold); font-weight:700;">Overall Men's Physique • ICN Pro</div>
+            </div>
+            <button class="btn btn-gold" onclick="switchGymTab('contact')" style="padding:7px 13px; font-size:10.5px;">Nhận Tư Vấn</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="authority-strip">
+        <div class="auth-box stagger" style="animation-delay:0.04s;">
+          <div class="auth-val">OVERALL 2025</div>
+          <div class="auth-lbl">Quán quân toàn năng Men's Physique Muscle Contest Natural Vietnam</div>
+        </div>
+        <div class="auth-box stagger" style="animation-delay:0.10s;">
+          <div class="auth-val">12 TUẦN</div>
+          <div class="auth-lbl">Lộ trình đo lường thay đổi tỷ lệ mỡ &amp; khối lượng cơ rõ rệt</div>
+        </div>
+        <div class="auth-box stagger" style="animation-delay:0.16s;">
+          <div class="auth-val">1:1 TRỰC TIẾP</div>
+          <div class="auth-lbl">Chỉnh từng góc cơ, nhịp thở &amp; thực đơn riêng theo thể trạng</div>
+        </div>
+        <div class="auth-box stagger" style="animation-delay:0.22s;">
+          <div class="auth-val">ANYA FITNESS</div>
+          <div class="auth-lbl">Hệ thống máy tập chuẩn thi đấu &amp; kho video YouTube thực chiến</div>
+        </div>
+      </div>
+
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">PHƯƠNG PHÁP HUẤN LUYỆN KHOA HỌC</div>
+          <h2 class="sec-h2">Giải Quyết Triệt Để 4 Sai Lầm Khiến Bạn Tập Mãi Không Thay Đổi</h2>
+        </div>
+      </div>
+
+      <div class="bento-4">
+        <div class="bento-card stagger" style="animation-delay:0.06s;">
+          <div class="bento-num">01</div>
+          <h3>Giáo Án Cá Nhân Hóa</h3>
+          <p>Chấm dứt tình trạng tập theo bài đại trà trên mạng. Xây dựng lịch tập đúng cấu trúc xương, điểm yếu nhóm cơ và quỹ thời gian của bạn.</p>
+        </div>
+        <div class="bento-card stagger" style="animation-delay:0.12s;">
+          <div class="bento-num">02</div>
+          <h3>Dinh Dưỡng Đủ Để Xây Cơ</h3>
+          <p>Cân chỉnh chính xác lượng đạm, tinh bột và calo theo món ăn Việt dễ nấu — giảm mỡ sạch mà vẫn giữ cơ săn chắc, không mệt mỏi.</p>
+        </div>
+        <div class="bento-card stagger" style="animation-delay:0.18s;">
+          <div class="bento-num">03</div>
+          <h3>Chuẩn Hóa Kỹ Thuật Từng Nhịp</h3>
+          <p>Kiểm soát biên độ và cảm nhận đúng nhóm cơ mục tiêu (Biomechanics), hạn chế tối đa chấn thương vai, lưng dưới và khớp gối.</p>
+        </div>
+        <div class="bento-card stagger" style="animation-delay:0.24s;">
+          <div class="bento-num">04</div>
+          <h3>Theo Dõi Tiến Trình Hàng Tuần</h3>
+          <p>Check-in số đo, hình ảnh và mức tạ định kỳ mỗi tuần để biết chính xác thời điểm cần tăng tải hay tinh chỉnh dinh dưỡng.</p>
+        </div>
+      </div>
+
+      <div class="anya-banner">
+        <div class="anya-info">
+          <img src="/gym/img/anya_logo.jpg" alt="Anya Fitness Center" />
+          <div>
+            <div style="font-size:11px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1.2px;">KÊNH YOUTUBE CHÍNH THỨC</div>
+            <div style="font-family:var(--font-display); font-size:18px; font-weight:900; margin:2px 0;">Thư Viện 6 Video Kỹ Thuật Chuẩn Từ Anh Quyền</div>
+            <div style="font-size:13.5px; color:var(--muted);">Xem trực tiếp các bài tập Ngực, Lưng, Vai, Chân &amp; Mông do anh Quyền thị phạm tại Anya Fitness Center.</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="switchGymTab('youtube')">Mở Kho Bài Tập YouTube →</button>
+      </div>
+
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">CÂU HỎI THƯỜNG GẶP</div>
+          <h2 class="sec-h2">Giải Đáp Trước Khi Bắt Đầu</h2>
+        </div>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)">
+            <span>Người mới hoàn toàn chưa từng tập gym có theo được lộ trình 12 tuần không?</span>
+            <span class="faq-arrow">+</span>
+          </button>
+          <div class="faq-a">Hoàn toàn được. Giáo án được thiết kế từ nền tảng kiểm soát khớp, hơi thở và kỹ thuật cơ bản trong 2 tuần đầu, sau đó mới tăng tải dần theo thể lực thực tế của bạn.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)">
+            <span>Lịch làm việc bận rộn, chỉ tập được 3–4 buổi/tuần có hiệu quả không?</span>
+            <span class="faq-arrow">+</span>
+          </button>
+          <div class="faq-a">Rất hiệu quả nếu tối ưu mật độ tập và dinh dưỡng. Anh Quyền sẽ sắp xếp giáo án 3–4 buổi/tuần (60 phút/buổi) tập trung vào các bài Compound &amp; kỹ thuật cô lập có hiệu suất cao nhất.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" onclick="toggleFaq(this)">
+            <span>Coaching Online cho học viên ở xa sẽ kiểm soát kỹ thuật bằng cách nào?</span>
+            <span class="faq-arrow">+</span>
+          </button>
+          <div class="faq-a">Bạn gửi video các hiệp tập chính và số đo cuối tuần; HLV trực tiếp chấm form chi tiết từng góc độ, điều chỉnh mức tạ và thực đơn hàng tuần.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: THƯ VIỆN BÀI TẬP YOUTUBE ==================== -->
+    <section id="panel-youtube" class="tab-panel">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">YOUTUBE CHÍNH THỨC • ANYA FITNESS CENTER</div>
+          <h2 class="sec-h2">Thư Viện Bài Tập Hướng Dẫn Của Anh Quyền</h2>
+        </div>
+        <div style="font-size:13px; color:var(--muted);">Bấm vào từng bài để phát video hướng dẫn trực tiếp ngay trên trang</div>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterVideos('all', this)">Tất Cả (6)</button>
+        <button class="filter-btn" onclick="filterVideos('nguc', this)">Ngực (1)</button>
+        <button class="filter-btn" onclick="filterVideos('lung', this)">Lưng Xô (2)</button>
+        <button class="filter-btn" onclick="filterVideos('vai', this)">Vai Sau (1)</button>
+        <button class="filter-btn" onclick="filterVideos('chan', this)">Chân &amp; Mông (2)</button>
+      </div>
+
+      <div class="yt-grid" id="yt-videos-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 3: LỘ TRÌNH COACHING 12 TUẦN ==================== -->
+    <section id="panel-programs" class="tab-panel">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">CHƯƠNG TRÌNH HUẤN LUYỆN CHUYÊN NGHIỆP</div>
+          <h2 class="sec-h2">3 Lộ Trình Coaching 1:1 &amp; Online</h2>
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <div class="tier-card stagger" style="animation-delay:0.05s;">
+          <div>
+            <div class="tier-tag">GÓI 01 • GIẢM MỠ &amp; ĐỊNH HÌNH</div>
+            <h3>Biến Đổi Hình Thể 12 Tuần</h3>
+            <ul>
+              <li>Đánh giá InBody &amp; phân tích tư thế vận động ban đầu</li>
+              <li>Thực đơn dễ áp dụng theo khẩu vị Việt, không cắt giảm cực đoan</li>
+              <li>Kèm kỹ thuật chuẩn từng bài, bảo vệ khớp vai/lưng/gối</li>
+              <li>Check-in tiến độ hàng tuần &amp; điều chỉnh linh hoạt</li>
+            </ul>
+          </div>
+          <button class="btn btn-outline" onclick="chooseProgram('Biến đổi hình thể 12 tuần')">Chọn Lộ Trình Này</button>
+        </div>
+
+        <div class="tier-card featured stagger" style="animation-delay:0.14s;">
+          <div>
+            <div class="tier-tag">GÓI 02 • ĐẶC BIỆT 1:1 CÙNG QUYỀN PV</div>
+            <h3>Tăng Cơ &amp; Tạo Form Men's Physique</h3>
+            <ul>
+              <li>Huấn luyện trực tiếp cùng Nhà vô địch Overall Phạm Văn Quyền</li>
+              <li>Tối ưu khung vai chữ V, lưng xô dày, cơ bụng sắc nét</li>
+              <li>Giáo án Hypertrophy khoa học theo chu kỳ tăng tải Progressive Overload</li>
+              <li>Kiểm soát macro dinh dưỡng chính xác từng giai đoạn</li>
+            </ul>
+          </div>
+          <button class="btn btn-primary" onclick="chooseProgram('Tăng cơ & Tạo form Men\'s Physique 1:1')">Đăng Ký Suất Ưu Tiên</button>
+        </div>
+
+        <div class="tier-card stagger" style="animation-delay:0.23s;">
+          <div>
+            <div class="tier-tag">GÓI 03 • ONLINE / THI ĐẤU</div>
+            <h3>Coaching Online &amp; Chuẩn Bị Sân Khấu</h3>
+            <ul>
+              <li>Lộ trình Cutting &amp; Peak Week chuẩn thi đấu Natural / ICN</li>
+              <li>Hướng dẫn Posing chuyên nghiệp tôn tối đa ưu thế hình thể</li>
+              <li>Chấm kỹ thuật qua video &amp; phản hồi trực tiếp 24/7</li>
+              <li>Phù hợp học viên ở xa hoặc VĐV chuẩn bị giải đấu</li>
+            </ul>
+          </div>
+          <button class="btn btn-gold" onclick="chooseProgram('Coaching Online / Chuẩn bị thi đấu')">Ứng Tuyển Ngay</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ỨNG TUYỂN COACHING 1:1 ==================== -->
+    <section id="panel-contact" class="tab-panel">
+      <div class="contact-wrap">
+        <div>
+          <div class="sec-kicker">ĐĂNG KÝ ĐÁNH GIÁ THỂ TRẠNG MIỄN PHÍ</div>
+          <h2 class="sec-h2" style="margin-bottom: 14px;">Ứng Tuyển Lộ Trình 12 Tuần Cùng Quyền PV</h2>
+          <p style="color: var(--muted); font-size: 14.5px; margin-bottom: 22px;">
+            Điền nhanh thông tin và mục tiêu hiện tại của bạn. Đội ngũ <b>Quyền PV Fitness &amp; Anya Fitness Center</b> sẽ liên hệ xếp lịch đo InBody và tư vấn giáo án phù hợp nhất.
+          </p>
+          <div style="display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:14px; background:var(--bg); border:1px solid var(--border);">
+            <img src="/gym/img/anya_logo.jpg" alt="Anya Fitness" style="width:56px; height:56px; border-radius:12px; object-fit:cover; border:1px solid var(--border-gold);" />
+            <div>
+              <div style="font-family:var(--font-display); font-weight:900; font-size:14.5px;">PHẠM VĂN QUYỀN — OVERALL 2025</div>
+              <div style="color:var(--gold); font-size:12.5px; font-weight:700;">Anya Fitness Center • Coaching 1:1 &amp; Online</div>
+            </div>
+          </div>
+        </div>
+
+        <form id="reg-form" onsubmit="submitReg(event)">
+          <div class="form-group">
+            <label for="f-name">Họ và tên</label>
+            <input id="f-name" class="form-input" type="text" maxlength="80" placeholder="Nhập họ tên của bạn..." required />
+          </div>
+          <div class="form-group">
+            <label for="f-contact">Số điện thoại / Zalo</label>
+            <input id="f-contact" class="form-input" type="tel" maxlength="20" placeholder="Ví dụ: 09xx xxx xxx" required />
+          </div>
+          <div class="form-group">
+            <label for="f-goal">Mục tiêu chính</label>
+            <select id="f-goal" class="form-input">
+              <option value="Biến đổi hình thể 12 tuần">Biến đổi hình thể 12 tuần (Giảm mỡ &amp; Săn chắc)</option>
+              <option value="Tăng cơ & Tạo form Men's Physique 1:1">Tăng cơ &amp; Tạo form Men's Physique 1:1</option>
+              <option value="Coaching Online / Chuẩn bị thi đấu">Coaching Online / Chuẩn bị thi đấu</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="f-exp">Kinh nghiệm tập luyện hiện tại</label>
+            <select id="f-exp" class="form-input">
+              <option value="Mới bắt đầu">Mới bắt đầu (Chưa từng tập hoặc tập dưới 3 tháng)</option>
+              <option value="Trung cấp">Đã tập 3 tháng – 1 năm (Muốn chuẩn hóa kỹ thuật &amp; tăng cơ)</option>
+              <option value="Nâng cao">Tập trên 1 năm / Chuẩn bị thi đấu Physique</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Gửi Hồ Sơ Tư Vấn 1:1</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    © 2026 <b>QUYỀN PV FITNESS &amp; ANYA FITNESS CENTER</b> — Overall Men's Physique 2025 • Bảo mật OWASP.
+  </footer>
+
+  <!-- ==================== EMBEDDED YOUTUBE CINEMA MODAL ==================== -->
+  <div id="yt-modal" class="modal-overlay hidden" style="display:none;" onclick="if(event.target === this) closeYoutubeModal()">
+    <div class="yt-modal-box">
+      <div class="yt-modal-head">
+        <div style="min-width:0;">
+          <div id="yt-modal-muscle" style="font-size:10.5px; font-weight:800; color:var(--gold); text-transform:uppercase;">BÀI TẬP YOUTUBE</div>
+          <div id="yt-modal-title" style="font-family:var(--font-display); font-size:14.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+        </div>
+        <button type="button" onclick="closeYoutubeModal()" style="background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:10px; padding:7px 14px; font-weight:800; cursor:pointer;">✕ Đóng</button>
+      </div>
+      <iframe id="yt-modal-iframe" class="yt-modal-frame" src="" title="YouTube Video Player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div class="yt-modal-foot">
+        <span id="yt-modal-tip">Kênh AnyA Fitness Center — HLV Phạm Văn Quyền</span>
+        <a id="yt-modal-ext" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding:7px 14px; font-size:11px;">Mở trên YouTube ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const YOUTUBE_WORKOUTS = [
+      {
+        id: "JQKUSl01o6c",
+        muscle: "nguc",
+        muscleLabel: "Ngực Trên",
+        title: "CABLE INCLINE FLY — Nằm Ghế Nghiêng Kéo Cáp Ngực Trên",
+        tip: "Siết chặt cơ ngực trên ở đỉnh chuyển động, giữ khuỷu tay hơi cong cố định."
+      },
+      {
+        id: "OCV4YMsjIJQ",
+        muscle: "lung",
+        muscleLabel: "Lưng Dưới & Dày Lưng",
+        title: "BARBELL RACK PULL — Kéo Lưng Dưới Bằng Thanh Đòn",
+        tip: "Giữ cột sống trung tính, kéo áp sát đùi và khóa hông dứt khoát."
+      },
+      {
+        id: "Uh3Kj45kKWQ",
+        muscle: "vai",
+        muscleLabel: "Vai Sau (Rear Delt)",
+        title: "CABLE REAR DELT FLY — Kéo Vai Sau Bằng Cáp Đôi",
+        tip: "Mở rộng góc vai sau giúp khung thân trên dày và cân đối chuẩn Physique."
+      },
+      {
+        id: "aQjvt1CH_7U",
+        muscle: "lung",
+        muscleLabel: "Lưng Giữa & Xô",
+        title: "T-BAR CHEST SUPPORTED ROW — Kéo Lưng Ghế Hỗ Trợ Ngực",
+        tip: "Tựa ngực vững giúp cô lập hoàn toàn cơ lưng, giảm áp lực thắt lưng."
+      },
+      {
+        id: "prGN6jVeA14",
+        muscle: "chan",
+        muscleLabel: "Chân Đùi & Mông",
+        title: "SMITH MACHINE BULGARIAN SPLIT SQUAT — Tập Chân Đơn Với Máy",
+        tip: "Hạ trọng tâm chậm có kiểm soát, đạp gót chân trước kích hoạt tối đa đùi & mông."
+      },
+      {
+        id: "uIIV6OuDavw",
+        muscle: "chan",
+        muscleLabel: "Mông & Đùi Sau",
+        title: "ROMANIAN DEADLIFT — Tập Mông & Đùi Sau Với Thanh Đòn",
+        tip: "Đẩy hông ra sau hết biên độ kéo căng đùi sau, siết mông khi đứng thẳng."
+      }
+    ];
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => { el.style.display = "none"; }, 4200);
+    }
+
+    function switchGymTab(tabId) {
+      document.querySelectorAll(".tab-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+      });
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.remove("active");
+      });
+      const target = document.getElementById("panel-" + tabId);
+      if (target) {
+        void target.offsetWidth;
+        target.classList.add("active");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (history.replaceState) history.replaceState(null, "", "#" + tabId);
+    }
+
+    function toggleFaq(btn) {
+      const item = btn.closest(".faq-item");
+      if (item) item.classList.toggle("open");
+    }
+
+    function renderYoutubeGrid(filterKey = "all") {
+      const grid = document.getElementById("yt-videos-grid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      const list = filterKey === "all"
+        ? YOUTUBE_WORKOUTS
+        : YOUTUBE_WORKOUTS.filter(v => v.muscle === filterKey);
+
+      list.forEach((v, idx) => {
+        const card = document.createElement("article");
+        card.className = "yt-card stagger";
+        card.style.animationDelay = (idx * 0.06) + "s";
+        card.onclick = () => openYoutubeModal(v);
+
+        const wrap = document.createElement("div");
+        wrap.className = "yt-thumb-wrap";
+        const img = document.createElement("img");
+        img.src = `/gym/img/${v.id}.jpg`;
+        img.alt = v.title;
+        img.loading = "lazy";
+        wrap.appendChild(img);
+
+        const overlay = document.createElement("div");
+        overlay.className = "yt-play-overlay";
+        const play = document.createElement("div");
+        play.className = "yt-play-btn";
+        play.textContent = "▶";
+        overlay.appendChild(play);
+        wrap.appendChild(overlay);
+
+        const tag = document.createElement("span");
+        tag.className = "yt-muscle-tag";
+        tag.textContent = v.muscleLabel;
+        wrap.appendChild(tag);
+
+        const body = document.createElement("div");
+        body.className = "yt-body";
+        const title = document.createElement("h3");
+        title.className = "yt-title";
+        title.textContent = v.title;
+        const tip = document.createElement("p");
+        tip.className = "yt-tip";
+        tip.textContent = v.tip;
+
+        const meta = document.createElement("div");
+        meta.className = "yt-meta";
+        const ch = document.createElement("span");
+        ch.textContent = "AnyA Fitness Center";
+        const cta = document.createElement("span");
+        cta.style.color = "#e6b355";
+        cta.textContent = "Xem hướng dẫn →";
+        meta.appendChild(ch);
+        meta.appendChild(cta);
+
+        body.appendChild(title);
+        body.appendChild(tip);
+        body.appendChild(meta);
+
+        card.appendChild(wrap);
+        card.appendChild(body);
+        grid.appendChild(card);
+      });
+    }
+
+    function filterVideos(muscleKey, btnEl) {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderYoutubeGrid(muscleKey);
+    }
+
+    function openYoutubeModal(video) {
+      const modal = document.getElementById("yt-modal");
+      const iframe = document.getElementById("yt-modal-iframe");
+      document.getElementById("yt-modal-muscle").textContent = "BÀI TẬP • " + video.muscleLabel.toUpperCase();
+      document.getElementById("yt-modal-title").textContent = video.title;
+      document.getElementById("yt-modal-tip").textContent = "💡 Mẹo kỹ thuật: " + video.tip;
+      document.getElementById("yt-modal-ext").href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
+      iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(video.id)}?autoplay=1&rel=0&playsinline=1&origin=${encodeURIComponent(location.origin)}`;
+      modal.style.display = "flex";
+      modal.classList.remove("hidden");
+    }
+
+    function closeYoutubeModal() {
+      const modal = document.getElementById("yt-modal");
+      const iframe = document.getElementById("yt-modal-iframe");
+      iframe.src = "";
+      modal.classList.add("hidden");
+      modal.style.display = "none";
+    }
+
+    function chooseProgram(goal) {
+      const sel = document.getElementById("f-goal");
+      if (sel) sel.value = goal;
+      switchGymTab("contact");
+      showToast(`Đã chọn "${goal}" — hãy hoàn tất hồ sơ để nhận tư vấn!`);
+    }
+
+    function submitReg(e) {
+      e.preventDefault();
+      const name = document.getElementById("f-name").value.trim();
+      const contact = document.getElementById("f-contact").value.trim();
+      const goal = document.getElementById("f-goal").value;
+      if (name.length < 2 || contact.length < 8) {
+        showToast("Vui lòng nhập đầy đủ họ tên và số điện thoại hợp lệ.");
+        return;
+      }
+      e.target.reset();
+      showToast(`Cảm ơn ${name}! Hồ sơ đăng ký "${goal}" đã được ghi nhận. HLV sẽ liên hệ sớm nhất.`);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeYoutubeModal();
+    });
+
+    renderYoutubeGrid("all");
+    const initHash = (location.hash || "").replace("#", "");
+    if (["overview", "youtube", "programs", "contact"].includes(initHash)) {
+      switchGymTab(initHash);
+    }
+  </script>
+</body>
+</html>
