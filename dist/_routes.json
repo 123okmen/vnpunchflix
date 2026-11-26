@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "include": [
+    "/ws/*",
+    "/api/*",
+    "/edge-health"
+  ],
+  "exclude": []
+}
