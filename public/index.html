@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VNPunchFlix — Nền Tảng Xem Phim Streaming Full HD Chuẩn Netflix</title>
+  <meta name="description" content="Xem phim bộ, phim lẻ Full HD mượt mà không giật lag trên hạ tầng Cloudflare Edge. Đa hồ sơ, chế độ trẻ em, Skip Intro, phụ đề Vietsub & Xem Chung." />
+  <meta property="og:title" content="VNPunchFlix — Nền Tảng Streaming Full HD Siêu Mượt" />
+  <meta property="og:description" content="Trải nghiệm rạp phim chuẩn Netflix/VieON chạy trên Cloudflare D1 & Edge CDN miễn phí." />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1280&q=80&fm=webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body class="bg-[#08080d] text-zinc-100 min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header id="main-navbar" class="fixed top-0 inset-x-0 z-50 glass-bar border-b border-white/5 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-6">
+        <a href="/" onclick="navigateTo('/'); return false;" class="flex items-center gap-2 font-extrabold text-xl tracking-tight">
+          <span class="w-8 h-8 rounded-lg bg-[#e50914] flex items-center justify-center text-white text-sm shadow-lg shadow-red-600/30"><i class="fa-solid fa-play"></i></span>
+          <span>VN<span class="text-[#e50914]">PUNCHFLIX</span></span>
+        </a>
+        <nav class="hidden md:flex items-center gap-5 text-xs font-bold text-zinc-300 uppercase tracking-wider">
+          <a href="/" onclick="navigateTo('/'); return false;" class="hover:text-white transition-colors">Trang Chủ</a>
+          <button onclick="applyQuickFilter('SERIES')" class="hover:text-white transition-colors">Phim Bộ</button>
+          <button onclick="applyQuickFilter('MOVIE')" class="hover:text-white transition-colors">Phim Lẻ</button>
+          <a href="/classic" class="hover:text-emerald-400 text-emerald-300 transition-colors" title="Kho KKPhim + NguonC & Watch Party Video Call">Xem Chung Live</a>
+          <a href="/sports/" class="hover:text-amber-400 text-zinc-300 transition-colors">Thể Thao AI</a>
+        </nav>
+      </div>
+
+      <!-- Real-Time Debounced Search (300ms) -->
+      <div class="relative flex-1 max-w-sm">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+        <input id="global-search-input" type="search" autocomplete="off"
+          placeholder="Tìm phim, thể loại... (Real-time)"
+          class="w-full bg-zinc-900/90 border border-white/10 focus:border-[#e50914] rounded-full pl-9 pr-4 py-2 text-xs text-white outline-none transition-colors" />
+        <div id="search-suggestions" class="hidden absolute left-0 right-0 top-11 bg-[#12121b] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50 max-h-96 overflow-y-auto"></div>
+      </div>
+
+      <!-- User / Profile / Admin Controls -->
+      <div class="flex items-center gap-2.5">
+        <a id="nav-admin-btn" href="/admin" class="hidden px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-extrabold items-center gap-1.5">
+          <i class="fa-solid fa-shield-halved"></i><span class="hidden sm:inline">Admin</span>
+        </a>
+        <button id="nav-profile-btn" onclick="navigateTo('/profile')" class="hidden items-center gap-2 px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-bold">
+          <span id="nav-profile-avatar" class="text-base leading-none">🎬</span>
+          <span id="nav-profile-name" class="hidden sm:inline max-w-[90px] truncate">Hồ sơ</span>
+          <span id="nav-kids-pill" class="hidden px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-extrabold">KIDS</span>
+        </button>
+        <button id="nav-login-btn" onclick="openAuthModal('login')" class="px-4 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold transition-colors">
+          Đăng Nhập
+        </button>
+        <button id="nav-logout-btn" onclick="logoutAccount()" class="hidden w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-400 hover:text-white items-center justify-center" title="Đăng xuất">
+          <i class="fa-solid fa-right-from-bracket text-xs"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN DYNAMIC VIEWS ==================== -->
+  <main class="flex-1 pt-16">
+
+    <!-- VIEW 1: HOME / CATALOG -->
+    <section id="view-home">
+      <!-- Hero Banner -->
+      <div id="hero-banner" class="relative w-full min-h-[68vh] md:min-h-[76vh] flex items-end bg-cover bg-center bg-zinc-950 overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#08080d] via-[#08080d]/55 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#08080d] via-[#08080d]/60 to-transparent"></div>
+        <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 pb-12 pt-24 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-md bg-[#e50914] text-white text-[10px] font-extrabold uppercase tracking-wider">Nổi Bật • Cloudflare Edge</span>
+            <span id="hero-age" class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-xs font-extrabold">13+</span>
+            <span id="hero-year" class="text-xs font-bold text-zinc-300">2026</span>
+            <span id="hero-type" class="text-xs font-bold text-emerald-400 uppercase">SERIES</span>
+          </div>
+          <h1 id="hero-title" class="text-3xl sm:text-5xl md:text-6xl font-extrabold max-w-3xl leading-[1.08] tracking-tight">Đang tải rạp phim...</h1>
+          <p id="hero-desc" class="text-sm md:text-base text-zinc-300 max-w-2xl line-clamp-3 leading-relaxed"></p>
+          <div id="hero-genres" class="flex flex-wrap gap-2"></div>
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button id="hero-play-btn" class="px-7 py-3.5 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white font-extrabold text-sm flex items-center gap-2.5 shadow-xl shadow-red-600/30 active:scale-95 transition-transform">
+              <i class="fa-solid fa-play"></i><span>Phát Ngay</span>
+            </button>
+            <button id="hero-detail-btn" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
+              <i class="fa-solid fa-circle-info"></i><span>Chi Tiết</span>
+            </button>
+            <button id="hero-watchlist-btn" class="px-5 py-3.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/10 text-zinc-100 font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
+              <i class="fa-solid fa-plus"></i><span>Danh Sách</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smart Combined Filter Bar -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 -mt-4 relative z-20">
+        <div class="bg-[#12121b] border border-white/10 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center gap-3 shadow-2xl">
+          <div class="text-xs font-extrabold text-zinc-400 uppercase tracking-wider flex items-center gap-2 mr-1">
+            <i class="fa-solid fa-sliders text-[#e50914]"></i> Bộ lọc:
+          </div>
+          <select id="filter-genre" onchange="applyFilters()" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+            <option value="">Tất cả thể loại</option>
+          </select>
+          <select id="filter-year" onchange="applyFilters()" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+            <option value="">Tất cả năm</option>
+          </select>
+          <select id="filter-type" onchange="applyFilters()" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+            <option value="">Phim lẻ & Phim bộ</option>
+            <option value="MOVIE">Phim lẻ (Movie)</option>
+            <option value="SERIES">Phim bộ (Series)</option>
+          </select>
+          <button id="filter-reset-btn" onclick="resetFilters()" class="hidden px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200">
+            <i class="fa-solid fa-rotate-left mr-1"></i>Xóa lọc
+          </button>
+          <div id="kids-mode-banner" class="hidden ml-auto px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-extrabold">
+            🧸 Chế độ Trẻ em đang bật — Đã ẩn toàn bộ phim 16+/18+
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtered Grid Results (Visible only when filter/search active) -->
+      <div id="filtered-grid-section" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="filtered-grid-title" class="text-lg md:text-xl font-extrabold uppercase tracking-tight">Kết Quả Lọc</h2>
+          <span id="filtered-grid-count" class="text-xs font-bold text-zinc-400"></span>
+        </div>
+        <div id="filtered-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+      </div>
+
+      <!-- Horizontal Carousels -->
+      <div id="home-rows-section" class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+        <!-- Continue Watching (Profile-scoped) -->
+        <div id="row-wrap-history" class="hidden space-y-3">
+          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>Tiếp Tục Xem</h2>
+          <div id="row-history" class="row-scroll"></div>
+        </div>
+
+        <!-- My Watchlist (Profile-scoped) -->
+        <div id="row-wrap-watchlist" class="hidden space-y-3">
+          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-pink-500 rounded-full"></span>Danh Sách Của Tôi</h2>
+          <div id="row-watchlist" class="row-scroll"></div>
+        </div>
+
+        <!-- Trending -->
+        <div class="space-y-3">
+          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-amber-400 rounded-full"></span>Thịnh Hành Nhất</h2>
+          <div id="row-trending" class="row-scroll"></div>
+        </div>
+
+        <!-- Newest -->
+        <div class="space-y-3">
+          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-emerald-400 rounded-full"></span>Mới Cập Nhật</h2>
+          <div id="row-newest" class="row-scroll"></div>
+        </div>
+
+        <!-- Series -->
+        <div class="space-y-3">
+          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-purple-400 rounded-full"></span>Phim Bộ Đặc Sắc</h2>
+          <div id="row-series" class="row-scroll"></div>
+        </div>
+
+        <!-- Movies -->
+        <div class="space-y-3">
+          <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-sky-400 rounded-full"></span>Phim Lẻ Tuyển Chọn</h2>
+          <div id="row-movies" class="row-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: PROFILE SELECTOR ("AI ĐANG XEM?") -->
+    <section id="view-profile" class="hidden max-w-4xl mx-auto px-4 py-14 text-center space-y-8">
+      <div class="space-y-2">
+        <h1 class="text-3xl md:text-4xl font-extrabold">Ai đang xem?</h1>
+        <p class="text-sm text-zinc-400">Chọn hồ sơ để cá nhân hóa lịch sử xem, danh sách yêu thích & kiểm soát nội dung trẻ em (Tối đa 4 hồ sơ/tài khoản).</p>
+      </div>
+      <div id="profile-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-5 max-w-3xl mx-auto"></div>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-4">
+        <button id="btn-add-profile" onclick="openProfileFormModal()" class="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs font-extrabold">
+          <i class="fa-solid fa-plus mr-1.5"></i>Thêm Hồ Sơ Mới
+        </button>
+        <button onclick="navigateTo('/')" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">
+          Quay về Trang Chủ
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 3: WATCH PAGE (HLS.JS ANTI-LAG PLAYER + SKIP INTRO + AUTO-NEXT + COMMENTS) -->
+    <section id="view-watch" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+      <!-- Breadcrumb + Watch Party Button -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="navigateTo('/')" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-bold flex items-center gap-2">
+          <i class="fa-solid fa-arrow-left"></i><span>Quay lại</span>
+        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="watch-hls-status" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">HLS Worker Active</span>
+          <button id="watch-party-toggle-btn" onclick="toggleQuickWatchParty()" class="px-3.5 py-2 rounded-xl bg-purple-600/30 hover:bg-purple-600 border border-purple-400/40 text-xs font-extrabold flex items-center gap-1.5">
+            <i class="fa-solid fa-users"></i><span id="watch-party-btn-label">Xem Chung (Sync)</span>
+          </button>
+          <button id="watch-watchlist-btn" onclick="toggleCurrentWatchlist()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-bookmark"></i><span>Danh sách</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Video Theater Container -->
+      <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl" id="watch-player-wrap">
+        <video id="watch-video" class="w-full h-full object-contain bg-black" controls playsinline crossorigin="anonymous"></video>
+
+        <!-- Skip Intro Overlay (introStart -> introEnd) -->
+        <button id="skip-intro-btn" onclick="skipIntroNow()" class="hidden player-overlay-btn">
+          <i class="fa-solid fa-forward mr-1.5"></i>Bỏ qua giới thiệu
+        </button>
+
+        <!-- Auto-Play Next Episode 5s Countdown Overlay -->
+        <div id="next-ep-overlay" class="hidden absolute right-4 bottom-16 z-30 bg-[#12121b]/95 border border-white/20 rounded-2xl p-4 w-72 shadow-2xl space-y-3">
+          <div class="text-[11px] font-extrabold text-zinc-400 uppercase">Tập tiếp theo sau <span id="next-ep-countdown" class="text-[#e50914] text-sm">5</span>s</div>
+          <div id="next-ep-title" class="text-sm font-extrabold text-white truncate">Tập 2</div>
+          <div class="flex gap-2">
+            <button onclick="playNextEpisodeNow()" class="flex-1 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold">Phát ngay</button>
+            <button onclick="cancelNextEpisode()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Hủy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pro Player Controls Bar (Quality, Speed, Subtitles, Shortcuts Hint) -->
+      <div class="bg-[#12121b] border border-white/10 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+            <i class="fa-solid fa-sliders text-[#e50914]"></i>Chất lượng:
+            <select id="player-quality-select" onchange="setHlsQuality(this.value)" class="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+              <option value="-1">Auto (ABR)</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+            <i class="fa-solid fa-gauge-high text-amber-400"></i>Tốc độ:
+            <select id="player-speed-select" onchange="setPlaybackSpeed(this.value)" class="bg-zinc-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x (Chuẩn)</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+          </label>
+          <button id="player-sub-btn" onclick="toggleSubtitles()" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold">
+            <i class="fa-solid fa-closed-captioning mr-1"></i>Phụ đề VI: BẬT
+          </button>
+        </div>
+        <div class="text-[11px] text-zinc-400 font-semibold hidden md:block">
+          Phím tắt: <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">Space</kbd> Phát/Dừng · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">←/→</kbd> Tua 10s · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">F</kbd> Fullscreen · <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">M</kbd> Tắt tiếng
+        </div>
+      </div>
+
+      <!-- Watch Party Compact Sync Bar (visible when active) -->
+      <div id="quick-party-bar" class="hidden bg-purple-950/40 border border-purple-500/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-xs">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-extrabold text-purple-200">PHÒNG XEM CHUNG: <code id="qp-room-code" class="bg-black/50 px-2 py-0.5 rounded text-white"></code></span>
+          <span id="qp-status" class="text-zinc-300">Đang đồng bộ...</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyQuickPartyLink()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold">Copy Link Mời</button>
+          <button onclick="leaveQuickWatchParty()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-600 text-xs font-bold">Rời Phòng</button>
+        </div>
+      </div>
+
+      <!-- Movie Info & Episode Selector -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="watch-age" class="px-2.5 py-0.5 rounded bg-[#e50914] text-xs font-extrabold">13+</span>
+            <span id="watch-year" class="text-xs font-bold text-zinc-400">2026</span>
+            <span id="watch-views" class="text-xs font-bold text-zinc-400">0 lượt xem</span>
+            <span id="watch-ep-badge" class="px-2.5 py-0.5 rounded bg-white/10 text-xs font-bold text-emerald-300"></span>
+          </div>
+          <h1 id="watch-title" class="text-2xl md:text-3xl font-extrabold"></h1>
+          <div id="watch-genres" class="flex flex-wrap gap-2"></div>
+          <p id="watch-desc" class="text-sm text-zinc-300 leading-relaxed"></p>
+        </div>
+
+        <!-- Episodes List -->
+        <div class="bg-[#12121b] border border-white/10 rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider flex items-center gap-2">
+            <i class="fa-solid fa-list-ol text-[#e50914]"></i>Danh Sách Tập
+          </h3>
+          <div id="watch-episodes-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Comments Section (Nested Replies + Spoiler Toggle) -->
+      <div class="bg-[#12121b] border border-white/10 rounded-2xl p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-comments text-[#e50914]"></i>Bình Luận Cộng Đồng (<span id="comment-count">0</span>)
+          </h3>
+          <span id="replying-indicator" class="hidden text-xs text-purple-300 font-bold">
+            Đang trả lời bình luận <button onclick="cancelReply()" class="underline ml-1 text-red-400">Hủy</button>
+          </span>
+        </div>
+        <form onsubmit="submitComment(event)" class="space-y-3">
+          <textarea id="comment-input" rows="2" maxlength="600" placeholder="Chia sẻ cảm nhận của bạn về bộ phim..." class="w-full bg-zinc-900 border border-white/10 focus:border-[#e50914] rounded-xl p-3 text-sm text-white outline-none resize-none"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <label class="flex items-center gap-2 text-xs font-bold text-amber-300 cursor-pointer select-none">
+              <input id="comment-spoiler-toggle" type="checkbox" class="accent-amber-500 w-4 h-4 rounded" />
+              <span>⚠️ Đánh dấu Spoiler (tự làm mờ nội dung tiết lộ)</span>
+            </label>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold">
+              <i class="fa-solid fa-paper-plane mr-1.5"></i>Gửi Bình Luận
+            </button>
+          </div>
+        </form>
+        <div id="comments-tree" class="space-y-3"></div>
+      </div>
+
+      <!-- Similar Movies -->
+      <div class="space-y-3">
+        <h3 class="text-lg font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>Phim Tương Tự Cùng Thể Loại</h3>
+        <div id="watch-similar-row" class="row-scroll"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS: AUTH & PROFILE FORM ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#12121b] border border-white/15 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-zinc-800 hover:bg-[#e50914] text-white"><i class="fa-solid fa-xmark"></i></button>
+      <div class="flex gap-2 bg-zinc-900 p-1 rounded-xl">
+        <button id="auth-tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded-lg bg-[#e50914] text-white text-xs font-extrabold">Đăng Nhập</button>
+        <button id="auth-tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 rounded-lg text-zinc-400 text-xs font-extrabold">Đăng Ký Mới</button>
+      </div>
+      <form onsubmit="submitAuthForm(event)" class="space-y-3.5">
+        <div id="auth-name-wrap" class="hidden">
+          <label class="text-xs font-bold text-zinc-400">Tên hồ sơ đầu tiên</label>
+          <input id="auth-name" type="text" placeholder="VD: Khanh VIP" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#e50914]" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Email</label>
+          <input id="auth-email" type="email" required placeholder="you@example.com" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#e50914]" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Mật khẩu (tối thiểu 6 ký tự)</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#e50914]" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white font-extrabold text-sm">Đăng Nhập</button>
+      </form>
+      <div class="border-t border-white/10 pt-3 space-y-2">
+        <div class="text-[11px] font-bold text-zinc-400 text-center">Dùng nhanh tài khoản Demo có sẵn:</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="fillDemoLogin('demo@vnpunchflix.dev','Demo@123456')" class="py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-emerald-300">🎬 User Demo</button>
+          <button type="button" onclick="fillDemoLogin('admin@vnpunchflix.dev','Admin@123456')" class="py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-amber-400/30 text-[11px] font-bold text-amber-300">🛡️ Admin Demo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create/Edit Profile Modal -->
+  <div id="profile-form-modal" class="hidden fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#12121b] border border-white/15 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <h3 class="text-lg font-extrabold">Tạo Hồ Sơ Xem Phim</h3>
+      <form onsubmit="submitProfileForm(event)" class="space-y-3.5">
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Tên hồ sơ</label>
+          <input id="pf-name" type="text" required maxlength="32" placeholder="VD: Bé Na, Gia Đình..." class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-zinc-400">Chọn Avatar</label>
+          <div class="grid grid-cols-6 gap-2 mt-1.5" id="pf-avatar-picker">
+            <button type="button" onclick="pickAvatar('🎬')" class="p-2 rounded-lg bg-zinc-800 text-lg">🎬</button>
+            <button type="button" onclick="pickAvatar('👑')" class="p-2 rounded-lg bg-zinc-800 text-lg">👑</button>
+            <button type="button" onclick="pickAvatar('🧸')" class="p-2 rounded-lg bg-zinc-800 text-lg">🧸</button>
+            <button type="button" onclick="pickAvatar('🦊')" class="p-2 rounded-lg bg-zinc-800 text-lg">🦊</button>
+            <button type="button" onclick="pickAvatar('🚀')" class="p-2 rounded-lg bg-zinc-800 text-lg">🚀</button>
+            <button type="button" onclick="pickAvatar('🎧')" class="p-2 rounded-lg bg-zinc-800 text-lg">🎧</button>
+          </div>
+          <input id="pf-avatar" type="hidden" value="🎬" />
+        </div>
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 cursor-pointer">
+          <input id="pf-is-kids" type="checkbox" class="accent-sky-400 w-4 h-4" />
+          <span class="text-xs font-bold text-sky-200">🧸 Chế độ Trẻ em (tự ẩn phim 16+ & 18+)</span>
+        </label>
+        <div class="flex gap-2 pt-1">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold">Lưu Hồ Sơ</button>
+          <button type="button" onclick="closeProfileFormModal()" class="px-4 py-2.5 rounded-xl bg-zinc-800 text-xs font-bold">Hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Movie Quick Detail Modal -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-[95] bg-black/85 flex items-center justify-center p-4">
+    <div class="bg-[#12121b] border border-white/15 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative">
+      <button onclick="closeDetailModal()" class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/70 hover:bg-[#e50914] text-white"><i class="fa-solid fa-xmark"></i></button>
+      <div id="dm-backdrop" class="h-56 bg-cover bg-center relative">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#12121b] via-[#12121b]/40 to-transparent"></div>
+        <div class="absolute bottom-4 left-6 right-6">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span id="dm-age" class="px-2 py-0.5 rounded bg-[#e50914] text-[10px] font-extrabold">13+</span>
+            <span id="dm-year" class="text-xs font-bold text-zinc-300">2026</span>
+            <span id="dm-type" class="text-xs font-bold text-emerald-400">MOVIE</span>
+          </div>
+          <h2 id="dm-title" class="text-2xl font-extrabold"></h2>
+        </div>
+      </div>
+      <div class="p-6 space-y-4">
+        <div id="dm-genres" class="flex flex-wrap gap-1.5"></div>
+        <p id="dm-desc" class="text-sm text-zinc-300 leading-relaxed"></p>
+        <div class="flex gap-3 pt-2">
+          <button id="dm-watch-btn" class="flex-1 py-3 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white font-extrabold text-sm"><i class="fa-solid fa-play mr-2"></i>Xem Phim Ngay</button>
+          <button id="dm-list-btn" class="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm"><i class="fa-solid fa-bookmark mr-1.5"></i>Danh Sách</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <footer class="border-t border-white/5 py-6 text-center text-xs text-zinc-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
+      <span>© 2026 <strong class="text-zinc-300">VNPunchFlix</strong> — Cloudflare Edge D1 Full-Stack Streaming</span>
+      <div class="flex items-center gap-4">
+        <a href="/edge-health" target="_blank" class="hover:text-emerald-400">Edge Health</a>
+        <a href="/classic" class="hover:text-white">Kho Phim Classic & Video Call</a>
+        <a href="/admin" class="hover:text-amber-400">Admin Panel</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/public/app.js" defer></script>
+</body>
+</html>

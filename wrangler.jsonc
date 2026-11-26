@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vnpunchflix",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-26",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vnpunchflix-db",
+      "database_id": "eb7e5311-e06f-46a9-8b94-46f287de7abc"
+    }
+  ]
+}
