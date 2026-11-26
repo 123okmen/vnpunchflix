@@ -11,7 +11,7 @@ const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
 const STATIC_ORIGIN_PRIMARY = "https://123okmen.github.io/vnpunchflix";
 const STATIC_ORIGIN_FALLBACK = "https://raw.githubusercontent.com/123okmen/vnpunchflix/main";
 
-const BLOCKED_PATH_RE = /(\.\.|\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
+const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
 
 const MIME_MAP = {
@@ -83,7 +83,7 @@ export default {
     try { rawQuery = decodeURIComponent(url.search || ""); } catch { rawQuery = url.search || ""; }
 
     // 1. Cloudflare Edge WAF-Lite
-    if (BLOCKED_PATH_RE.test(path) || BAD_QUERY_RE.test(rawQuery)) {
+    if (path.includes("..") || BLOCKED_PATH_RE.test(path) || BAD_QUERY_RE.test(rawQuery)) {
       return new Response(
         JSON.stringify({ ok: false, error: "Blocked by VNPunchFlix Cloudflare Edge WAF" }),
         {
