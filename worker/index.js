@@ -13,7 +13,7 @@
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
 const STATIC_ORIGIN_PRIMARY = "https://123okmen.github.io/vnpunchflix";
 const STATIC_ORIGIN_FALLBACK = "https://raw.githubusercontent.com/123okmen/vnpunchflix/main";
-const CACHE_VER = "v24";
+const CACHE_VER = "v25";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -1010,8 +1010,8 @@ export default {
       return handleApiV1(request, env, ctx, url);
     }
 
-    // 3b. Unified Master Control Hub & Auth & Factory Live Proxy (/api/hub/*, /api/auth/*, /api/factory/*)
-    if (path.startsWith("/api/hub/") || path.startsWith("/api/auth/") || path.startsWith("/api/factory/")) {
+    // 3b. Unified Master Control Hub, Auth, Factory & Gym Leads Proxy (/api/hub/*, /api/auth/*, /api/factory/*, /api/gym/*)
+    if (path.startsWith("/api/hub/") || path.startsWith("/api/auth/") || path.startsWith("/api/factory/") || path.startsWith("/api/gym/")) {
       const targetUrl = new URL(request.url);
       targetUrl.protocol = "https:";
       targetUrl.hostname = REALTIME_ORIGIN;

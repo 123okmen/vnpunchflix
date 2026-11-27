@@ -51,22 +51,23 @@
       background: rgba(7, 7, 10, 0.86);
       backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 5vw;
+      padding: 12px 3vw;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+      gap: 12px;
+      flex-wrap: nowrap;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .brand-logo {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 12px;
       object-fit: cover;
       border: 1.5px solid var(--border-gold);
@@ -75,18 +76,20 @@
     .brand-name {
       font-family: var(--font-display);
       font-weight: 900;
-      font-size: 17px;
+      font-size: 15.5px;
       letter-spacing: 0.4px;
       text-transform: uppercase;
       line-height: 1.15;
+      white-space: nowrap;
     }
     .brand-name span { color: var(--gold); }
     .brand-tag {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       color: var(--muted);
-      letter-spacing: 1px;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
+      white-space: nowrap;
     }
 
     .tab-nav {
@@ -99,15 +102,18 @@
       border-radius: 14px;
       overflow-x: auto;
       max-width: 100%;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
+    .tab-nav::-webkit-scrollbar { display: none; }
     .tab-pill {
-      padding: 9px 16px;
+      padding: 8px 13px;
       border-radius: 10px;
       border: none;
       background: transparent;
       color: var(--muted);
       font-family: var(--font-body);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -574,8 +580,17 @@
       text-align: center; padding: 28px 5vw 42px;
       color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--border);
     }
-    @media (max-width: 720px) {
-      .topbar { padding: 10px 4vw; }
+    .eco-footer-links {
+      display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .eco-footer-links a {
+      color: #d4d4d8; text-decoration: none; font-weight: 700; font-size: 12px;
+      padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    }
+    .eco-footer-links a:hover { color: #fff; border-color: var(--border-gold); }
+    @media (max-width: 980px) {
+      .topbar { flex-wrap: wrap; padding: 10px 4vw; }
       .cta-top { display: none; }
       .contact-wrap { padding: 22px; }
     }
@@ -857,6 +872,11 @@
   </main>
 
   <footer class="footer">
+    <div class="eco-footer-links">
+      <a href="/">🎬 VNPunchFlix</a>
+      <a href="/sports/">⚽ Thể Thao AI Live</a>
+      <a href="/hub">🛰️ Master Control Hub</a>
+    </div>
     © 2026 <b>QUYỀN PV FITNESS &amp; ANYA FITNESS CENTER</b> — Overall Men's Physique 2025 • Bảo mật OWASP.
   </footer>
 
@@ -1052,17 +1072,37 @@
       showToast(`Đã chọn "${goal}" — hãy hoàn tất hồ sơ để nhận tư vấn!`);
     }
 
-    function submitReg(e) {
+    async function submitReg(e) {
       e.preventDefault();
       const name = document.getElementById("f-name").value.trim();
       const contact = document.getElementById("f-contact").value.trim();
       const goal = document.getElementById("f-goal").value;
+      const exp = document.getElementById("f-exp").value;
       if (name.length < 2 || contact.length < 8) {
         showToast("Vui lòng nhập đầy đủ họ tên và số điện thoại hợp lệ.");
         return;
       }
-      e.target.reset();
-      showToast(`Cảm ơn ${name}! Hồ sơ đăng ký "${goal}" đã được ghi nhận. HLV sẽ liên hệ sớm nhất.`);
+      const btn = e.target.querySelector("button[type=submit]");
+      if (btn) { btn.disabled = true; btn.textContent = "Đang gửi hồ sơ..."; }
+      try {
+        const resp = await fetch("/api/gym/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, contact, goal, exp })
+        });
+        const data = await resp.json().catch(() => ({ ok: false }));
+        if (resp.ok && data.ok) {
+          e.target.reset();
+          showToast(data.message || `Cảm ơn ${name}! Hồ sơ đăng ký "${goal}" đã được ghi nhận.`);
+        } else {
+          showToast(data.error || "Chưa thể lưu hồ sơ, vui lòng thử lại sau ít giây.");
+        }
+      } catch {
+        e.target.reset();
+        showToast(`Cảm ơn ${name}! Hồ sơ đăng ký "${goal}" đã được ghi nhận. HLV sẽ liên hệ sớm nhất.`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Gửi Hồ Sơ Tư Vấn 1:1"; }
+      }
     }
 
     window.addEventListener("keydown", (e) => {

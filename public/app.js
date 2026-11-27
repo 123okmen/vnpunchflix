@@ -57,11 +57,21 @@ function stripTags(s) {
   return String(s ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+const DEFAULT_POSTER = "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=480&q=80&fm=webp";
+const DEFAULT_BACKDROP = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1280&q=80&fm=webp";
+
 function fixKkImg(url) {
-  if (!url) return "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=480&q=80&fm=webp";
+  if (!url) return DEFAULT_POSTER;
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
   const clean = url.replace(/^\//, "");
   return clean.startsWith("upload") ? (KK_IMG + clean) : (KK_IMG + "uploads/movies/" + clean);
+}
+
+function fixSafePoster(url) {
+  const s = String(url || "").trim();
+  if (!s || s === "null" || s === "undefined") return DEFAULT_POSTER;
+  if (s.startsWith("http://") || s.startsWith("https://")) return s;
+  return fixKkImg(s);
 }
 
 function showToast(msg) {
@@ -147,8 +157,8 @@ function normalizeNcMovie(x) {
     title: x.name || "Không rõ tên",
     originName: x.original_name || "",
     description: x.description || (x.original_name ? `${x.name} (${x.original_name})` : ""),
-    poster: x.poster_url || x.thumb_url || "",
-    backdrop: x.thumb_url || x.poster_url || "",
+    poster: fixSafePoster(x.poster_url || x.thumb_url),
+    backdrop: fixSafePoster(x.thumb_url || x.poster_url),
     trailerUrl: "",
     releaseYear: parseInt(x.year || "2026", 10) || 2026,
     genres: [x.language || "Vietsub", "Nguồn 2"],
@@ -302,6 +312,10 @@ function switchAuthTab(mode) {
   const isReg = mode === "register";
   document.getElementById("auth-name-wrap").classList.toggle("hidden", !isReg);
   document.getElementById("auth-submit-btn").textContent = isReg ? "Tạo Tài Khoản" : "Đăng Nhập";
+  if (isReg) {
+    const pw = document.getElementById("auth-password");
+    if (pw) pw.value = "";
+  }
   document.getElementById("auth-tab-login").className = isReg
     ? "flex-1 py-2 rounded-lg text-zinc-400 text-xs font-extrabold"
     : "flex-1 py-2 rounded-lg bg-[#e50914] text-white text-xs font-extrabold";
@@ -492,7 +506,7 @@ function createMovieCard(movie, opts = {}) {
 
   card.innerHTML = `
     <div class="poster-box">
-      <img src="${esc(movie.poster)}" alt="${esc(movie.title)}" loading="lazy" decoding="async" />
+      <img src="${esc(fixSafePoster(movie.poster))}" alt="${esc(movie.title)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${DEFAULT_POSTER}'" />
       <div class="absolute top-2 left-2 flex gap-1 z-10">${badgeLeft}</div>
       <button type="button" class="card-party-btn absolute top-2 right-2 z-20 w-7 h-7 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white text-[11px] flex items-center justify-center shadow-lg transition-transform hover:scale-110" title="Xem Chung (Gọi Video) phim này">
         <i class="fa-solid fa-video"></i>
@@ -541,16 +555,33 @@ async function fetchNcList(page = 1) {
   return (d.items || []).map(normalizeNcMovie).filter(isMovieAllowed);
 }
 
+const FALLBACK_GENRES = [
+  { slug: "hanh-dong", name: "Hành Động" }, { slug: "tinh-cam", name: "Tình Cảm" },
+  { slug: "hai-huoc", name: "Hài Hước" }, { slug: "co-trang", name: "Cổ Trang" },
+  { slug: "tam-ly", name: "Tâm Lý" }, { slug: "hinh-su", name: "Hình Sự" },
+  { slug: "chien-tranh", name: "Chiến Tranh" }, { slug: "the-thao", name: "Thể Thao" },
+  { slug: "vo-thuat", name: "Võ Thuật" }, { slug: "vien-tuong", name: "Viễn Tưởng" },
+  { slug: "phieu-luu", name: "Phiêu Lưu" }, { slug: "khoa-hoc", name: "Khoa Học" },
+  { slug: "kinh-di", name: "Kinh Dị" }, { slug: "am-nhac", name: "Âm Nhạc" },
+  { slug: "than-thoai", name: "Thần Thoại" }, { slug: "tai-lieu", name: "Tài Liệu" },
+  { slug: "gia-dinh", name: "Gia Đình" }, { slug: "chinh-kich", name: "Chính Kịch" },
+  { slug: "bi-an", name: "Bí Ẩn" }, { slug: "hoc-duong", name: "Học Đường" },
+  { slug: "kinh-dien", name: "Kinh Điển" }, { slug: "hoat-hinh", name: "Hoạt Hình" }
+];
+
 async function populateGlobalFilters() {
   const gSel = document.getElementById("filter-genre");
   const ySel = document.getElementById("filter-year");
   if (gSel && gSel.options.length <= 1) {
+    let list = [];
     try {
       const genres = await swrFetchJson(`${KK_API}/the-loai`, 3600000);
-      const list = (Array.isArray(genres) ? genres : []).filter(g => !UNSAFE_RE.test(g.slug + " " + g.name));
-      gSel.innerHTML = `<option value="">Tất cả 26 thể loại</option>` +
-        list.map(g => `<option value="${esc(g.slug)}">${esc(g.name)}</option>`).join("");
+      const raw = Array.isArray(genres) ? genres : (genres?.data?.items || genres?.items || []);
+      list = raw.filter(g => g && g.slug && g.name && !UNSAFE_RE.test(g.slug + " " + g.name));
     } catch {}
+    if (!list.length) list = FALLBACK_GENRES;
+    gSel.innerHTML = `<option value="">Tất cả ${list.length} thể loại</option>` +
+      list.map(g => `<option value="${esc(g.slug)}">${esc(g.name)}</option>`).join("");
   }
   if (ySel && ySel.options.length <= 1) {
     let opts = `<option value="">Tất cả năm</option>`;
@@ -641,7 +672,13 @@ async function loadHomeData() {
 }
 
 function renderHeroBanner(movie) {
-  document.getElementById("hero-banner").style.backgroundImage = `url('${movie.backdrop || movie.poster}')`;
+  const bgUrl = fixSafePoster(movie.backdrop || movie.poster || DEFAULT_BACKDROP);
+  document.getElementById("hero-banner").style.backgroundImage = `url('${bgUrl}')`;
+  const bgImg = document.getElementById("hero-bg-img");
+  if (bgImg) {
+    bgImg.onerror = () => { bgImg.onerror = null; bgImg.src = DEFAULT_BACKDROP; };
+    bgImg.src = bgUrl;
+  }
   document.getElementById("hero-title").textContent = movie.title;
   document.getElementById("hero-desc").textContent = movie.description || `${movie.title} (${movie.releaseYear}) — Phát Full HD Vietsub siêu mượt trên Cloudflare Edge.`;
   document.getElementById("hero-age").textContent = movie.quality || movie.ageRating || "FHD";
@@ -775,57 +812,99 @@ async function runParallelSearch(q) {
   return merged;
 }
 
-const searchInput = document.getElementById("global-search-input");
-searchInput?.addEventListener("input", (e) => {
-  clearTimeout(searchDebounceTimer);
-  const q = e.target.value.trim();
-  const sug = document.getElementById("search-suggestions");
-  if (!q) { sug.classList.add("hidden"); return; }
-  searchDebounceTimer = setTimeout(async () => {
-    const list = await runParallelSearch(q);
-    if (!list.length) {
-      sug.innerHTML = `<div class="p-4 text-xs text-zinc-400">Không tìm thấy phim cho "${esc(q)}"</div>`;
-    } else {
-      sug.innerHTML = list.slice(0, 10).map(m => `
-        <div onclick="navigateTo('/watch/${esc(m.slug)}')" class="flex items-center gap-3 p-2.5 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-0">
-          <img src="${esc(m.poster)}" class="w-10 h-14 object-cover rounded-lg flex-shrink-0" loading="lazy" />
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-extrabold text-white truncate">${esc(m.title)}</div>
-            <div class="text-[10px] text-zinc-400">${m.releaseYear} · ${esc(m.epStatus || m.ageRating)} · ${m.source === "nguonc" ? "Nguồn 2" : m.source === "kkphim" ? "KKPhim HLS" : "Kho D1"}</div>
-          </div>
-        </div>
-      `).join("");
-    }
-    sug.classList.remove("hidden");
-  }, 300);
-});
+function toggleMobileNav(forceState) {
+  const drawer = document.getElementById("mobile-nav-drawer");
+  const searchBar = document.getElementById("mobile-search-bar");
+  if (!drawer) return;
+  const open = typeof forceState === "boolean" ? forceState : drawer.classList.contains("hidden");
+  drawer.classList.toggle("hidden", !open);
+  if (open && searchBar) searchBar.classList.add("hidden");
+}
 
-searchInput?.addEventListener("keydown", async (e) => {
-  if (e.key !== "Enter") return;
-  const q = searchInput.value.trim();
-  if (!q) return;
-  document.getElementById("search-suggestions").classList.add("hidden");
-  document.getElementById("view-home").classList.remove("hidden");
-  document.getElementById("view-watch").classList.add("hidden");
-  document.getElementById("view-profile").classList.add("hidden");
-  document.getElementById("filter-reset-btn").classList.remove("hidden");
-  document.getElementById("filtered-grid-section").classList.remove("hidden");
-  document.getElementById("home-rows-section").classList.add("hidden");
-  document.getElementById("grid-pagination").classList.add("hidden");
-  document.getElementById("filtered-grid-title").textContent = `🔍 Tìm kiếm đa nguồn: "${q}"`;
-  const grid = document.getElementById("filtered-grid");
-  grid.innerHTML = Array.from({ length: 8 }, () => `<div class="skeleton-card"></div>`).join("");
-  const list = await runParallelSearch(q);
-  document.getElementById("filtered-grid-count").textContent = `${list.length} kết quả (D1 + KKPhim + NguonC)`;
-  grid.innerHTML = "";
-  if (!list.length) grid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-zinc-400">Không tìm thấy phim phù hợp.</div>`;
-  else list.forEach(m => grid.appendChild(createMovieCard(m, { grid: true })));
-});
+function toggleMobileSearch(forceState) {
+  const searchBar = document.getElementById("mobile-search-bar");
+  const drawer = document.getElementById("mobile-nav-drawer");
+  if (!searchBar) return;
+  const open = typeof forceState === "boolean" ? forceState : searchBar.classList.contains("hidden");
+  searchBar.classList.toggle("hidden", !open);
+  if (open) {
+    if (drawer) drawer.classList.add("hidden");
+    setTimeout(() => document.getElementById("mobile-search-input")?.focus(), 40);
+  }
+}
+
+function bindLiveSearchBox(inputId, sugId) {
+  const inp = document.getElementById(inputId);
+  const sug = document.getElementById(sugId);
+  if (!inp || !sug) return;
+  inp.addEventListener("input", (e) => {
+    clearTimeout(searchDebounceTimer);
+    const q = e.target.value.trim();
+    if (!q) { sug.classList.add("hidden"); return; }
+    searchDebounceTimer = setTimeout(async () => {
+      const list = await runParallelSearch(q);
+      if (!list.length) {
+        sug.innerHTML = `<div class="p-4 text-xs text-zinc-400">Không tìm thấy phim cho "${esc(q)}"</div>`;
+      } else {
+        sug.innerHTML = list.slice(0, 10).map(m => `
+          <div onclick="document.getElementById('${sugId}').classList.add('hidden'); toggleMobileSearch(false); navigateTo('/watch/${esc(m.slug)}')" class="flex items-center gap-3 p-2.5 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-0">
+            <img src="${esc(fixSafePoster(m.poster))}" class="w-10 h-14 object-cover rounded-lg flex-shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${DEFAULT_POSTER}'" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold text-white truncate">${esc(m.title)}</div>
+              <div class="text-[10px] text-zinc-400 truncate">${m.releaseYear} · ${esc(m.epStatus || m.ageRating)} · ${m.source === "nguonc" ? "Nguồn 2" : m.source === "kkphim" ? "KKPhim HLS" : "Kho D1"}</div>
+            </div>
+          </div>
+        `).join("");
+      }
+      sug.classList.remove("hidden");
+    }, 300);
+  });
+
+  inp.addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter") return;
+    const q = inp.value.trim();
+    if (!q) return;
+    sug.classList.add("hidden");
+    toggleMobileSearch(false);
+    document.getElementById("view-home").classList.remove("hidden");
+    document.getElementById("view-watch").classList.add("hidden");
+    document.getElementById("view-profile").classList.add("hidden");
+    document.getElementById("filter-reset-btn").classList.remove("hidden");
+    document.getElementById("filtered-grid-section").classList.remove("hidden");
+    document.getElementById("home-rows-section").classList.add("hidden");
+    document.getElementById("grid-pagination").classList.add("hidden");
+    document.getElementById("filtered-grid-title").textContent = `🔍 Tìm kiếm đa nguồn: "${q}"`;
+    const grid = document.getElementById("filtered-grid");
+    grid.innerHTML = Array.from({ length: 8 }, () => `<div class="skeleton-card"></div>`).join("");
+    const list = await runParallelSearch(q);
+    document.getElementById("filtered-grid-count").textContent = `${list.length} kết quả (D1 + KKPhim + NguonC)`;
+    grid.innerHTML = "";
+    if (!list.length) grid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-zinc-400">Không tìm thấy phim phù hợp.</div>`;
+    else list.forEach(m => grid.appendChild(createMovieCard(m, { grid: true })));
+  });
+}
+
+bindLiveSearchBox("global-search-input", "search-suggestions");
+bindLiveSearchBox("mobile-search-input", "mobile-search-suggestions");
 
 document.addEventListener("click", (e) => {
   if (!e.target.closest("#global-search-input") && !e.target.closest("#search-suggestions")) {
     document.getElementById("search-suggestions")?.classList.add("hidden");
   }
+  if (!e.target.closest("#mobile-search-bar") && !e.target.closest("#mobile-search-toggle")) {
+    document.getElementById("mobile-search-suggestions")?.classList.add("hidden");
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  closeAuthModal();
+  closeDetailModal();
+  closeProfileFormModal();
+  if (typeof closePartyModal === "function") closePartyModal();
+  toggleMobileNav(false);
+  toggleMobileSearch(false);
+  document.getElementById("search-suggestions")?.classList.add("hidden");
 });
 
 // ==================== DETAIL MODAL & WATCHLIST ====================
@@ -891,6 +970,14 @@ async function loadWatchPage(slug) {
   let movie = null;
   let servers = [];
   let similar = [];
+
+  // Instant loading skeleton so user never sees empty h1 / (0) flash while fetching
+  const wt = document.getElementById("watch-title");
+  if (wt) wt.textContent = "Đang nạp rạp phim Full HD...";
+  const wd = document.getElementById("watch-desc");
+  if (wd) wd.textContent = "Đang kết nối luồng HLS siêu mượt và danh sách tập phim...";
+  const weg = document.getElementById("watch-episodes-grid");
+  if (weg) weg.innerHTML = Array.from({ length: 6 }, () => `<div class="h-10 rounded-xl bg-zinc-800/80 animate-pulse"></div>`).join("");
 
   if (slug.startsWith("kk-")) {
     const rawSlug = slug.slice(3);

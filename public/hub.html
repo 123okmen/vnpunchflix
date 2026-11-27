@@ -13,27 +13,30 @@
     .pulse-dot { width: 9px; height: 9px; border-radius: 999px; background: #10b981; box-shadow: 0 0 12px #10b981; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col overflow-x-hidden">
 
   <!-- Sticky Header -->
-  <header class="sticky top-0 z-40 bg-[#07080d]/95 border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#e50914] to-purple-600 flex items-center justify-center text-white shadow-lg">
+  <header class="sticky top-0 z-40 bg-[#07080d]/95 border-b border-white/10 w-full max-w-full overflow-hidden">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 min-w-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#e50914] to-purple-600 flex items-center justify-center text-white shadow-lg flex-shrink-0">
           <i class="fa-solid fa-satellite-dish"></i>
         </div>
-        <div>
-          <div class="font-extrabold text-sm sm:text-base tracking-tight">MASTER CONTROL HUB <span class="text-emerald-400 text-[11px] font-bold">LIVE SYNC</span></div>
-          <div class="text-[10px] text-zinc-400 font-semibold">Cloudflare Edge + Singapore VPS 24/7 • Nguyễn Tân Khanh</div>
+        <div class="min-w-0">
+          <div class="font-extrabold text-xs sm:text-base tracking-tight flex items-center gap-1.5 min-w-0">
+            <span class="truncate">MASTER CONTROL HUB</span>
+            <span class="text-emerald-400 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 whitespace-nowrap flex-shrink-0">LIVE SYNC</span>
+          </div>
+          <div class="text-[10px] text-zinc-400 font-semibold truncate">Cloudflare Edge + Singapore VPS 24/7</div>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="live-clock" class="hidden sm:inline text-[11px] font-mono text-zinc-400 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/5">Sync 5s</span>
-        <button id="hdr-heal-btn" onclick="runAction('trigger_self_heal')" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600 border border-emerald-400/40 text-emerald-200 hover:text-white text-xs font-extrabold items-center gap-1.5">
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        <span id="live-clock" class="hidden md:inline text-[11px] font-mono text-zinc-400 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/5 whitespace-nowrap">Sync 5s</span>
+        <button id="hdr-heal-btn" onclick="runAction('trigger_self_heal')" class="hidden px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600 border border-emerald-400/40 text-emerald-200 hover:text-white text-xs font-extrabold items-center gap-1.5 whitespace-nowrap">
           <i class="fa-solid fa-heart-pulse"></i><span class="hidden sm:inline">Tự Sửa Lỗi</span>
         </button>
-        <a href="/" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-bold">VNPunchFlix</a>
-        <button id="hdr-logout-btn" onclick="logoutHub()" class="hidden px-3 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600 border border-red-500/40 text-xs font-bold">Khóa</button>
+        <a href="/" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-bold whitespace-nowrap">VNPunchFlix</a>
+        <button id="hdr-logout-btn" onclick="logoutHub()" class="hidden px-2.5 sm:px-3 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600 border border-red-500/40 text-xs font-bold whitespace-nowrap">Khóa</button>
       </div>
     </div>
   </header>
@@ -183,6 +186,15 @@
       </form>
 
       <div id="web-probe-results" class="hidden card p-4 space-y-2 text-xs"></div>
+
+      <!-- Gym 1:1 Coaching Leads (Real-Time Sync from /gym/) -->
+      <div class="card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold uppercase text-amber-300"><i class="fa-solid fa-dumbbell mr-1.5"></i>Hồ Sơ Đăng Ký Coaching 1:1 (Quyền PV Gym)</h3>
+          <span id="gym-leads-cnt" class="text-[11px] font-mono text-zinc-400">0 hồ sơ</span>
+        </div>
+        <div id="gym-leads-box" class="text-xs text-zinc-400 space-y-1.5 max-h-56 overflow-y-auto">Chưa có hồ sơ đăng ký mới.</div>
+      </div>
     </section>
 
     <!-- TAB 2: BOTS, AGENTS & SELF-HEALER 24/7 -->
@@ -265,11 +277,12 @@
   <script>
     const state = { token: localStorage.getItem("hub_token") || "", csrf: localStorage.getItem("hub_csrf") || "", timer: null, snapshot: null };
     const MODELS_LIST = [
-      { id: "google/gemini-2.5-flash", title: "Google Gemini 2.5 Flash", role: "Mặc định · Siêu nhanh & Tiếng Việt tốt nhất" },
-      { id: "openai/gpt-4o-mini", title: "OpenAI GPT-4o-mini", role: "Dự phòng #1 · Phản hồi <700ms" },
-      { id: "meta-llama/llama-3.3-70b-instruct", title: "Meta Llama 3.3 70B", role: "Dự phòng #2 · Ổn định tải cao" },
-      { id: "deepseek/deepseek-chat-v3-0324", title: "DeepSeek Chat V3", role: "Dự phòng #3 · Suy luận & Code mạnh" },
-      { id: "google/gemini-2.5-pro", title: "Google Gemini 2.5 Pro", role: "Suy luận chuyên sâu (Deep Reasoning)" }
+      { id: "google/gemini-2.5-flash", title: "Google Gemini 2.5 Flash", role: "Mặc định (Paid) · Tiếng Việt tự nhiên & nhanh" },
+      { id: "openai/gpt-4o-mini", title: "OpenAI GPT-4o-mini", role: "Dự phòng #1 (Paid) · Phản hồi <700ms" },
+      { id: "openrouter/free", title: "OpenRouter Auto Free", role: "Dự phòng 0đ · Tự định tuyến model Free mạnh nhất" },
+      { id: "google/gemma-4-31b-it:free", title: "Google Gemma 4 31B (Free)", role: "Dự phòng 0đ · Đa ngôn ngữ ổn định" },
+      { id: "baidu/ernie-5.5-flash-preview:free", title: "ERNIE 5.5 Flash (Free)", role: "Dự phòng 0đ · Tiếng Việt rất mượt" },
+      { id: "deepseek/deepseek-chat-v3-0324", title: "DeepSeek Chat V3", role: "Suy luận & Code chuyên sâu" }
     ];
 
     function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -410,6 +423,17 @@
           </div>
         `;
       }).join("");
+
+      // Gym Leads live feed
+      const leads = data.gym_leads || [];
+      const lCnt = document.getElementById("gym-leads-cnt");
+      const lBox = document.getElementById("gym-leads-box");
+      if (lCnt) lCnt.textContent = `${leads.length} hồ sơ`;
+      if (lBox) {
+        lBox.innerHTML = leads.length
+          ? leads.slice(-15).reverse().map(x => `<div class="p-2 rounded-lg bg-zinc-900 border border-white/5 flex flex-wrap items-center justify-between gap-2"><div><strong class="text-white">${esc(x.name)}</strong> · <span class="text-emerald-300 font-mono">${esc(x.contact)}</span> · <span class="text-amber-300">${esc(x.goal)}</span></div><span class="text-[10px] font-mono text-zinc-500">${esc(x.ts)}</span></div>`).join("")
+          : `<div class="text-zinc-500">Chưa có học viên đăng ký mới từ /gym/.</div>`;
+      }
 
       // Audit logs
       const logs = sec.audit_logs || [];

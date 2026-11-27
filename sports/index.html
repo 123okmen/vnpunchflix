@@ -226,15 +226,31 @@
     }
     .score-digits {
       font-family: 'Montserrat', sans-serif;
-      font-size: clamp(32px, 5vw, 48px);
+      font-size: clamp(24px, 5vw, 46px);
       font-weight: 900;
-      letter-spacing: 2px;
+      letter-spacing: 1px;
+      white-space: nowrap;
       color: #fff;
-      padding: 8px 18px;
+      padding: 8px 16px;
       border-radius: 16px;
       background: rgba(0, 0, 0, 0.45);
       border: 1px solid var(--border);
     }
+    .eco-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .eco-link {
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .eco-link:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255,255,255,0.28); color: #fff; }
+    .eco-link.hub { background: rgba(139, 92, 246, 0.18); border-color: rgba(139, 92, 246, 0.4); color: #ddd6fe; }
     .match-meta { font-size: 12px; color: var(--muted); }
     .events-strip {
       display: flex;
@@ -442,8 +458,13 @@
       </div>
     </div>
     <div class="safe-badges">
-      <span class="badge-pill">🛡️ Sạch 100% — Không Ads</span>
-      <span class="badge-pill blue">🎙️ BLV AI Gemini 3 Flash</span>
+      <nav class="eco-nav">
+        <a href="/" class="eco-link">🎬 VNPunchFlix</a>
+        <a href="/gym/" class="eco-link">🏋️ Gym</a>
+        <a href="/hub" class="eco-link hub">🛰️ Master Hub</a>
+      </nav>
+      <span class="badge-pill">🛡️ Sạch 100%</span>
+      <span class="badge-pill blue">🎙️ BLV AI Multi-Model</span>
     </div>
   </header>
 

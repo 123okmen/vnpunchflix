@@ -2,9 +2,9 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>PUCHFLIX - Rạp Chiếu Phim Trực Tuyến Đẳng Cấp (Vietsub & Lồng Tiếng 4K)</title>
-  <meta name="description" content="PUCHFLIX - Nền tảng xem phim trực tuyến miễn phí tốc độ cao, kết nối trực tiếp kho phim Cloudstream Việt Nam: Vietsub, Thuyết minh, Lồng tiếng chuẩn Full HD 4K không quảng cáo.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VNPUNCHFLIX Classic — Rạp Chiếu Phim & Xem Chung Video Call 4K</title>
+  <meta name="description" content="VNPUNCHFLIX - Nền tảng xem phim trực tuyến tốc độ cao, kết nối kho phim Vietsub, Thuyết minh, Lồng tiếng Full HD 4K & Xem Chung gọi Video không quảng cáo.">
   <meta name="theme-color" content="#09090b">
   
   <!-- Tailwind CSS CDN -->
@@ -301,52 +301,51 @@
 <body class="bg-brand-dark min-h-screen text-zinc-100 flex flex-col justify-between selection:bg-brand-red selection:text-white">
 
   <!-- ==================== HEADER NAVIGATION ==================== -->
-  <header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-4 md:px-12 py-3 flex items-center justify-between bg-gradient-to-b from-black/95 via-black/60 to-transparent">
-    <div class="flex items-center gap-4 lg:gap-8">
-      <!-- Logo PUCHFLIX -->
-      <a href="#" class="flex items-center gap-1.5 group cursor-pointer" onclick="openHomeTab(event)">
-        <span class="bg-brand-red text-white font-black text-xl md:text-2xl px-2 py-0.5 rounded shadow-lg shadow-brand-red/40 group-hover:scale-105 transition-transform tracking-tighter">P</span>
-        <span class="font-extrabold text-lg md:text-xl tracking-tighter text-white group-hover:text-zinc-200 transition-colors">PUCH<span class="text-brand-red">FLIX</span></span>
+  <header id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-3 md:px-10 py-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/95 via-black/75 to-transparent">
+    <div class="flex items-center gap-3 lg:gap-7 min-w-0">
+      <!-- Logo VNPUNCHFLIX -->
+      <a href="/" class="flex items-center gap-1.5 group cursor-pointer flex-shrink-0 whitespace-nowrap" title="Về VNPunchFlix Trang Chủ">
+        <span class="bg-brand-red text-white font-black text-base md:text-xl px-2 py-0.5 rounded shadow-lg shadow-brand-red/40 group-hover:scale-105 transition-transform tracking-tighter">VN</span>
+        <span class="font-extrabold text-sm sm:text-lg md:text-xl tracking-tighter text-white group-hover:text-zinc-200 transition-colors">PUNCH<span class="text-brand-red">FLIX</span></span>
       </a>
 
       <!-- Menu Navigation (PC) -->
-      <nav class="hidden lg:flex items-center gap-5 text-[13px] font-bold text-zinc-400 uppercase tracking-tight">
-        <button onclick="openHomeTab(event)" class="nav-btn hover:text-white transition-colors text-white" data-target="home">TRANG CHỦ</button>
+      <nav class="hidden lg:flex items-center gap-4 text-[12px] font-bold text-zinc-400 uppercase tracking-tight whitespace-nowrap">
+        <a href="/" class="hover:text-white transition-colors text-emerald-300">BẢN MỚI</a>
+        <button onclick="openHomeTab(event)" class="nav-btn hover:text-white transition-colors text-white" data-target="home">CLASSIC</button>
         <button onclick="openCategoryTab('phim-vietsub', '🇻🇳 Phim Vietsub Mới', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="phim-vietsub">VIETSUB</button>
         <button onclick="openCategoryTab('phim-thuyet-minh', '🎙️ Thuyết Minh', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="phim-thuyet-minh">THUYẾT MINH</button>
-        <button onclick="openCategoryTab('phim-chieu-rap', '🎬 Chiếu Rạp 4K', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="phim-chieu-rap">CHIẾU RẠP</button>
         <button onclick="openCategoryTab('phim-bo', '📺 Phim Bộ Series', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="phim-bo">PHIM BỘ</button>
         <button onclick="openCategoryTab('hoat-hinh', '🎌 Anime', 'list', event)" class="nav-btn hover:text-white transition-colors" data-target="hoat-hinh">ANIME</button>
+        <a href="/sports/" class="hover:text-amber-300 transition-colors">THỂ THAO</a>
+        <a href="/hub" class="hover:text-purple-300 transition-colors">HUB</a>
       </nav>
     </div>
 
     <!-- Right Controls -->
-    <div class="flex items-center gap-2.5 md:gap-4">
-      <!-- Search Input (Tự động thu nhỏ trên mobile cực nhỏ) -->
+    <div class="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+      <!-- Search Input (Clean spacing on 390px mobile) -->
       <div class="relative flex items-center group">
-        <div id="search-box" class="flex items-center bg-zinc-900/90 border border-zinc-700/60 rounded-full px-3 py-1.5 text-sm transition-all w-32 xs:w-44 md:w-64 focus-within:w-48 xs:focus-within:w-60 md:focus-within:w-80 focus-within:border-brand-red focus-within:ring-2 focus-within:ring-brand-red/20 shadow-inner">
-          <i class="fa-solid fa-magnifying-glass text-zinc-500 mr-2 text-xs"></i>
-          <input type="text" id="search-input" placeholder="Tìm phim..." class="bg-transparent border-none outline-none text-white text-xs md:text-sm w-full placeholder-zinc-500" oninput="handleSearch(this.value)">
+        <div id="search-box" class="flex items-center bg-zinc-900/90 border border-zinc-700/60 rounded-full px-2.5 sm:px-3 py-1.5 text-sm transition-all w-28 sm:w-44 md:w-64 focus-within:w-36 sm:focus-within:w-60 md:focus-within:w-80 focus-within:border-brand-red focus-within:ring-2 focus-within:ring-brand-red/20 shadow-inner">
+          <i class="fa-solid fa-magnifying-glass text-zinc-500 mr-1.5 text-xs flex-shrink-0"></i>
+          <input type="text" id="search-input" placeholder="Tìm phim..." class="bg-transparent border-none outline-none text-white text-xs md:text-sm w-full min-w-0 placeholder-zinc-500" oninput="handleSearch(this.value)">
           <button id="clear-search" onclick="clearSearch()" class="hidden text-zinc-500 hover:text-white ml-1">
             <i class="fa-solid fa-xmark text-xs"></i>
           </button>
         </div>
       </div>
 
-      <!-- Nút Xem Chung nổi bật trên thanh điều hướng điện thoại & máy tính -->
-      <button onclick="openPartyModal()" class="bg-gradient-to-r from-purple-600 to-brand-red hover:from-purple-500 hover:to-brand-redHover text-white text-[10px] sm:text-xs font-black px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg shadow-purple-600/30 active:scale-95 transition-all uppercase tracking-tight flex-shrink-0" title="Tạo hoặc vào phòng xem chung">
+      <!-- Nút Xem Chung nổi bật -->
+      <button onclick="openPartyModal()" class="bg-gradient-to-r from-purple-600 to-brand-red hover:from-purple-500 hover:to-brand-redHover text-white text-[10px] sm:text-xs font-black px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg shadow-purple-600/30 active:scale-95 transition-all uppercase tracking-tight flex-shrink-0 whitespace-nowrap" title="Tạo hoặc vào phòng xem chung">
         <i class="fa-solid fa-users text-xs"></i>
-        <span>Xem Chung</span>
+        <span class="hidden sm:inline">Xem Chung</span>
       </button>
 
       <!-- Quick Favorites -->
-      <button onclick="openFavoritesTab(event)" class="w-8 md:w-9 h-8 md:h-9 rounded-full bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/60 text-white flex items-center justify-center transition-colors relative" title="Yêu thích">
+      <button onclick="openFavoritesTab(event)" class="w-8 md:w-9 h-8 md:h-9 rounded-full bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/60 text-white flex items-center justify-center transition-colors relative flex-shrink-0" title="Yêu thích">
         <i class="fa-solid fa-heart text-brand-red text-xs md:text-sm"></i>
         <span id="fav-count-badge" class="absolute -top-1 -right-1 bg-brand-red text-white text-[9px] font-black px-1.5 py-0.2 rounded-full min-w-[16px] text-center">0</span>
       </button>
-
-      <!-- User/Avatar Placeholder -->
-      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-red to-orange-500 border border-white/20 shadow-md"></div>
     </div>
   </header>
 
@@ -1050,13 +1049,19 @@
 
 
   <!-- ==================== FOOTER ==================== -->
-  <footer class="border-t border-zinc-900 bg-zinc-950 pt-16 pb-10 px-4 md:px-12 text-center space-y-6">
+  <footer class="border-t border-zinc-900 bg-zinc-950 pt-14 pb-10 px-4 md:px-12 text-center space-y-5">
     <div class="flex items-center justify-center gap-2 group">
-      <span class="bg-brand-red text-white font-black text-lg px-2 py-0.5 rounded shadow-lg group-hover:rotate-12 transition-transform">P</span>
-      <span class="font-extrabold text-xl tracking-tighter text-white uppercase">PUCH<span class="text-brand-red">FLIX</span></span>
+      <span class="bg-brand-red text-white font-black text-lg px-2 py-0.5 rounded shadow-lg group-hover:rotate-12 transition-transform">VN</span>
+      <span class="font-extrabold text-xl tracking-tighter text-white uppercase">PUNCH<span class="text-brand-red">FLIX</span></span>
+    </div>
+    <div class="flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-zinc-400">
+      <a href="/" class="hover:text-white transition-colors">🎬 VNPunchFlix Bản Mới</a>
+      <a href="/sports/" class="hover:text-emerald-400 transition-colors">⚽ Thể Thao AI Live</a>
+      <a href="/gym/" class="hover:text-amber-400 transition-colors">🏋️ Quyền PV Gym</a>
+      <a href="/hub" class="hover:text-purple-400 transition-colors">🛰️ Master Control Hub</a>
     </div>
     <div class="max-w-2xl mx-auto text-[11px] md:text-sm font-medium text-zinc-500 leading-relaxed uppercase tracking-tighter">
-      Hệ thống rạp phim cá nhân tích hợp engine Cloudstream v12.0 • Dữ liệu đồng bộ thời gian thực từ KKPhim & OPhim Việt Nam • Hạ tầng Cloud Singapore 24/7.
+      Hệ thống rạp phim VNPunchFlix tích hợp Cloudstream & Xem Chung Video Call • Đồng bộ thời gian thực trên Cloudflare Edge & Singapore VPS 24/7.
     </div>
     <p class="text-[10px] font-black text-zinc-700 tracking-[0.2em] uppercase">© 2026 • DESIGNED FOR ANH KHANH BY ALICE</p>
   </footer>
@@ -1127,6 +1132,7 @@
         if (slug === 'phim-moi-cap-nhat') endpoint = `${API_BASE}/danh-sach/phim-moi-cap-nhat?page=1`;
         
         const res = await fetch(endpoint);
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         const items = data.items || (data.data && data.data.items) || [];
         
@@ -1137,8 +1143,24 @@
         });
         return items;
       } catch (err) {
-        console.error(`Error loading ${slug}:`, err);
-        document.getElementById(containerId).innerHTML = `<div class="text-[10px] font-black text-zinc-600 uppercase py-10">Máy chủ Cloudstream bận...</div>`;
+        try {
+          // Silent backup fallback from NguonC when KKPhim list hiccups
+          const bkRes = await fetch("https://phim.nguonc.com/api/films/phim-moi-cap-nhat?page=1");
+          const bkData = await bkRes.json();
+          const bkItems = (bkData.items || []).slice(0, 12).map(x => ({
+            slug: x.slug, name: x.name, origin_name: x.original_name,
+            poster_url: x.poster_url || x.thumb_url, thumb_url: x.thumb_url || x.poster_url,
+            quality: x.quality || "FHD", lang: x.language || "Vietsub", year: x.year || "2026",
+            episode_current: x.current_episode || "Full"
+          }));
+          if (bkItems.length) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            bkItems.forEach(movie => container.appendChild(createMovieCard(movie, true)));
+            return bkItems;
+          }
+        } catch {}
+        document.getElementById(containerId).innerHTML = `<div class="text-[11px] font-bold text-zinc-500 py-8">Đang đồng bộ danh mục phim...</div>`;
         return [];
       }
     }
@@ -1167,9 +1189,9 @@
             </div>
           </div>
           
-          <div class="absolute top-2 left-2 flex flex-col gap-1">
-            <span class="bg-brand-red text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow-lg uppercase">${escapeHtml(quality)}</span>
-            <span class="bg-black/80 backdrop-blur-md text-emerald-400 text-[9px] font-black px-2 py-0.5 rounded-md border border-white/10 uppercase">${escapeHtml(lang)}</span>
+          <div class="absolute top-2 left-2 right-2 flex flex-col items-start gap-1">
+            <span class="bg-brand-red text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow-lg uppercase whitespace-nowrap max-w-full truncate">${escapeHtml(quality)}</span>
+            <span class="bg-black/85 backdrop-blur-md text-emerald-400 text-[9px] font-black px-2 py-0.5 rounded-md border border-white/10 uppercase whitespace-nowrap max-w-full truncate">${escapeHtml(lang)}</span>
           </div>
           
           <div class="absolute bottom-2 right-2">
