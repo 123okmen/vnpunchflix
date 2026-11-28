@@ -244,12 +244,17 @@
     <section id="tab-models" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-extrabold uppercase">Hệ Model AI Đa Tầng (OpenRouter Multi-Vendor Cascade)</h2>
-          <p class="text-xs text-zinc-400">Áp dụng đồng thời cho Hermes (@alicewordbot), RexAPF Trade Bot v13.0 & BLV Thể Thao AI — Tự chuyển model dự phòng khi gặp lỗi.</p>
+          <h2 class="text-base font-extrabold uppercase">Alice Smart AI Router — Auto-Switch Google Cloud Vertex + 3x GCP Free + OpenRouter</h2>
+          <p class="text-xs text-zinc-400">Áp dụng đồng thời cho Hermes (@alicewordbot), RexAPF Trade Bot v13.0 & BLV Thể Thao AI — Tự động chuyển model & xoay vòng API Key khi hết token (429/402/503).</p>
         </div>
-        <button onclick="probeAiModels()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold">
-          ⚡ Chạy Benchmark 5 Model Live
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="testSmartFailover()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold">
+            🛡️ Diễn Tập Auto-Failover (429)
+          </button>
+          <button onclick="probeAiModels()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold">
+            ⚡ Benchmark 5 Tuyến AI Live
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="models-grid"></div>
@@ -285,12 +290,12 @@
   <script>
     const state = { token: localStorage.getItem("hub_token") || "", csrf: localStorage.getItem("hub_csrf") || "", timer: null, snapshot: null };
     const MODELS_LIST = [
-      { id: "google/gemini-2.5-flash", title: "Google Gemini 2.5 Flash", role: "Mặc định (Paid) · Tiếng Việt tự nhiên & nhanh" },
-      { id: "openai/gpt-4o-mini", title: "OpenAI GPT-4o-mini", role: "Dự phòng #1 (Paid) · Phản hồi <700ms" },
-      { id: "openrouter/free", title: "OpenRouter Auto Free", role: "Dự phòng 0đ · Tự định tuyến model Free mạnh nhất" },
-      { id: "google/gemma-4-31b-it:free", title: "Google Gemma 4 31B (Free)", role: "Dự phòng 0đ · Đa ngôn ngữ ổn định" },
-      { id: "baidu/ernie-5.5-flash-preview:free", title: "ERNIE 5.5 Flash (Free)", role: "Dự phòng 0đ · Tiếng Việt rất mượt" },
-      { id: "deepseek/deepseek-chat-v3-0324", title: "DeepSeek Chat V3", role: "Suy luận & Code chuyên sâu" }
+      { id: "alice/auto", title: "Alice Auto Smart Router", role: "Khuyên dùng · Vertex Gemini 3.8 Flash + Pro → Tự chuyển 3x GCP Free → OpenRouter" },
+      { id: "alice/pro", title: "Alice Pro (Gemini 3.1 Pro)", role: "Suy luận & Code cực sâu · Google Cloud Vertex AI Paid + Auto-Failover" },
+      { id: "alice/fast", title: "Alice Fast (3x GCP Free Pool)", role: "Tiết kiệm tối đa 0đ · Xoay vòng 3 dự án GCP Gemini 3.6/3.5 Flash → Vertex Backup" },
+      { id: "alice/free", title: "Alice Strict Free (0đ)", role: "100% Miễn phí · 3x GCP Projects + OpenRouter Free Safety Net" },
+      { id: "gemini-3.8-flash", title: "Google Gemini 3.8 Flash Direct", role: "Flagship Flash tốc độ cao nhất trên Vertex AI" },
+      { id: "openrouter/free", title: "OpenRouter Auto Free", role: "Dự phòng 0đ độc lập ngoài Google Cloud" }
     ];
 
     function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -477,20 +482,27 @@
       }
     }
 
+    async function testSmartFailover() {
+      toast("🛡️ Đang diễn tập giả lập 429 & tự chuyển model trên Alice Smart Router...");
+      await runAction("test_smart_failover", { model: "alice/auto" });
+    }
+
     async function probeAiModels() {
-      toast("⚡ Đang chạy benchmark 5 AI Models trên OpenRouter...");
+      toast("⚡ Đang chạy benchmark 5 tuyến AI (GCP Vertex + 3x Free + OpenRouter)...");
       const data = await runAction("probe_ai_models");
       if (data.models) {
-        document.getElementById("models-grid").innerHTML = data.models.map(m => `
+        document.getElementById("models-grid").innerHTML = data.models.map(m => {
+          const cleanId = String(m.model || "").split(" → ")[0].trim();
+          return `
           <div class="card p-4 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-white truncate">${esc(m.model)}</span>
               <span class="text-[10px] font-mono px-2 py-0.5 rounded-full ${m.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"}">${m.ok ? `🟢 ${m.ms}ms` : "🔴 ERR"}</span>
             </div>
             <div class="text-[11px] text-zinc-400">${esc(m.note || "")}</div>
-            <button onclick="switchAiModel('${esc(m.model)}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-purple-600 text-white text-xs font-extrabold">Chọn Làm Model Chính</button>
+            <button onclick="switchAiModel('${esc(cleanId)}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-purple-600 text-white text-xs font-extrabold">Chọn Làm Model Chính</button>
           </div>
-        `).join("");
+        `}).join("");
       }
     }
 
