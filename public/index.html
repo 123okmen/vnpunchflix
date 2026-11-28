@@ -144,33 +144,54 @@
 
       <!-- Smart Combined Filter Bar -->
       <div class="max-w-7xl mx-auto px-4 sm:px-6 -mt-4 relative z-20">
-        <div class="bg-[#12121b] border border-white/10 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center gap-3 shadow-2xl">
-          <div class="text-xs font-extrabold text-zinc-400 uppercase tracking-wider flex items-center gap-2 mr-1">
-            <i class="fa-solid fa-sliders text-[#e50914]"></i> Bộ lọc:
+        <div class="bg-[#12121b] border border-white/10 rounded-2xl p-3 sm:p-4 shadow-2xl space-y-3">
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div class="text-xs font-extrabold text-zinc-400 uppercase tracking-wider flex items-center gap-2 mr-1">
+              <i class="fa-solid fa-sliders text-[#e50914]"></i> Bộ lọc:
+            </div>
+            <select id="filter-genre" onchange="applyFilters(1)" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+              <option value="">Tất cả thể loại</option>
+            </select>
+            <select id="filter-country" onchange="applyFilters(1)" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+              <option value="">🌍 Tất cả quốc gia</option>
+            </select>
+            <select id="filter-year" onchange="applyFilters(1)" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+              <option value="">Tất cả năm</option>
+            </select>
+            <select id="filter-type" onchange="applyFilters(1)" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+              <option value="">Tất cả danh mục</option>
+              <option value="phim-moi-cap-nhat">🔥 Phim Mới Cập Nhật</option>
+              <option value="phim-le">🎬 Phim Lẻ (Movie)</option>
+              <option value="phim-bo">📺 Phim Bộ (Series)</option>
+              <option value="hoat-hinh">🎌 Anime & Hoạt Hình</option>
+              <option value="phim-thuyet-minh">🎙️ Phim Thuyết Minh</option>
+              <option value="phim-long-tieng">🔊 Phim Lồng Tiếng</option>
+              <option value="tv-shows">🌟 TV Shows</option>
+              <option value="nguonc">🌐 Kho Nguồn 2 (NguonC)</option>
+              <option value="d1">⭐ Kho Nội Bộ D1 (Skip Intro)</option>
+            </select>
+            <button id="filter-reset-btn" onclick="resetFilters()" class="hidden px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200">
+              <i class="fa-solid fa-rotate-left mr-1"></i>Về Trang Chủ
+            </button>
+            <div id="kids-mode-banner" class="hidden ml-auto px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-extrabold">
+              🧸 Chế độ Trẻ em đang bật — Đã ẩn toàn bộ phim 16+/18+
+            </div>
           </div>
-          <select id="filter-genre" onchange="applyFilters()" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
-            <option value="">Tất cả thể loại</option>
-          </select>
-          <select id="filter-year" onchange="applyFilters()" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
-            <option value="">Tất cả năm</option>
-          </select>
-          <select id="filter-type" onchange="applyFilters(1)" class="bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
-            <option value="">Tất cả danh mục</option>
-            <option value="phim-moi-cap-nhat">🔥 Phim Mới Cập Nhật</option>
-            <option value="phim-le">🎬 Phim Lẻ (Movie)</option>
-            <option value="phim-bo">📺 Phim Bộ (Series)</option>
-            <option value="hoat-hinh">🎌 Anime & Hoạt Hình</option>
-            <option value="phim-thuyet-minh">🎙️ Phim Thuyết Minh</option>
-            <option value="phim-long-tieng">🔊 Phim Lồng Tiếng</option>
-            <option value="tv-shows">🌟 TV Shows</option>
-            <option value="nguonc">🌐 Kho Nguồn 2 (NguonC)</option>
-            <option value="d1">⭐ Kho Nội Bộ D1 (Skip Intro)</option>
-          </select>
-          <button id="filter-reset-btn" onclick="resetFilters()" class="hidden px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200">
-            <i class="fa-solid fa-rotate-left mr-1"></i>Về Trang Chủ
-          </button>
-          <div id="kids-mode-banner" class="hidden ml-auto px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-extrabold">
-            🧸 Chế độ Trẻ em đang bật — Đã ẩn toàn bộ phim 16+/18+
+
+          <!-- Quick Country Filter Chips -->
+          <div id="country-quick-bar" class="flex items-center gap-1.5 overflow-x-auto pt-2.5 border-t border-white/5 no-scrollbar">
+            <span class="text-[11px] font-bold text-zinc-400 shrink-0 mr-1"><i class="fa-solid fa-earth-asia text-[#e50914] mr-1"></i>Quốc gia:</span>
+            <button type="button" data-country="viet-nam" onclick="selectCountryChip('viet-nam')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇻🇳 Việt Nam</button>
+            <button type="button" data-country="han-quoc" onclick="selectCountryChip('han-quoc')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇰🇷 Hàn Quốc</button>
+            <button type="button" data-country="trung-quoc" onclick="selectCountryChip('trung-quoc')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇨🇳 Trung Quốc</button>
+            <button type="button" data-country="au-my" onclick="selectCountryChip('au-my')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇺🇸 Âu Mỹ</button>
+            <button type="button" data-country="nhat-ban" onclick="selectCountryChip('nhat-ban')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇯🇵 Nhật Bản</button>
+            <button type="button" data-country="thai-lan" onclick="selectCountryChip('thai-lan')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇹🇭 Thái Lan</button>
+            <button type="button" data-country="dai-loan" onclick="selectCountryChip('dai-loan')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇹🇼 Đài Loan</button>
+            <button type="button" data-country="hong-kong" onclick="selectCountryChip('hong-kong')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇭🇰 Hồng Kông</button>
+            <button type="button" data-country="an-do" onclick="selectCountryChip('an-do')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇮🇳 Ấn Độ</button>
+            <button type="button" data-country="anh" onclick="selectCountryChip('anh')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇬🇧 Anh</button>
+            <button type="button" data-country="phap" onclick="selectCountryChip('phap')" class="country-quick-chip shrink-0 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇫🇷 Pháp</button>
           </div>
         </div>
       </div>
@@ -660,6 +681,6 @@
     </div>
   </footer>
 
-  <script src="/public/app.js?v=26" defer></script>
+  <script src="/public/app.js?v=27" defer></script>
 </body>
 </html>

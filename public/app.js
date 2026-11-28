@@ -43,7 +43,7 @@ const state = {
   partyRoom: "",
   partyApplying: false,
   swrCache: new Map(),
-  gridState: { mode: "", slug: "", title: "", page: 1, genre: "", year: "" }
+  gridState: { mode: "", slug: "", title: "", page: 1, genre: "", country: "", year: "" }
 };
 
 // ==================== HELPERS & NORMALIZERS ====================
@@ -123,6 +123,7 @@ function isMovieAllowed(m) {
 
 function normalizeKkMovie(x) {
   const genres = (x.category || []).map(c => c.name || c).filter(Boolean);
+  const countries = (x.country || []).map(c => c.name || c).filter(Boolean);
   const rawSlug = x.slug || "";
   const isSeries = x.type === "series" || x.type === "hoathinh" || /tập/i.test(x.episode_current || "");
   return {
@@ -138,6 +139,7 @@ function normalizeKkMovie(x) {
     trailerUrl: "",
     releaseYear: parseInt(x.year || "2026", 10) || 2026,
     genres: genres.length ? genres : [x.lang || "Vietsub"],
+    countries,
     ageRating: /hoạt hình|gia đình|thiếu nhi/i.test(genres.join(" ")) ? "P" : "13+",
     type: isSeries ? "SERIES" : "MOVIE",
     quality: x.quality || "FHD",
@@ -571,8 +573,29 @@ const FALLBACK_GENRES = [
   { slug: "kinh-dien", name: "Kinh Điển" }, { slug: "hoat-hinh", name: "Hoạt Hình" }
 ];
 
+const FALLBACK_COUNTRIES = [
+  { slug: "viet-nam", name: "Việt Nam" }, { slug: "han-quoc", name: "Hàn Quốc" },
+  { slug: "trung-quoc", name: "Trung Quốc" }, { slug: "au-my", name: "Âu Mỹ" },
+  { slug: "nhat-ban", name: "Nhật Bản" }, { slug: "thai-lan", name: "Thái Lan" },
+  { slug: "dai-loan", name: "Đài Loan" }, { slug: "hong-kong", name: "Hồng Kông" },
+  { slug: "anh", name: "Anh" }, { slug: "phap", name: "Pháp" },
+  { slug: "an-do", name: "Ấn Độ" }, { slug: "duc", name: "Đức" },
+  { slug: "nga", name: "Nga" }, { slug: "uc", name: "Úc" },
+  { slug: "canada", name: "Canada" }, { slug: "tay-ban-nha", name: "Tây Ban Nha" },
+  { slug: "y", name: "Ý" }, { slug: "indonesia", name: "Indonesia" },
+  { slug: "philippines", name: "Philippines" }, { slug: "tho-nhi-ky", name: "Thổ Nhĩ Kỳ" },
+  { slug: "brazil", name: "Brazil" }, { slug: "mexico", name: "Mexico" },
+  { slug: "malaysia", name: "Malaysia" }, { slug: "quoc-gia-khac", name: "Quốc Gia Khác" }
+];
+
+const POPULAR_COUNTRY_ORDER = [
+  "viet-nam", "han-quoc", "trung-quoc", "au-my", "nhat-ban",
+  "thai-lan", "dai-loan", "hong-kong", "an-do", "anh", "phap"
+];
+
 async function populateGlobalFilters() {
   const gSel = document.getElementById("filter-genre");
+  const cSel = document.getElementById("filter-country");
   const ySel = document.getElementById("filter-year");
   if (gSel && gSel.options.length <= 1) {
     let list = [];
@@ -584,6 +607,25 @@ async function populateGlobalFilters() {
     if (!list.length) list = FALLBACK_GENRES;
     gSel.innerHTML = `<option value="">Tất cả ${list.length} thể loại</option>` +
       list.map(g => `<option value="${esc(g.slug)}">${esc(g.name)}</option>`).join("");
+  }
+  if (cSel && cSel.options.length <= 1) {
+    let list = [];
+    try {
+      const countries = await swrFetchJson(`${KK_API}/quoc-gia`, 3600000);
+      const raw = Array.isArray(countries) ? countries : (countries?.data?.items || countries?.items || []);
+      list = raw.filter(c => c && c.slug && c.name);
+    } catch {}
+    if (!list.length) list = FALLBACK_COUNTRIES;
+    list.sort((a, b) => {
+      const ia = POPULAR_COUNTRY_ORDER.indexOf(a.slug);
+      const ib = POPULAR_COUNTRY_ORDER.indexOf(b.slug);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.name.localeCompare(b.name, "vi");
+    });
+    cSel.innerHTML = `<option value="">🌍 Tất cả ${list.length} quốc gia</option>` +
+      list.map(c => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join("");
   }
   if (ySel && ySel.options.length <= 1) {
     let opts = `<option value="">Tất cả năm</option>`;
@@ -695,21 +737,55 @@ function renderHeroBanner(movie) {
 }
 
 // ==================== PAGINATED FULL CATALOG & COMBINED FILTERS ====================
+function syncCountryQuickChips(selectedSlug) {
+  document.querySelectorAll(".country-quick-chip").forEach(btn => {
+    const active = Boolean(selectedSlug) && btn.dataset.country === selectedSlug;
+    btn.classList.toggle("bg-[#e50914]", active);
+    btn.classList.toggle("border-[#e50914]", active);
+    btn.classList.toggle("text-white", active);
+    btn.classList.toggle("bg-zinc-900", !active);
+    btn.classList.toggle("border-white/10", !active);
+    btn.classList.toggle("text-zinc-300", !active);
+  });
+}
+
+function selectCountryChip(slug) {
+  const cSel = document.getElementById("filter-country");
+  if (!cSel) return;
+  const nextVal = cSel.value === slug ? "" : slug;
+  if (nextVal && !cSel.querySelector(`option[value="${nextVal}"]`)) {
+    const fallback = FALLBACK_COUNTRIES.find(c => c.slug === nextVal);
+    if (fallback) {
+      const opt = document.createElement("option");
+      opt.value = fallback.slug;
+      opt.textContent = fallback.name;
+      cSel.appendChild(opt);
+    }
+  }
+  cSel.value = nextVal;
+  applyFilters(1);
+}
+
 function openCatalogGrid(slug, title, page = 1) {
   navigateTo("/");
   document.getElementById("filter-type").value = slug;
   document.getElementById("filter-genre").value = "";
+  const cSel = document.getElementById("filter-country");
+  if (cSel) cSel.value = "";
   document.getElementById("filter-year").value = "";
-  state.gridState = { mode: "catalog", slug, title, page, genre: "", year: "" };
+  syncCountryQuickChips("");
+  state.gridState = { mode: "catalog", slug, title, page, genre: "", country: "", year: "" };
   loadFilteredGrid();
 }
 
 function applyFilters(page = 1) {
   const genre = document.getElementById("filter-genre").value;
+  const country = document.getElementById("filter-country")?.value || "";
   const year = document.getElementById("filter-year").value;
   const cat = document.getElementById("filter-type").value;
-  const hasFilter = Boolean(genre || year || cat);
+  const hasFilter = Boolean(genre || country || year || cat);
 
+  syncCountryQuickChips(country);
   document.getElementById("filter-reset-btn").classList.toggle("hidden", !hasFilter);
   document.getElementById("filtered-grid-section").classList.toggle("hidden", !hasFilter);
   document.getElementById("home-rows-section").classList.toggle("hidden", hasFilter);
@@ -718,9 +794,10 @@ function applyFilters(page = 1) {
   const titleParts = [];
   if (cat) titleParts.push(document.querySelector(`#filter-type option[value="${cat}"]`)?.textContent || cat);
   if (genre) titleParts.push(document.querySelector(`#filter-genre option[value="${genre}"]`)?.textContent || genre);
+  if (country) titleParts.push("🌍 " + (document.querySelector(`#filter-country option[value="${country}"]`)?.textContent || country));
   if (year) titleParts.push("Năm " + year);
 
-  state.gridState = { mode: "filter", slug: cat, title: titleParts.join(" · ") || "Kho Phim", page, genre, year };
+  state.gridState = { mode: "filter", slug: cat, title: titleParts.join(" · ") || "Kho Phim", page, genre, country, year };
   loadFilteredGrid();
 }
 
@@ -731,7 +808,7 @@ function changeGridPage(delta) {
 }
 
 async function loadFilteredGrid() {
-  const { slug, title, page, genre, year } = state.gridState;
+  const { slug, title, page, genre, country, year } = state.gridState;
   document.getElementById("filter-reset-btn").classList.remove("hidden");
   document.getElementById("filtered-grid-section").classList.remove("hidden");
   document.getElementById("home-rows-section").classList.add("hidden");
@@ -744,6 +821,9 @@ async function loadFilteredGrid() {
   window.scrollTo({ top: 380, behavior: "smooth" });
 
   let movies = [];
+  const yr = year ? `&year=${encodeURIComponent(year)}` : "";
+  const cn = country ? `&country=${encodeURIComponent(country)}` : "";
+  const gn = genre ? `&category=${encodeURIComponent(genre)}` : "";
   try {
     if (slug === "d1") {
       const qs = new URLSearchParams();
@@ -751,22 +831,37 @@ async function loadFilteredGrid() {
       if (isKidsActive()) qs.set("kids", "1");
       const { data } = await apiFetch(`/api/v1/movies?${qs.toString()}`);
       movies = data.movies || [];
+      if (country) {
+        const cName = (document.querySelector(`#filter-country option[value="${country}"]`)?.textContent || country).toLowerCase();
+        movies = movies.filter(m => {
+          const blob = [m.country, ...(m.countries || []), m.description, m.title].join(" ").toLowerCase();
+          return blob.includes(cName) || blob.includes(country);
+        });
+      }
     } else if (slug === "nguonc") {
-      movies = await fetchNcList(page);
+      if (country) {
+        const d = await swrFetchJson(`${NC_API}/films/quoc-gia/${encodeURIComponent(country)}?page=${page}`, 60000);
+        movies = (d.items || []).map(normalizeNcMovie).filter(isMovieAllowed);
+      } else {
+        movies = await fetchNcList(page);
+      }
+    } else if (slug) {
+      const url = (slug === "phim-moi-cap-nhat" && !country && !genre && !year)
+        ? `${KK_API}/danh-sach/phim-moi-cap-nhat-v3?page=${page}`
+        : `${KK_API}/v1/api/danh-sach/${encodeURIComponent(slug)}?page=${page}&limit=24${gn}${cn}${yr}`;
+      const d = await swrFetchJson(url, 60000);
+      movies = (d.items || d.data?.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
     } else if (genre) {
-      const yr = year ? `&year=${year}` : "";
-      const d = await swrFetchJson(`${KK_API}/v1/api/the-loai/${encodeURIComponent(genre)}?page=${page}&limit=24${yr}`, 60000);
+      const d = await swrFetchJson(`${KK_API}/v1/api/the-loai/${encodeURIComponent(genre)}?page=${page}&limit=24${cn}${yr}`, 60000);
       movies = (d.data?.items || d.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
-    } else if (year && !slug) {
+    } else if (country) {
+      const d = await swrFetchJson(`${KK_API}/v1/api/quoc-gia/${encodeURIComponent(country)}?page=${page}&limit=24${yr}`, 60000);
+      movies = (d.data?.items || d.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
+    } else if (year) {
       const d = await swrFetchJson(`${KK_API}/v1/api/nam/${encodeURIComponent(year)}?page=${page}&limit=24`, 60000);
       movies = (d.data?.items || d.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
     } else {
-      const catSlug = slug || "phim-moi-cap-nhat";
-      const yr = year ? `&year=${year}` : "";
-      const url = catSlug === "phim-moi-cap-nhat"
-        ? `${KK_API}/danh-sach/phim-moi-cap-nhat-v3?page=${page}`
-        : `${KK_API}/v1/api/danh-sach/${catSlug}?page=${page}&limit=24${yr}`;
-      const d = await swrFetchJson(url, 60000);
+      const d = await swrFetchJson(`${KK_API}/danh-sach/phim-moi-cap-nhat-v3?page=${page}`, 60000);
       movies = (d.items || d.data?.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
     }
   } catch (e) {
@@ -784,8 +879,11 @@ async function loadFilteredGrid() {
 
 function resetFilters() {
   document.getElementById("filter-genre").value = "";
+  const cSel = document.getElementById("filter-country");
+  if (cSel) cSel.value = "";
   document.getElementById("filter-year").value = "";
   document.getElementById("filter-type").value = "";
+  syncCountryQuickChips("");
   document.getElementById("filter-reset-btn").classList.add("hidden");
   document.getElementById("filtered-grid-section").classList.add("hidden");
   document.getElementById("home-rows-section").classList.remove("hidden");
