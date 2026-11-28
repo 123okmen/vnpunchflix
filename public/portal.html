@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VNPunchFlix — Cổng Giải Trí & Thể Thao Tổng Hợp</title>
+  <meta name="description" content="Cổng chọn nhanh các nền tảng độc lập: Xem Phim VNPunchFlix Full HD, Thể Thao & Bóng Đá AI Live, và Quyền PV Fitness Gym." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: #06070c;
+      background-image:
+        radial-gradient(ellipse 65% 45% at 15% 0%, rgba(229, 9, 20, 0.16), transparent 65%),
+        radial-gradient(ellipse 55% 40% at 85% 5%, rgba(16, 185, 129, 0.14), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 50% 100%, rgba(245, 158, 11, 0.12), transparent 65%);
+      color: #f4f4f8;
+    }
+    .portal-card {
+      background: linear-gradient(165deg, rgba(20, 22, 34, 0.92), rgba(11, 12, 20, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.28s ease;
+    }
+    .portal-card:hover {
+      transform: translateY(-6px);
+    }
+    .card-cinema:hover {
+      border-color: rgba(229, 9, 20, 0.6);
+      box-shadow: 0 22px 50px -12px rgba(229, 9, 20, 0.32);
+    }
+    .card-sports:hover {
+      border-color: rgba(16, 185, 129, 0.6);
+      box-shadow: 0 22px 50px -12px rgba(16, 185, 129, 0.28);
+    }
+    .card-gym:hover {
+      border-color: rgba(245, 158, 11, 0.6);
+      box-shadow: 0 22px 50px -12px rgba(245, 158, 11, 0.26);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Real-Time Global Announcement Banner (Synced Live) -->
+  <div id="global-sync-banner" class="hidden bg-gradient-to-r from-[#e50914]/90 via-purple-700/90 to-indigo-700/90 border-b border-white/15 text-white text-xs font-bold">
+    <div class="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-300 shrink-0"></span>
+        <span id="global-sync-text" class="truncate"></span>
+      </div>
+      <button type="button" onclick="document.getElementById('global-sync-banner').classList.add('hidden')" class="text-white/80 hover:text-white shrink-0 px-1.5" aria-label="Đóng thông báo">✕</button>
+    </div>
+  </div>
+
+  <!-- Clean Minimal Header -->
+  <header class="border-b border-white/5 bg-[#06070c]/80 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5 font-extrabold text-lg sm:text-xl tracking-tight whitespace-nowrap">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#e50914] to-rose-600 flex items-center justify-center text-white text-sm shadow-lg shadow-red-600/30">
+          <i class="fa-solid fa-play"></i>
+        </span>
+        <span id="portal-brand-name">VN<span class="text-[#e50914]">PUNCHFLIX</span></span>
+      </a>
+      <div class="flex items-center gap-2 text-[11px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 rounded-full whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Cloudflare Edge • 0% Quảng Cáo</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Portal Selection Stage -->
+  <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-12 sm:py-16 flex flex-col justify-center">
+    <div class="text-center max-w-2xl mx-auto space-y-4 mb-12">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-extrabold text-zinc-300 uppercase tracking-wider">
+        <i class="fa-solid fa-sparkles text-[#e50914]"></i> Hệ Sinh Thái Độc Lập • Tải Siêu Nhanh
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12] text-white">
+        Bạn Muốn Trải Nghiệm <span class="bg-gradient-to-r from-[#e50914] via-amber-400 to-emerald-400 bg-clip-text text-transparent">Không Gian Nào</span> Hôm Nay?
+      </h1>
+      <p class="text-sm sm:text-base text-zinc-400 leading-relaxed">
+        Mỗi nền tảng được tách riêng độc lập để tối ưu tốc độ tải trang, mượt mà trên mọi thiết bị di động & máy tính.
+      </p>
+    </div>
+
+    <!-- 3 Separated Platforms Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <!-- CARD 1: XEM PHIM (CINEMA) -->
+      <article class="portal-card card-cinema rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6 relative overflow-hidden">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-[#e50914]/20 border border-[#e50914]/40 text-[#ff3b45] flex items-center justify-center text-2xl shadow-lg shadow-red-600/20">
+              <i class="fa-solid fa-clapperboard"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[#e50914]/15 border border-[#e50914]/35 text-red-300 text-[10px] font-extrabold uppercase tracking-wider">Full HD · HLS</span>
+          </div>
+          <div class="space-y-2">
+            <h2 class="text-2xl font-extrabold text-white tracking-tight">Xem Phim</h2>
+            <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              Kho phim bộ, phim lẻ, Anime & chiếu rạp Vietsub / Thuyết minh cập nhật liên tục. Hỗ trợ <strong class="text-zinc-200">Xem Chung gọi Video thấy mặt nhau</strong>, đa hồ sơ & chế độ trẻ em.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-bold text-zinc-300">
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">🎬 Phim Bộ & Lẻ</span>
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">📹 Xem Chung Call</span>
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">🧸 Chế Độ Trẻ Em</span>
+          </div>
+        </div>
+        <div class="space-y-2.5 pt-2">
+          <a href="https://vnpunchflix-cinema.pages.dev/" class="w-full py-3.5 px-4 rounded-2xl bg-[#e50914] hover:bg-[#ff1e29] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-xl shadow-red-600/25 transition-colors">
+            <i class="fa-solid fa-play"></i><span>Mở Web Xem Phim</span><i class="fa-solid fa-arrow-right text-xs ml-1"></i>
+          </a>
+          <a href="https://vnpunchflix-cinema.pages.dev/classic" class="w-full py-2.5 px-4 rounded-xl bg-purple-600/15 hover:bg-purple-600/30 border border-purple-400/30 text-purple-200 font-bold text-xs flex items-center justify-center gap-2 transition-colors">
+            <i class="fa-solid fa-video"></i><span>Phòng Xem Chung Video Party</span>
+          </a>
+        </div>
+      </article>
+
+      <!-- CARD 2: BÓNG ĐÁ & THỂ THAO AI -->
+      <article class="portal-card card-sports rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6 relative overflow-hidden">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-2xl shadow-lg shadow-emerald-600/20">
+              <i class="fa-solid fa-futbol"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider">LIVE 24/7</span>
+          </div>
+          <div class="space-y-2">
+            <h2 class="text-2xl font-extrabold text-white tracking-tight">Bóng Đá & Thể Thao AI</h2>
+            <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              Tỷ số thời gian thực từ ESPN cho Ngoại Hạng Anh, C1, La Liga, Serie A, NBA... Tích hợp <strong class="text-zinc-200">Bình Luận Viên AI tiếng Việt</strong> trực tiếp kèm giọng đọc tự động.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-bold text-zinc-300">
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">⚽ 7 Giải Đấu Lớn</span>
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">🎙️ BLV AI Live</span>
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">📺 Xem Highlight</span>
+          </div>
+        </div>
+        <div class="pt-2">
+          <a href="https://vnpunchflix-sports.pages.dev/" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/25 transition-colors">
+            <i class="fa-solid fa-trophy"></i><span>Mở Web Bóng Đá AI</span><i class="fa-solid fa-arrow-right text-xs ml-1"></i>
+          </a>
+        </div>
+      </article>
+
+      <!-- CARD 3: GYM / FITNESS -->
+      <article class="portal-card card-gym rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6 relative overflow-hidden">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center text-2xl shadow-lg shadow-amber-600/20">
+              <i class="fa-solid fa-dumbbell"></i>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">Overall 2025</span>
+          </div>
+          <div class="space-y-2">
+            <h2 class="text-2xl font-extrabold text-white tracking-tight">Quyền PV Gym & Fitness</h2>
+            <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              Huấn luyện hình thể khoa học cùng <strong class="text-zinc-200">Overall Men's Physique Phạm Văn Quyền</strong> tại Anya Fitness. Kho video kỹ thuật YouTube & lộ trình 12 tuần 1:1.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px] font-bold text-zinc-300">
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">💪 Lộ Trình 12 Tuần</span>
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">🎬 6 Video Kỹ Thuật</span>
+            <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">📩 Coaching 1:1</span>
+          </div>
+        </div>
+        <div class="pt-2">
+          <a href="https://vnpunchflix-gym.pages.dev/" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-zinc-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-xl shadow-amber-500/20 transition-opacity">
+            <i class="fa-solid fa-fire"></i><span>Mở Web Tập Gym</span><i class="fa-solid fa-arrow-right text-xs ml-1"></i>
+          </a>
+        </div>
+      </article>
+
+    </div>
+  </main>
+
+  <!-- Clean Public Footer (Zero Admin Links) -->
+  <footer class="border-t border-white/5 py-6 text-center text-xs text-zinc-500">
+    <div class="max-w-6xl mx-auto px-4 flex flex-wrap items-center justify-between gap-3">
+      <span>© 2026 <strong class="text-zinc-300">VNPunchFlix Ecosystem</strong> — Nền Tảng Giải Trí & Thể Thao Tốc Độ Cao</span>
+      <div class="flex flex-wrap items-center gap-4 font-bold">
+        <a href="https://vnpunchflix-cinema.pages.dev/" class="hover:text-white transition-colors">Xem Phim</a>
+        <a href="https://vnpunchflix-sports.pages.dev/" class="hover:text-emerald-400 transition-colors">Bóng Đá AI</a>
+        <a href="https://vnpunchflix-gym.pages.dev/" class="hover:text-amber-400 transition-colors">Gym</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    async function syncPortalConfig() {
+      try {
+        const r = await fetch("/api/hub/live-config", { cache: "no-store" });
+        if (!r.ok) return;
+        const d = await r.json();
+        const cfg = d && d.config;
+        if (!cfg) return;
+        const banner = document.getElementById("global-sync-banner");
+        const txt = document.getElementById("global-sync-text");
+        if (!banner || !txt) return;
+        const msg = cfg.maintenance_mode
+          ? ("🛠️ HỆ THỐNG ĐANG BẢO TRÌ NÂNG CẤP — " + (cfg.global_announcement || "Vui lòng quay lại sau ít phút."))
+          : (cfg.announcement_active ? String(cfg.global_announcement || "").trim() : "");
+        if (msg) {
+          txt.textContent = msg;
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+        }
+      } catch {}
+    }
+    syncPortalConfig();
+    setInterval(syncPortalConfig, 30000);
+  </script>
+</body>
+</html>

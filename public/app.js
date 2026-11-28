@@ -273,11 +273,13 @@ function updateNavbarAuthUI() {
     logoutBtn.classList.add("flex");
     profBtn.classList.remove("hidden");
     profBtn.classList.add("flex");
-    if (state.user.role === "ADMIN") {
-      adminBtn.classList.remove("hidden");
-      adminBtn.classList.add("flex");
-    } else {
-      adminBtn.classList.add("hidden");
+    if (adminBtn) {
+      if (state.user.role === "ADMIN") {
+        adminBtn.classList.remove("hidden");
+        adminBtn.classList.add("flex");
+      } else {
+        adminBtn.classList.add("hidden");
+      }
     }
     if (state.activeProfile) {
       document.getElementById("nav-profile-avatar").textContent = state.activeProfile.avatar || "🎬";
@@ -295,7 +297,7 @@ function updateNavbarAuthUI() {
     loginBtn.classList.remove("hidden");
     logoutBtn.classList.add("hidden");
     profBtn.classList.add("hidden");
-    adminBtn.classList.add("hidden");
+    adminBtn?.classList.add("hidden");
     kidsBanner?.classList.add("hidden");
   }
 }
