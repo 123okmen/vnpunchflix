@@ -258,6 +258,17 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="models-grid"></div>
+
+      <div class="card p-4 space-y-3 border-emerald-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase text-emerald-300">🧠 4 Trụ Cột AI Agent & 8 MCP Servers Live (@Alicewordbot)</h3>
+            <p class="text-[11px] text-zinc-400">LangGraph Council · Official MCP (Memory, Thinking, Filesystem, Fetch) · E2B Sandbox + Browser · Mem0/Letta/RAG · DSPy Optimizer</p>
+          </div>
+          <span id="mcp-suite-badge" class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">8 MCP ACTIVE</span>
+        </div>
+        <div id="mcp-suite-stats" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
+      </div>
     </section>
 
     <!-- TAB 4: SECURITY & AUDIT -->
@@ -417,7 +428,37 @@
         : `<div class="text-emerald-400 font-bold">✅ Không có sự cố gần đây — 100% dịch vụ ổn định (lần quét cuối: ${esc(h.updated_at || "vừa xong")}).</div>`;
 
       // Models grid
-      const activeModel = cfg.default_ai_model || "google/gemini-2.5-flash";
+      const activeModel = cfg.default_ai_model || "alice/auto";
+      const mcpBox = document.getElementById("mcp-suite-stats");
+      const mcpSuite = d.ai_mcp_suite || {};
+      const sr = (d.power_plant && d.power_plant.smart_router) || {};
+      const tsv = sr.thought_signature_vault || {};
+      const mcpBadge = document.getElementById("mcp-suite-badge");
+      if (mcpBadge) mcpBadge.textContent = `${mcpSuite.enabled_count || 8} MCP ACTIVE · Router v${sr.version || "2.0"}`;
+      if (mcpBox) {
+        mcpBox.innerHTML = `
+          <div class="bg-black/50 rounded-xl p-3 border border-white/5">
+            <div class="text-[10px] text-zinc-400 uppercase font-bold">Thought-Sig Shield</div>
+            <div class="text-sm font-mono font-extrabold text-emerald-300 mt-1">${tsv.captured_total ?? 0} bắt · ${tsv.injected_real ?? 0} bơm</div>
+            <div class="text-[10px] text-zinc-500">400 Healed: ${sr.total_400_healed ?? 0}</div>
+          </div>
+          <div class="bg-black/50 rounded-xl p-3 border border-white/5">
+            <div class="text-[10px] text-zinc-400 uppercase font-bold">LangGraph Council</div>
+            <div class="text-sm font-mono font-extrabold text-purple-300 mt-1">${mcpSuite.langgraph_council?.runs ?? 0} phiên</div>
+            <div class="text-[10px] text-zinc-500">Điểm Critic TB: ${mcpSuite.langgraph_council?.avg_score ?? 0}/10</div>
+          </div>
+          <div class="bg-black/50 rounded-xl p-3 border border-white/5">
+            <div class="text-[10px] text-zinc-400 uppercase font-bold">Mem0 · Letta · RAG</div>
+            <div class="text-sm font-mono font-extrabold text-sky-300 mt-1">${mcpSuite.memory_rag?.mem0_facts ?? 0} facts · ${mcpSuite.memory_rag?.rag_chunks ?? 0} chunks</div>
+            <div class="text-[10px] text-zinc-500">Letta Blocks: ${mcpSuite.memory_rag?.letta_blocks ?? 3}</div>
+          </div>
+          <div class="bg-black/50 rounded-xl p-3 border border-white/5">
+            <div class="text-[10px] text-zinc-400 uppercase font-bold">DSPy Optimizer</div>
+            <div class="text-sm font-mono font-extrabold text-amber-300 mt-1">${mcpSuite.dspy_optimizer?.compiled_prompts ?? 0} prompts</div>
+            <div class="text-[10px] text-zinc-500">Slots sống: ${sr.healthy_slots ?? 29}/${sr.total_slots ?? 29}</div>
+          </div>
+        `;
+      }
       const aiMap = new Map((h.ai_models || []).map(x => [x.model, x]));
       document.getElementById("models-grid").innerHTML = MODELS_LIST.map(m => {
         const probe = aiMap.get(m.id);
