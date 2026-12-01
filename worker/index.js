@@ -12,9 +12,12 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/8633c1c0f1f60edca61b449862fbb3f73c60778c";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/b55eb8260f0ef83029b2c8a642d9482d4f4aa396";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
-const CACHE_VER = "v31";
+const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v1.0.0/VNPunchFlix-TV-v1.0.apk";
+const TV_APK_FILENAME = "VNPunchFlix-TV-v1.0.apk";
+const TV_APK_VERSION = "1.0.0";
+const CACHE_VER = "v32";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -1301,6 +1304,51 @@ export default {
       return new Response(originResp.body, {
         status: originResp.status,
         headers: buildSecurityHeaders(path, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, { "X-CF-Colo": colo })
+      });
+    }
+
+    // 5.5. Direct Edge-Cached Android TV APK Download (/VNPunchFlix-TV.apk, /apk, /tv.apk)
+    const lowerPath = path.toLowerCase();
+    if (lowerPath === "/vnpunchflix-tv.apk" || lowerPath === "/apk" || lowerPath === "/apk/" || lowerPath === "/tv.apk" || lowerPath === "/app.apk") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+      const apkCache = caches.default;
+      const apkCacheKey = new Request(`${url.origin}/VNPunchFlix-TV.apk?v=${TV_APK_VERSION}&cv=${CACHE_VER}`, { method: "GET" });
+      const bypassApk = url.searchParams.get("nocache") === "1";
+      let apkResp = !bypassApk ? await apkCache.match(apkCacheKey) : null;
+      let cacheStatus = "HIT";
+      if (!apkResp) {
+        cacheStatus = "MISS";
+        const ghResp = await fetch(TV_APK_RELEASE_URL, {
+          method: "GET",
+          redirect: "follow",
+          headers: { "User-Agent": "VNPunchFlix-Edge/1.0" }
+        });
+        if (!ghResp.ok) {
+          return Response.redirect(TV_APK_RELEASE_URL, 302);
+        }
+        const apkBuf = await ghResp.arrayBuffer();
+        apkResp = new Response(apkBuf, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/vnd.android.package-archive",
+            "Content-Disposition": `attachment; filename="${TV_APK_FILENAME}"`,
+            "Content-Length": String(apkBuf.byteLength),
+            "Cache-Control": "public, max-age=3600, s-maxage=3600",
+            "Accept-Ranges": "bytes",
+            "X-APK-Version": TV_APK_VERSION
+          }
+        });
+        ctx.waitUntil(apkCache.put(apkCacheKey, apkResp.clone()));
+      }
+      const outHeaders = buildSecurityHeaders(path, apkResp.headers, {
+        "X-CF-Edge-Cache": cacheStatus,
+        "X-CF-Colo": colo
+      });
+      return new Response(request.method === "HEAD" ? null : apkResp.body, {
+        status: 200,
+        headers: outHeaders
       });
     }
 
