@@ -20,7 +20,7 @@ const TV_APK_VERSION = "2.0.0";
 const TV_APK_VERSION_CODE = 2;
 const TV_APK_SHA256 = "df670bb9a145097f82574f5b1ede185a874301f580673c83ddae5e9252674b6e";
 const TV_APK_SIZE = 33361;
-const TV_UI_VERSION = "2.0.1";
+const TV_UI_VERSION = "2.0.0";
 const CACHE_VER = "v36";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
