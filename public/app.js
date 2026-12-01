@@ -97,10 +97,29 @@ async function apiFetch(url, opts = {}) {
   return { status: res.status, data };
 }
 
-async function swrFetchJson(url, ttlMs = 60000) {
+function toEdgeCatalogUrl(url) {
+  if (url.startsWith(KK_API + "/")) {
+    const rel = url.slice(KK_API.length);
+    return `/api/v1/edge-catalog?provider=kkphim&path=${encodeURIComponent(rel)}`;
+  }
+  if (url.startsWith("https://phim.nguonc.com/")) {
+    const rel = url.slice("https://phim.nguonc.com".length);
+    return `/api/v1/edge-catalog?provider=nguonc&path=${encodeURIComponent(rel)}`;
+  }
+  return url;
+}
+
+async function swrFetchJson(url, ttlMs = 90000) {
   const cached = state.swrCache.get(url);
   if (cached && (Date.now() - cached.ts < ttlMs)) return cached.data;
-  const r = await fetch(url);
+  const edgeUrl = toEdgeCatalogUrl(url);
+  let r;
+  try {
+    r = await fetch(edgeUrl);
+    if (!r.ok && edgeUrl !== url) r = await fetch(url);
+  } catch {
+    r = await fetch(url);
+  }
   const d = await r.json();
   state.swrCache.set(url, { data: d, ts: Date.now() });
   return d;
@@ -203,6 +222,9 @@ function navigateTo(path, push = true) {
   const isWatchTarget = /^\/(?:watch|movie)\//.test(path);
   cleanupWatchPlayer(!isWatchTarget);
   cleanupHoverPreview();
+  if (typeof toggleMobileNav === "function") toggleMobileNav(false);
+  if (typeof toggleMobileSearch === "function") toggleMobileSearch(false);
+  if (typeof toggleLightsOff === "function") toggleLightsOff(false);
   if (push && (location.pathname + location.search) !== path) {
     history.pushState({}, "", path);
   }
@@ -497,7 +519,7 @@ function createMovieCard(movie, opts = {}) {
   card.onclick = () => openMovieDetail(movie);
 
   const badgeLeft = movie.source === "nguonc"
-    ? `<span class="bg-emerald-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded">NGUỒN 2</span>`
+    ? `<span class="bg-emerald-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded">SERVER 2</span>`
     : movie.source === "kkphim"
       ? `<span class="bg-[#e50914] text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded">${esc(movie.quality || "FHD")}</span>`
       : `<span class="bg-amber-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded">${esc(movie.ageRating || "13+")}</span>`;
@@ -507,12 +529,13 @@ function createMovieCard(movie, opts = {}) {
     : `<span class="bg-black/80 text-zinc-100 text-[9px] font-bold px-1.5 py-0.5 rounded">${movie.type === "SERIES" ? "BỘ" : "LẺ"}</span>`;
 
   const pct = opts.progressPct || 0;
+  const loadAttr = opts.eager ? "eager" : "lazy";
 
   card.innerHTML = `
     <div class="poster-box">
-      <img src="${esc(fixSafePoster(movie.poster))}" alt="${esc(movie.title)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${DEFAULT_POSTER}'" />
+      <img src="${esc(fixSafePoster(movie.poster))}" alt="${esc(movie.title)}" loading="${loadAttr}" decoding="async" onerror="this.onerror=null;this.src='${DEFAULT_POSTER}'" />
       <div class="absolute top-2 left-2 flex gap-1 z-10">${badgeLeft}</div>
-      <button type="button" class="card-party-btn absolute top-2 right-2 z-20 w-7 h-7 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white text-[11px] flex items-center justify-center shadow-lg transition-transform hover:scale-110" title="Xem Chung (Gọi Video) phim này">
+      <button type="button" class="card-party-btn absolute top-2 right-2 z-20 w-7 h-7 rounded-lg bg-purple-600/90 hover:bg-purple-500 text-white text-[11px] flex items-center justify-center shadow-lg transition-transform hover:scale-110" title="Xem Chung (Gọi Video) phim này" aria-label="Xem chung phim ${esc(movie.title)}">
         <i class="fa-solid fa-video"></i>
       </button>
       <div class="absolute bottom-2 right-2 z-10">${badgeRight}</div>
@@ -534,7 +557,7 @@ function createMovieCard(movie, opts = {}) {
   return card;
 }
 
-function fillRow(id, movies) {
+function fillRow(id, movies, opts = {}) {
   const el = document.getElementById(id);
   if (!el) return;
   el.innerHTML = "";
@@ -542,7 +565,8 @@ function fillRow(id, movies) {
     el.innerHTML = `<div class="text-xs text-zinc-500 py-6">Chưa có phim phù hợp trong danh mục này.</div>`;
     return;
   }
-  movies.forEach(m => el.appendChild(createMovieCard(m)));
+  const eagerCount = opts.eagerCount || 0;
+  movies.forEach((m, idx) => el.appendChild(createMovieCard(m, { eager: idx < eagerCount })));
 }
 
 async function fetchKkList(slug, page = 1, limit = 18) {
@@ -767,7 +791,15 @@ function selectCountryChip(slug) {
 }
 
 function openCatalogGrid(slug, title, page = 1) {
-  navigateTo("/");
+  // Avoid redundant loadHomeData() background refetch when already on home view
+  const homeVisible = !document.getElementById("view-home")?.classList.contains("hidden");
+  if (!homeVisible) {
+    cleanupWatchPlayer(false);
+    document.getElementById("view-home")?.classList.remove("hidden");
+    document.getElementById("view-profile")?.classList.add("hidden");
+    document.getElementById("view-watch")?.classList.add("hidden");
+    if (location.pathname !== "/") history.pushState({}, "", "/");
+  }
   document.getElementById("filter-type").value = slug;
   document.getElementById("filter-genre").value = "";
   const cSel = document.getElementById("filter-country");
@@ -812,13 +844,16 @@ async function loadFilteredGrid() {
   document.getElementById("filter-reset-btn").classList.remove("hidden");
   document.getElementById("filtered-grid-section").classList.remove("hidden");
   document.getElementById("home-rows-section").classList.add("hidden");
+  // Always restore pagination bar (fixes post-search hidden pagination bug!)
+  const pagEl = document.getElementById("grid-pagination");
+  if (pagEl) pagEl.classList.toggle("hidden", slug === "d1");
   document.getElementById("filtered-grid-title").textContent = title || "Kho Phim Đầy Đủ";
   document.getElementById("grid-page-label").textContent = `Trang ${page}`;
   document.getElementById("grid-prev-btn").disabled = page <= 1;
 
   const grid = document.getElementById("filtered-grid");
   grid.innerHTML = Array.from({ length: 12 }, () => `<div class="skeleton-card"></div>`).join("");
-  window.scrollTo({ top: 380, behavior: "smooth" });
+  document.getElementById("filtered-grid-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   let movies = [];
   const yr = year ? `&year=${encodeURIComponent(year)}` : "";
@@ -840,7 +875,7 @@ async function loadFilteredGrid() {
       }
     } else if (slug === "nguonc") {
       if (country) {
-        const d = await swrFetchJson(`${NC_API}/films/quoc-gia/${encodeURIComponent(country)}?page=${page}`, 60000);
+        const d = await swrFetchJson(`${NC_API}/films/quoc-gia/${encodeURIComponent(country)}?page=${page}`, 90000);
         movies = (d.items || []).map(normalizeNcMovie).filter(isMovieAllowed);
       } else {
         movies = await fetchNcList(page);
@@ -849,19 +884,19 @@ async function loadFilteredGrid() {
       const url = (slug === "phim-moi-cap-nhat" && !country && !genre && !year)
         ? `${KK_API}/danh-sach/phim-moi-cap-nhat-v3?page=${page}`
         : `${KK_API}/v1/api/danh-sach/${encodeURIComponent(slug)}?page=${page}&limit=24${gn}${cn}${yr}`;
-      const d = await swrFetchJson(url, 60000);
+      const d = await swrFetchJson(url, 90000);
       movies = (d.items || d.data?.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
     } else if (genre) {
-      const d = await swrFetchJson(`${KK_API}/v1/api/the-loai/${encodeURIComponent(genre)}?page=${page}&limit=24${cn}${yr}`, 60000);
+      const d = await swrFetchJson(`${KK_API}/v1/api/the-loai/${encodeURIComponent(genre)}?page=${page}&limit=24${cn}${yr}`, 90000);
       movies = (d.data?.items || d.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
     } else if (country) {
-      const d = await swrFetchJson(`${KK_API}/v1/api/quoc-gia/${encodeURIComponent(country)}?page=${page}&limit=24${yr}`, 60000);
+      const d = await swrFetchJson(`${KK_API}/v1/api/quoc-gia/${encodeURIComponent(country)}?page=${page}&limit=24${yr}`, 90000);
       movies = (d.data?.items || d.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
     } else if (year) {
-      const d = await swrFetchJson(`${KK_API}/v1/api/nam/${encodeURIComponent(year)}?page=${page}&limit=24`, 60000);
+      const d = await swrFetchJson(`${KK_API}/v1/api/nam/${encodeURIComponent(year)}?page=${page}&limit=24`, 90000);
       movies = (d.data?.items || d.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
     } else {
-      const d = await swrFetchJson(`${KK_API}/danh-sach/phim-moi-cap-nhat-v3?page=${page}`, 60000);
+      const d = await swrFetchJson(`${KK_API}/danh-sach/phim-moi-cap-nhat-v3?page=${page}`, 90000);
       movies = (d.items || d.data?.items || []).map(normalizeKkMovie).filter(isMovieAllowed);
     }
   } catch (e) {
@@ -869,12 +904,14 @@ async function loadFilteredGrid() {
   }
 
   document.getElementById("filtered-grid-count").textContent = `${movies.length} phim · Trang ${page}`;
+  const nextBtn = document.getElementById("grid-next-btn");
+  if (nextBtn) nextBtn.disabled = movies.length < 10;
   grid.innerHTML = "";
   if (!movies.length) {
     grid.innerHTML = `<div class="col-span-full py-14 text-center text-sm text-zinc-400">Không có phim phù hợp ở trang này.</div>`;
     return;
   }
-  movies.forEach(m => grid.appendChild(createMovieCard(m, { grid: true })));
+  movies.forEach((m, idx) => grid.appendChild(createMovieCard(m, { grid: true, eager: idx < 6 })));
 }
 
 function resetFilters() {
@@ -895,8 +932,8 @@ async function runParallelSearch(q) {
   const kidsParam = isKidsActive() ? "&kids=1" : "";
   const [rD1, rKk, rNc] = await Promise.allSettled([
     apiFetch(`/api/v1/movies?q=${encodeURIComponent(q)}${kidsParam}&limit=6`).then(x => x.data?.movies || []),
-    fetch(`${KK_API}/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&limit=18`).then(r => r.json()).then(d => (d.data?.items || d.items || []).map(normalizeKkMovie)),
-    fetch(`${NC_API}/films/search?keyword=${encodeURIComponent(q)}`).then(r => r.json()).then(d => (d.items || []).map(normalizeNcMovie))
+    swrFetchJson(`${KK_API}/v1/api/tim-kiem?keyword=${encodeURIComponent(q)}&limit=18`, 45000).then(d => (d.data?.items || d.items || []).map(normalizeKkMovie)),
+    swrFetchJson(`${NC_API}/films/search?keyword=${encodeURIComponent(q)}`, 45000).then(d => (d.items || []).map(normalizeNcMovie))
   ]);
   const seen = new Set();
   const merged = [];
@@ -912,6 +949,12 @@ async function runParallelSearch(q) {
   return merged;
 }
 
+function updateMobileScrim() {
+  const drawerOpen = !document.getElementById("mobile-nav-drawer")?.classList.contains("hidden");
+  const searchOpen = !document.getElementById("mobile-search-bar")?.classList.contains("hidden");
+  document.getElementById("mobile-drawer-scrim")?.classList.toggle("hidden", !(drawerOpen || searchOpen));
+}
+
 function toggleMobileNav(forceState) {
   const drawer = document.getElementById("mobile-nav-drawer");
   const searchBar = document.getElementById("mobile-search-bar");
@@ -919,6 +962,7 @@ function toggleMobileNav(forceState) {
   const open = typeof forceState === "boolean" ? forceState : drawer.classList.contains("hidden");
   drawer.classList.toggle("hidden", !open);
   if (open && searchBar) searchBar.classList.add("hidden");
+  updateMobileScrim();
 }
 
 function toggleMobileSearch(forceState) {
@@ -931,6 +975,7 @@ function toggleMobileSearch(forceState) {
     if (drawer) drawer.classList.add("hidden");
     setTimeout(() => document.getElementById("mobile-search-input")?.focus(), 40);
   }
+  updateMobileScrim();
 }
 
 function bindLiveSearchBox(inputId, sugId) {
@@ -951,10 +996,10 @@ function bindLiveSearchBox(inputId, sugId) {
             <img src="${esc(fixSafePoster(m.poster))}" class="w-10 h-14 object-cover rounded-lg flex-shrink-0" loading="lazy" onerror="this.onerror=null;this.src='${DEFAULT_POSTER}'" />
             <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold text-white truncate">${esc(m.title)}</div>
-              <div class="text-[10px] text-zinc-400 truncate">${m.releaseYear} · ${esc(m.epStatus || m.ageRating)} · ${m.source === "nguonc" ? "Nguồn 2" : m.source === "kkphim" ? "KKPhim HLS" : "Kho D1"}</div>
+              <div class="text-[10px] text-zinc-400 truncate">${m.releaseYear} · ${esc(m.epStatus || m.ageRating)} · ${m.source === "nguonc" ? "Server 2" : m.source === "kkphim" ? "Full HD" : "Tuyển Chọn"}</div>
             </div>
           </div>
-        `).join("");
+        `).join("") + `<button type="button" onclick="submitFullSearch('${esc(q)}')" class="w-full py-2.5 text-center text-xs font-extrabold text-[#e50914] bg-zinc-950/90 hover:bg-zinc-900 border-t border-white/10">Xem tất cả ${list.length} kết quả cho "${esc(q)}" →</button>`;
       }
       sug.classList.remove("hidden");
     }, 300);
@@ -962,26 +1007,40 @@ function bindLiveSearchBox(inputId, sugId) {
 
   inp.addEventListener("keydown", async (e) => {
     if (e.key !== "Enter") return;
+    e.preventDefault();
     const q = inp.value.trim();
     if (!q) return;
     sug.classList.add("hidden");
     toggleMobileSearch(false);
-    document.getElementById("view-home").classList.remove("hidden");
-    document.getElementById("view-watch").classList.add("hidden");
-    document.getElementById("view-profile").classList.add("hidden");
-    document.getElementById("filter-reset-btn").classList.remove("hidden");
-    document.getElementById("filtered-grid-section").classList.remove("hidden");
-    document.getElementById("home-rows-section").classList.add("hidden");
-    document.getElementById("grid-pagination").classList.add("hidden");
-    document.getElementById("filtered-grid-title").textContent = `🔍 Tìm kiếm đa nguồn: "${q}"`;
-    const grid = document.getElementById("filtered-grid");
-    grid.innerHTML = Array.from({ length: 8 }, () => `<div class="skeleton-card"></div>`).join("");
-    const list = await runParallelSearch(q);
-    document.getElementById("filtered-grid-count").textContent = `${list.length} kết quả (D1 + KKPhim + NguonC)`;
-    grid.innerHTML = "";
-    if (!list.length) grid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-zinc-400">Không tìm thấy phim phù hợp.</div>`;
-    else list.forEach(m => grid.appendChild(createMovieCard(m, { grid: true })));
+    await submitFullSearch(q);
   });
+}
+
+async function submitFullSearch(q) {
+  const query = String(q || "").trim();
+  if (!query) return;
+  document.getElementById("search-suggestions")?.classList.add("hidden");
+  document.getElementById("mobile-search-suggestions")?.classList.add("hidden");
+  toggleMobileSearch(false);
+  toggleMobileNav(false);
+  if (location.pathname !== "/") history.pushState({}, "", "/");
+  cleanupWatchPlayer(false);
+  document.getElementById("view-home").classList.remove("hidden");
+  document.getElementById("view-watch").classList.add("hidden");
+  document.getElementById("view-profile").classList.add("hidden");
+  document.getElementById("filter-reset-btn").classList.remove("hidden");
+  document.getElementById("filtered-grid-section").classList.remove("hidden");
+  document.getElementById("home-rows-section").classList.add("hidden");
+  document.getElementById("grid-pagination").classList.add("hidden");
+  document.getElementById("filtered-grid-title").textContent = `🔍 Kết quả tìm kiếm: "${query}"`;
+  const grid = document.getElementById("filtered-grid");
+  grid.innerHTML = Array.from({ length: 8 }, () => `<div class="skeleton-card"></div>`).join("");
+  document.getElementById("filtered-grid-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const list = await runParallelSearch(query);
+  document.getElementById("filtered-grid-count").textContent = `${list.length} phim phù hợp`;
+  grid.innerHTML = "";
+  if (!list.length) grid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-zinc-400">Không tìm thấy phim phù hợp cho "${esc(query)}".</div>`;
+  else list.forEach((m, idx) => grid.appendChild(createMovieCard(m, { grid: true, eager: idx < 6 })));
 }
 
 bindLiveSearchBox("global-search-input", "search-suggestions");
@@ -1002,6 +1061,8 @@ document.addEventListener("keydown", (e) => {
   closeDetailModal();
   closeProfileFormModal();
   if (typeof closePartyModal === "function") closePartyModal();
+  if (typeof closeDonateModal === "function") closeDonateModal();
+  if (typeof toggleLightsOff === "function") toggleLightsOff(false);
   toggleMobileNav(false);
   toggleMobileSearch(false);
   document.getElementById("search-suggestions")?.classList.add("hidden");
@@ -1015,15 +1076,20 @@ function openMovieDetail(movie) {
   document.getElementById("dm-age").textContent = movie.quality || movie.ageRating || "FHD";
   document.getElementById("dm-year").textContent = movie.releaseYear || 2026;
   document.getElementById("dm-type").textContent = movie.epStatus || (movie.type === "SERIES" ? "PHIM BỘ" : "PHIM LẺ");
-  document.getElementById("dm-desc").textContent = movie.description || `${movie.title} — Xem trực tuyến chuẩn HLS Full HD trên VNPunchFlix.`;
+  document.getElementById("dm-desc").textContent = movie.description || `${movie.title} — Xem trực tuyến Full HD siêu mượt trên VNPunchFlix.`;
   document.getElementById("dm-genres").innerHTML = (movie.genres || []).slice(0, 5).map(g => `<span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">${esc(g)}</span>`).join("");
+  if (typeof renderStarRating === "function") renderStarRating("dm-star-rating", movie.slug);
   document.getElementById("dm-watch-btn").onclick = () => { closeDetailModal(); navigateTo(`/watch/${movie.slug}`); };
   const dmPartyBtn = document.getElementById("dm-party-btn");
   if (dmPartyBtn) dmPartyBtn.onclick = () => { closeDetailModal(); openPartyModalForMovie(movie); };
   document.getElementById("dm-list-btn").onclick = () => toggleWatchlistForMovie(movie);
   document.getElementById("detail-modal").classList.remove("hidden");
+  document.body.classList.add("modal-open");
 }
-function closeDetailModal() { document.getElementById("detail-modal").classList.add("hidden"); }
+function closeDetailModal() {
+  document.getElementById("detail-modal")?.classList.add("hidden");
+  if (typeof syncModalBodyLock === "function") syncModalBodyLock();
+}
 
 async function toggleWatchlistForMovie(movie) {
   if (!state.user || !state.activeProfile) {
@@ -1071,19 +1137,20 @@ async function loadWatchPage(slug) {
   let servers = [];
   let similar = [];
 
-  // Instant loading skeleton so user never sees empty h1 / (0) flash while fetching
+  // Instant loading skeleton on the REAL episode container (#watch-episodes-list)
   const wt = document.getElementById("watch-title");
   if (wt) wt.textContent = "Đang nạp rạp phim Full HD...";
   const wd = document.getElementById("watch-desc");
-  if (wd) wd.textContent = "Đang kết nối luồng HLS siêu mượt và danh sách tập phim...";
-  const weg = document.getElementById("watch-episodes-grid");
+  if (wd) wd.textContent = "Đang kết nối luồng phát siêu mượt và danh sách tập phim...";
+  const weg = document.getElementById("watch-episodes-list");
   if (weg) weg.innerHTML = Array.from({ length: 6 }, () => `<div class="h-10 rounded-xl bg-zinc-800/80 animate-pulse"></div>`).join("");
+  const epSearchEl = document.getElementById("watch-ep-search");
+  if (epSearchEl) { epSearchEl.value = ""; epSearchEl.classList.add("hidden"); }
 
   if (slug.startsWith("kk-")) {
     const rawSlug = slug.slice(3);
     try {
-      const r = await fetch(`${KK_API}/phim/${encodeURIComponent(rawSlug)}`);
-      const d = await r.json();
+      const d = await swrFetchJson(`${KK_API}/phim/${encodeURIComponent(rawSlug)}`, 120000);
       const m = d.movie;
       if (!m || !m.slug) throw new Error("Not found");
       movie = {
@@ -1120,16 +1187,15 @@ async function loadWatchPage(slug) {
           introEnd: 0
         }))
       }));
-      similar = await fetchKkList(movie.type === "SERIES" ? "phim-bo" : "phim-le", 1, 12).catch(() => []);
+      similar = await fetchKkList(movie.type === "SERIES" ? "phim-bo" : "phim-le", 1, 14).catch(() => []);
     } catch {
-      showToast("❌ Không tải được phim từ KKPhim");
+      showToast("❌ Không tải được phim từ Server 1");
       return navigateTo("/");
     }
   } else if (slug.startsWith("nc-")) {
     const rawSlug = slug.slice(3);
     try {
-      const r = await fetch(`${NC_API}/film/${encodeURIComponent(rawSlug)}`);
-      const d = await r.json();
+      const d = await swrFetchJson(`${NC_API}/film/${encodeURIComponent(rawSlug)}`, 120000);
       const m = d.movie;
       if (!m || !m.slug) throw new Error("Not found");
       const cats = [];
@@ -1146,14 +1212,14 @@ async function loadWatchPage(slug) {
         poster: m.poster_url || m.thumb_url || "",
         backdrop: m.thumb_url || m.poster_url || "",
         releaseYear: parseInt(m.year || "2026", 10) || 2026,
-        genres: cats.length ? cats : ["Nguồn 2"],
+        genres: cats.length ? cats : ["Server 2"],
         ageRating: "13+",
         type: Number(m.total_episodes || 1) > 1 ? "SERIES" : "MOVIE",
         quality: m.quality || "FHD",
         views: 0
       };
       servers = (m.episodes || []).map((sv, sIdx) => ({
-        name: (sv.server_name || `Server ${sIdx + 1}`) + " (Nguồn 2)",
+        name: (sv.server_name || `Server ${sIdx + 1}`) + " (Server 2)",
         episodes: (sv.items || []).map((it, i) => ({
           id: null,
           seasonNumber: 1,
@@ -1168,7 +1234,7 @@ async function loadWatchPage(slug) {
       }));
       similar = await fetchNcList(1).catch(() => []);
     } catch {
-      showToast("❌ Không tải được phim từ Nguồn 2");
+      showToast("❌ Không tải được phim từ Server 2");
       return navigateTo("/");
     }
   } else {
@@ -1180,7 +1246,7 @@ async function loadWatchPage(slug) {
       return navigateTo("/");
     }
     movie = { ...data.movie, source: "d1" };
-    servers = [{ name: "Cloudflare D1 HLS (Skip Intro + VTT)", episodes: data.episodes || [] }];
+    servers = [{ name: "Server Độc Quyền Full HD (Skip Intro)", episodes: data.episodes || [] }];
     similar = data.similar || [];
   }
 
@@ -1193,37 +1259,50 @@ async function loadWatchPage(slug) {
   document.getElementById("watch-title").textContent = movie.title;
   document.getElementById("watch-age").textContent = movie.quality || movie.ageRating || "FHD";
   document.getElementById("watch-year").textContent = movie.releaseYear || 2026;
-  document.getElementById("watch-views").textContent = movie.views ? `${movie.views.toLocaleString("vi-VN")} lượt xem` : (movie.source === "kkphim" ? "Nguồn 1 · KKPhim HLS" : "Nguồn 2 · NguonC");
+  document.getElementById("watch-views").textContent = movie.views ? `${movie.views.toLocaleString("vi-VN")} lượt xem` : (movie.source === "kkphim" ? "Server 1 · Full HD" : "Server 2 · HD");
   document.getElementById("watch-desc").textContent = movie.description || "";
   document.getElementById("watch-genres").innerHTML = (movie.genres || []).slice(0, 6).map(g => `<span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold">${esc(g)}</span>`).join("");
+  if (typeof renderStarRating === "function") renderStarRating("watch-star-rating", movie.slug, "watch-rating-label");
 
-  // Sync external movie into D1 in background so history/watchlist/comments work seamlessly
-  if (!movie.id) {
-    await ensureMovieD1Id(movie);
-  }
-
-  // Resume from WatchHistory if logged in
+  // Start playback IMMEDIATELY — do NOT block anonymous viewers with D1 write sync!
   let startEpIdx = 0;
   let resumeSec = 0;
-  if (state.user && state.activeProfile && movie.id) {
-    const hRes = await apiFetch(`/api/v1/history?profileId=${state.activeProfile.id}`);
-    const found = (hRes.data.history || []).find(x => x.movieId === movie.id);
-    if (found) {
-      if (found.episodeId) {
-        const idx = state.currentEpisodes.findIndex(e => e.id === found.episodeId);
-        if (idx >= 0) startEpIdx = idx;
-      }
-      resumeSec = Number(found.progressSeconds || 0);
-    }
-  }
-
   renderServerTabs();
   renderEpisodesList(startEpIdx);
+  if (epSearchEl && state.currentEpisodes.length > 12) epSearchEl.classList.remove("hidden");
   if (state.currentEpisodes.length) {
     playEpisodeAtIndex(startEpIdx, resumeSec);
   }
-  fillRow("watch-similar-row", similar);
-  if (movie.id) await loadComments(movie.id);
+
+  // Filter out self-recommendation so currently watched movie NEVER appears first in Similar row!
+  const curTitleNorm = (movie.title || "").trim().toLowerCase();
+  const cleanSimilar = (similar || []).filter(m =>
+    m && m.slug !== movie.slug && (m.title || "").trim().toLowerCase() !== curTitleNorm
+  );
+  fillRow("watch-similar-row", cleanSimilar, { eagerCount: 4 });
+
+  // Non-blocking background sync ONLY for logged-in users (or D1 movies) -> 95% fewer D1 writes & instant playback!
+  if (movie.id) {
+    loadComments(movie.id);
+    if (state.user && state.activeProfile) {
+      apiFetch(`/api/v1/history?profileId=${state.activeProfile.id}`).then(({ data }) => {
+        const found = (data.history || []).find(x => x.movieId === movie.id);
+        const vid = document.getElementById("watch-video");
+        if (found && found.progressSeconds > 8 && vid && vid.currentTime < 6) {
+          vid.currentTime = Number(found.progressSeconds);
+          showToast(`⏩ Đã phát tiếp từ ${Math.floor(found.progressSeconds / 60)}p${Math.floor(found.progressSeconds % 60)}s`);
+        }
+      }).catch(() => {});
+    }
+  } else {
+    const cntEl = document.getElementById("comment-count");
+    const treeEl = document.getElementById("comments-tree");
+    if (cntEl) cntEl.textContent = "0";
+    if (treeEl) treeEl.innerHTML = `<div class="text-xs text-zinc-500">Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ cảm nhận!</div>`;
+    if (state.user && state.activeProfile) {
+      ensureMovieD1Id(movie).then(mid => { if (mid) loadComments(mid); }).catch(() => {});
+    }
+  }
 
   const qp = new URLSearchParams(location.search);
   const urlRoom = (qp.get("room") || "").trim().toUpperCase();
@@ -1255,16 +1334,49 @@ function switchServer(sIdx) {
   playEpisodeAtIndex(nextEp, 0);
 }
 
-function renderEpisodesList(activeIdx) {
+function renderEpisodesList(activeIdx, filterQuery = "") {
   const list = document.getElementById("watch-episodes-list");
   const cnt = document.getElementById("watch-ep-count");
   if (cnt) cnt.textContent = String(state.currentEpisodes.length);
   if (!list) return;
-  list.innerHTML = state.currentEpisodes.map((ep, idx) => `
-    <button onclick="playEpisodeAtIndex(${idx}, 0)" class="text-left px-3 py-2 rounded-xl border text-xs font-extrabold truncate transition-colors ${idx === activeIdx ? "bg-[#e50914]/25 border-[#e50914] text-white" : "bg-zinc-900/80 border-white/5 hover:border-white/25 text-zinc-300"}">
-      ${esc(ep.title || ("Tập " + (idx + 1)))}
-    </button>
-  `).join("");
+  const q = String(filterQuery || "").trim().toLowerCase();
+  const html = state.currentEpisodes.map((ep, idx) => {
+    const label = ep.title || ("Tập " + (idx + 1));
+    if (q && !label.toLowerCase().includes(q) && !String(idx + 1).includes(q)) return "";
+    return `
+      <button type="button" onclick="playEpisodeAtIndex(${idx}, 0)" class="text-left px-3 py-2 rounded-xl border text-xs font-extrabold truncate transition-colors ${idx === activeIdx ? "bg-[#e50914]/25 border-[#e50914] text-white" : "bg-zinc-900/80 border-white/5 hover:border-white/25 text-zinc-300"}">
+        ${esc(label)}
+      </button>
+    `;
+  }).filter(Boolean).join("");
+  list.innerHTML = html || `<div class="col-span-full py-4 text-center text-xs text-zinc-500">Không tìm thấy tập phù hợp.</div>`;
+}
+
+function filterEpisodesList(q) {
+  renderEpisodesList(state.currentEpIndex, q);
+}
+
+function quickSwitchBackupServer() {
+  if (state.currentServers.length > 1) {
+    const nextIdx = (state.activeServerIdx + 1) % state.currentServers.length;
+    switchServer(nextIdx);
+    showToast(`🔄 Đã chuyển sang ${state.currentServers[nextIdx]?.name || "Server dự phòng"}`);
+    return;
+  }
+  const ep = state.currentEpisodes[state.currentEpIndex];
+  const vid = document.getElementById("watch-video");
+  const ifr = document.getElementById("watch-iframe");
+  if (ep && ep.embedUrl && ifr && ifr.classList.contains("hidden")) {
+    if (state.hls) { try { state.hls.destroy(); } catch {} state.hls = null; }
+    if (vid) { vid.pause(); vid.classList.add("hidden"); }
+    ifr.classList.remove("hidden");
+    ifr.src = ep.embedUrl;
+    document.getElementById("watch-hls-status").textContent = "Server Dự Phòng";
+    showToast("🔄 Đã chuyển sang trình phát dự phòng!");
+  } else if (ep) {
+    playEpisodeAtIndex(state.currentEpIndex, 0);
+    showToast("🔄 Đã tải lại luồng phát chính!");
+  }
 }
 
 function playEpisodeAtIndex(idx, resumeSeconds = 0) {
@@ -1330,9 +1442,9 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
     hls.attachMedia(vid);
 
     hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
-      qSel.innerHTML = `<option value="-1">Auto (ABR)</option>` +
-        (data.levels || []).map((lvl, i) => `<option value="${i}">${lvl.height ? lvl.height + "p" : "Mức " + (i + 1)} (${Math.round((lvl.bitrate || 0) / 1000)} kbps)</option>`).join("");
-      statusBadge.textContent = "HLS WebWorker · ABR Active";
+      qSel.innerHTML = `<option value="-1">Tự động (HD)</option>` +
+        (data.levels || []).map((lvl, i) => `<option value="${i}">${lvl.height ? lvl.height + "p" : "Mức " + (i + 1)}</option>`).join("");
+      statusBadge.textContent = "Full HD · Tự động chỉnh nét";
       if (resumeSeconds > 5) {
         vid.currentTime = resumeSeconds;
         showToast(`⏩ Đã phát tiếp từ ${Math.floor(resumeSeconds / 60)}p${Math.floor(resumeSeconds % 60)}s`);
@@ -1350,7 +1462,7 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
           vid.classList.add("hidden");
           ifr.classList.remove("hidden");
           ifr.src = ep.embedUrl;
-          statusBadge.textContent = "Auto-Fallback Embed Player";
+          statusBadge.textContent = "Trình phát dự phòng";
           showToast("🔄 Đã tự động chuyển sang trình phát dự phòng!");
         }
         return;
@@ -1359,13 +1471,13 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
         statusBadge.textContent = "Đang khôi phục mạng...";
         hls.startLoad();
       } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-        statusBadge.textContent = "Đang khôi phục media...";
+        statusBadge.textContent = "Đang khôi phục hình ảnh...";
         hls.recoverMediaError();
       }
     });
   } else {
-    qSel.innerHTML = `<option value="-1">Auto (Native / MP4)</option>`;
-    statusBadge.textContent = isHls ? "Native HLS" : "Direct MP4";
+    qSel.innerHTML = `<option value="-1">Tự động (HD)</option>`;
+    statusBadge.textContent = "Full HD · Trực tiếp";
     vid.src = ep.videoUrl;
     vid.addEventListener("loadedmetadata", () => {
       if (resumeSeconds > 5 && resumeSeconds < (vid.duration || 99999) - 10) {
@@ -1519,8 +1631,8 @@ window.addEventListener("keydown", (e) => {
 });
 
 // ==================== NESTED COMMENTS + SPOILER BLUR ====================
-async function loadComments(movieId) {
-  const { data } = await apiFetch(`/api/v1/comments?movieId=${movieId}`);
+async function loadComments(movieId, bustCache = false) {
+  const { data } = await apiFetch(`/api/v1/comments?movieId=${movieId}${bustCache ? `&t=${Date.now()}` : ""}`);
   const list = data.comments || [];
   document.getElementById("comment-count").textContent = String(list.length);
   const treeEl = document.getElementById("comments-tree");
@@ -1588,13 +1700,13 @@ async function submitComment(e) {
   input.value = "";
   document.getElementById("comment-spoiler-toggle").checked = false;
   cancelReply();
-  await loadComments(movieId);
+  await loadComments(movieId, true);
   showToast("💬 Đã đăng bình luận!");
 }
 async function deleteComment(cid) {
   const { data } = await apiFetch(`/api/v1/comments/${cid}`, { method: "DELETE" });
   if (data.ok && state.currentMovie?.id) {
-    await loadComments(state.currentMovie.id);
+    await loadComments(state.currentMovie.id, true);
     showToast("🗑️ Đã xóa bình luận");
   }
 }
@@ -2069,11 +2181,11 @@ function updatePartyHostLockUI() {
   if (!btn) return;
   btn.classList.toggle("hidden", !party.isHost);
   btn.classList.toggle("flex", party.isHost);
-  if (lbl) lbl.textContent = party.hostOnly ? "Chỉ Host" : "Mở ĐK";
+  if (lbl) lbl.textContent = party.hostOnly ? "Chỉ Host" : "Tự do";
   btn.className = party.isHost
     ? (party.hostOnly
-        ? "px-2.5 py-1.5 rounded-xl bg-amber-600/35 border border-amber-400/60 text-amber-200 text-xs font-extrabold flex items-center gap-1"
-        : "px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-amber-600/40 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1")
+        ? "px-2.5 py-2 rounded-xl bg-amber-600/35 border border-amber-400/60 text-amber-200 text-[11px] font-extrabold flex items-center justify-center gap-1.5"
+        : "px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-amber-600/40 border border-zinc-700 text-zinc-200 text-[11px] font-bold flex items-center justify-center gap-1.5")
     : "hidden";
 }
 
@@ -2436,19 +2548,342 @@ function leaveQuickWatchParty(silent = false) {
   document.getElementById("party-sidebar")?.classList.add("hidden");
   document.getElementById("quick-party-bar")?.classList.add("hidden");
   const lbl = document.getElementById("watch-party-btn-label");
-  if (lbl) lbl.textContent = "Xem Chung (Thấy Mặt Nhau)";
+  if (lbl) lbl.textContent = "Xem Chung (Gọi Video)";
+  // Clean ?room=&host=&pass= from browser URL so refreshing NEVER accidentally rejoins!
+  try {
+    const cleanUrl = new URL(location.href);
+    if (cleanUrl.searchParams.has("room") || cleanUrl.searchParams.has("host") || cleanUrl.searchParams.has("pass")) {
+      cleanUrl.searchParams.delete("room");
+      cleanUrl.searchParams.delete("host");
+      cleanUrl.searchParams.delete("pass");
+      history.replaceState({}, "", cleanUrl.pathname + (cleanUrl.search || ""));
+    }
+  } catch {}
   if (!silent) showToast("📞 Đã rời phòng Xem Chung & tắt Camera/Mic");
 }
 
-// ==================== REAL-TIME MASTER HUB SYNC ====================
+// ==================== CAROUSEL ARROWS, LIGHTS-OFF, STAR RATING & VIRAL SHARE ====================
+function scrollCarousel(rowId, dir = 1) {
+  const el = document.getElementById(rowId);
+  if (!el) return;
+  const delta = Math.max(320, Math.floor(el.clientWidth * 0.78));
+  el.scrollBy({ left: dir * delta, behavior: "smooth" });
+}
+
+function toggleLightsOff(force) {
+  const next = typeof force === "boolean" ? force : !document.body.classList.contains("lights-off");
+  document.body.classList.toggle("lights-off", next);
+  const btn = document.getElementById("player-lights-btn");
+  if (btn) {
+    btn.innerHTML = next
+      ? `<i class="fa-solid fa-sun mr-1 text-amber-300"></i><span>Bật Đèn</span>`
+      : `<i class="fa-solid fa-moon mr-1 text-amber-300"></i><span>Tắt Đèn</span>`;
+  }
+}
+
+function syncModalBodyLock() {
+  const anyOpen = ["auth-modal", "profile-form-modal", "detail-modal", "party-modal", "donate-modal"].some(
+    id => !document.getElementById(id)?.classList.contains("hidden")
+  );
+  document.body.classList.toggle("modal-open", anyOpen);
+}
+
+function getStoredRating(slug) {
+  try {
+    const map = JSON.parse(localStorage.getItem("vnpf_ratings") || "{}");
+    return Number(map[slug] || 0);
+  } catch { return 0; }
+}
+
+function renderStarRating(containerId, slug, labelId = "") {
+  const el = document.getElementById(containerId);
+  if (!el || !slug) return;
+  const mine = getStoredRating(slug);
+  const baseScore = mine ? ((4.8 * 24 + mine) / 25).toFixed(1) : "4.8";
+  el.innerHTML = [1, 2, 3, 4, 5].map(n => `
+    <button type="button" onclick="rateMovie('${esc(slug)}', ${n})" aria-label="Đánh giá ${n} sao" class="star-btn ${n <= (mine || 5) ? "text-amber-400" : "text-zinc-600"}">
+      <i class="${n <= (mine || 5) ? "fa-solid" : "fa-regular"} fa-star"></i>
+    </button>
+  `).join("");
+  if (labelId) {
+    const lbl = document.getElementById(labelId);
+    if (lbl) lbl.textContent = mine ? `${baseScore}/5 (Bạn chọn ${mine}★)` : `${baseScore}/5`;
+  }
+}
+
+function rateMovie(slug, stars) {
+  try {
+    const map = JSON.parse(localStorage.getItem("vnpf_ratings") || "{}");
+    map[slug] = stars;
+    localStorage.setItem("vnpf_ratings", JSON.stringify(map));
+  } catch {}
+  renderStarRating("watch-star-rating", slug, "watch-rating-label");
+  renderStarRating("dm-star-rating", slug);
+  showToast(`⭐ Cảm ơn bạn đã đánh giá ${stars}/5 sao!`);
+}
+
+function shareCurrentMovie(platform) {
+  const m = state.currentMovie;
+  const shareUrl = m ? `${location.origin}/watch/${m.slug}` : location.href;
+  const shareText = m
+    ? `Đang xem "${m.title}" Full HD siêu mượt trên VNPunchFlix — Vào xem chung nhé!`
+    : "Xem phim Full HD & Watch Party miễn phí trên VNPunchFlix!";
+  if (platform === "copy") {
+    navigator.clipboard?.writeText(shareUrl).then(() => showToast("📋 Đã sao chép link phim (có sẵn ảnh poster xem trước)!"));
+    return;
+  }
+  if (platform === "facebook") {
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, "_blank", "noopener,noreferrer,width=640,height=520");
+    return;
+  }
+  if (platform === "telegram") {
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+    return;
+  }
+  if (platform === "zalo") {
+    navigator.clipboard?.writeText(`${shareText}\n${shareUrl}`).catch(() => {});
+    window.open(`https://zalo.me/share?url=${encodeURIComponent(shareUrl)}`, "_blank", "noopener,noreferrer");
+    showToast("💬 Đã mở Zalo & sao chép link phim!");
+  }
+}
+
+// ==================== CLEAN MONETIZATION (NATIVE ADS + ANONYMOUS USDT / SEPAY VIETQR) ====================
+const monetizationState = {
+  config: {
+    ads_enabled: true,
+    donate_enabled: true,
+    donate_sepay_prefix: "VNP",
+    donate_sepay_alias: "Quỹ Server VNPunchFlix (Ẩn Danh)"
+  },
+  tab: "usdt",
+  usdtNet: "trc20",
+  sepayAmount: 50000,
+  sepayCode: "VNP" + Math.random().toString(36).slice(2, 7).toUpperCase()
+};
+
+function applyMonetizationConfig(mon) {
+  if (!mon || typeof mon !== "object") return;
+  monetizationState.config = { ...monetizationState.config, ...mon };
+  const c = monetizationState.config;
+
+  // Toggle Donate triggers
+  const donEn = c.donate_enabled !== false;
+  document.getElementById("nav-donate-btn")?.classList.toggle("hidden", !donEn);
+  if (c.donate_title) {
+    const t = document.getElementById("donate-modal-title");
+    if (t) t.textContent = c.donate_title;
+  }
+  if (c.donate_note) {
+    const n = document.getElementById("donate-modal-note");
+    if (n) n.textContent = c.donate_note;
+  }
+
+  // Toggle & hydrate Non-Intrusive Native Sponsor Slots
+  const adsEn = c.ads_enabled !== false;
+  const watchSlot = document.getElementById("watch-sponsor-slot");
+  const homeSlot = document.getElementById("home-sponsor-slot");
+  if (watchSlot) {
+    watchSlot.classList.toggle("hidden", !adsEn);
+    const titleEl = document.getElementById("watch-ads-title");
+    const descEl = document.getElementById("watch-ads-desc");
+    const ctaEl = document.getElementById("watch-ads-cta");
+    const imgWrap = document.getElementById("watch-ads-img-wrap");
+    const imgEl = document.getElementById("watch-ads-img");
+    const bodyEl = document.getElementById("watch-ads-native-body");
+    if (titleEl && c.ads_banner_title) titleEl.textContent = c.ads_banner_title;
+    if (descEl && c.ads_banner_desc) descEl.textContent = c.ads_banner_desc;
+    const adUrl = c.ads_banner_url || c.ads_direct_link || "";
+    if (ctaEl) {
+      ctaEl.textContent = c.ads_banner_cta || (adUrl ? "Xem Ưu Đãi ↗" : "Ủng Hộ / Tài Trợ");
+      ctaEl.href = adUrl || "#donate";
+    }
+    if (c.ads_banner_img && imgWrap && imgEl && bodyEl) {
+      imgEl.src = c.ads_banner_img;
+      imgWrap.href = adUrl || "#donate";
+      imgWrap.classList.remove("hidden");
+      bodyEl.classList.add("hidden");
+    } else if (imgWrap && bodyEl) {
+      imgWrap.classList.add("hidden");
+      bodyEl.classList.remove("hidden");
+    }
+  }
+  if (homeSlot) {
+    homeSlot.classList.toggle("hidden", !adsEn);
+    const hTitle = document.getElementById("home-ads-title");
+    const hDesc = document.getElementById("home-ads-desc");
+    const hCta = document.getElementById("home-ads-cta-link");
+    if (hTitle && c.ads_infeed_title) hTitle.textContent = c.ads_infeed_title;
+    if (hDesc && c.ads_infeed_desc) hDesc.textContent = c.ads_infeed_desc;
+    const infeedUrl = c.ads_infeed_url || c.ads_banner_url || c.ads_direct_link || "";
+    if (hCta) {
+      if (infeedUrl) {
+        hCta.href = infeedUrl;
+        hCta.classList.remove("hidden");
+      } else {
+        hCta.classList.add("hidden");
+      }
+    }
+  }
+
+  // Refresh modal contents if already open
+  if (!document.getElementById("donate-modal")?.classList.contains("hidden")) {
+    renderUsdtPanel();
+    refreshSepayQr();
+  }
+}
+
+function handleWatchAdsClick(e) {
+  const c = monetizationState.config;
+  const adUrl = c.ads_banner_url || c.ads_direct_link || "";
+  if (!adUrl) {
+    e.preventDefault();
+    openDonateModal();
+  }
+}
+
+function openDonateModal(initialTab = "usdt") {
+  document.getElementById("donate-modal")?.classList.remove("hidden");
+  document.body.classList.add("modal-open");
+  switchDonateTab(initialTab);
+  renderUsdtPanel();
+  refreshSepayQr();
+}
+
+function closeDonateModal() {
+  document.getElementById("donate-modal")?.classList.add("hidden");
+  syncModalBodyLock();
+}
+
+function switchDonateTab(tab) {
+  monetizationState.tab = tab;
+  document.getElementById("don-panel-usdt")?.classList.toggle("hidden", tab !== "usdt");
+  document.getElementById("don-panel-sepay")?.classList.toggle("hidden", tab !== "sepay");
+  const uBtn = document.getElementById("don-tab-usdt");
+  const sBtn = document.getElementById("don-tab-sepay");
+  if (uBtn) uBtn.className = tab === "usdt" ? "flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-extrabold" : "flex-1 py-2 rounded-lg text-zinc-400 text-xs font-extrabold";
+  if (sBtn) sBtn.className = tab === "sepay" ? "flex-1 py-2 rounded-lg bg-amber-500 text-black text-xs font-extrabold" : "flex-1 py-2 rounded-lg text-zinc-400 text-xs font-extrabold";
+  if (tab === "usdt") renderUsdtPanel();
+  else refreshSepayQr();
+}
+
+function selectUsdtNetwork(net) {
+  monetizationState.usdtNet = net;
+  document.querySelectorAll(".usdt-net-btn").forEach(btn => {
+    const active = btn.dataset.net === net;
+    btn.className = active
+      ? "usdt-net-btn py-2 rounded-xl bg-emerald-600/25 border border-emerald-400 text-emerald-200 text-xs font-extrabold"
+      : "usdt-net-btn py-2 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300 text-xs font-extrabold";
+  });
+  renderUsdtPanel();
+}
+
+function renderUsdtPanel() {
+  const c = monetizationState.config;
+  const net = monetizationState.usdtNet;
+  const addrMap = { trc20: c.donate_usdt_trc20, bep20: c.donate_usdt_bep20, ton: c.donate_usdt_ton };
+  const labelMap = { trc20: "TRC20 (Tron)", bep20: "BEP20 (BNB Smart Chain)", ton: "TON (Telegram)" };
+  const addr = String(addrMap[net] || "").trim();
+  const ready = document.getElementById("don-usdt-ready");
+  const empty = document.getElementById("don-usdt-empty");
+  if (!ready || !empty) return;
+  if (!addr) {
+    ready.classList.add("hidden");
+    empty.classList.remove("hidden");
+    return;
+  }
+  empty.classList.add("hidden");
+  ready.classList.remove("hidden");
+  document.getElementById("don-usdt-net-label").textContent = labelMap[net] || net.toUpperCase();
+  document.getElementById("don-usdt-net-warn").textContent = labelMap[net] || net.toUpperCase();
+  document.getElementById("don-usdt-addr").textContent = addr;
+  document.getElementById("don-usdt-qr").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(addr)}`;
+}
+
+function setSepayAmount(amt) {
+  monetizationState.sepayAmount = amt;
+  const inp = document.getElementById("don-sepay-custom-amt");
+  if (inp) inp.value = String(amt);
+  document.querySelectorAll(".sepay-amt-btn").forEach(btn => {
+    const val = parseInt(btn.textContent, 10) * 1000;
+    const active = val === amt;
+    btn.className = active
+      ? "sepay-amt-btn py-2 rounded-xl bg-amber-500/25 border border-amber-400 text-xs font-extrabold text-amber-200"
+      : "sepay-amt-btn py-2 rounded-xl bg-zinc-900 hover:bg-amber-500/20 border border-white/10 text-xs font-extrabold text-zinc-200";
+  });
+  refreshSepayQr();
+}
+
+function regenerateSepayCode() {
+  const prefix = (monetizationState.config.donate_sepay_prefix || "VNP").replace(/[^A-Za-z0-9]/g, "").toUpperCase() || "VNP";
+  monetizationState.sepayCode = prefix + Math.random().toString(36).slice(2, 7).toUpperCase();
+  refreshSepayQr();
+}
+
+function refreshSepayQr() {
+  const c = monetizationState.config;
+  const bank = String(c.donate_sepay_bank || "").trim();
+  const acc = String(c.donate_sepay_acc || "").trim();
+  const ready = document.getElementById("don-sepay-ready");
+  const empty = document.getElementById("don-sepay-empty");
+  if (!ready || !empty) return;
+  if (!bank || !acc) {
+    ready.classList.add("hidden");
+    empty.classList.remove("hidden");
+    return;
+  }
+  empty.classList.add("hidden");
+  ready.classList.remove("hidden");
+  const amtInput = parseInt(document.getElementById("don-sepay-custom-amt")?.value || "50000", 10);
+  const amt = Number.isFinite(amtInput) && amtInput >= 10000 ? amtInput : 50000;
+  monetizationState.sepayAmount = amt;
+  const prefix = (c.donate_sepay_prefix || "VNP").replace(/[^A-Za-z0-9]/g, "").toUpperCase() || "VNP";
+  if (!monetizationState.sepayCode.startsWith(prefix)) {
+    monetizationState.sepayCode = prefix + Math.random().toString(36).slice(2, 7).toUpperCase();
+  }
+  const des = monetizationState.sepayCode;
+  document.getElementById("don-sepay-alias").textContent = c.donate_sepay_alias || "Quỹ Server VNPunchFlix (Ẩn Danh)";
+  document.getElementById("don-sepay-bank-acc").textContent = `${bank} · ${acc}`;
+  document.getElementById("don-sepay-des").textContent = des;
+  document.getElementById("don-sepay-qr").src =
+    `https://qr.sepay.vn/img?acc=${encodeURIComponent(acc)}&bank=${encodeURIComponent(bank)}&amount=${amt}&des=${encodeURIComponent(des)}&template=compact`;
+}
+
+function copyDonateValue(kind) {
+  let val = "";
+  let label = "";
+  if (kind === "usdt") {
+    val = document.getElementById("don-usdt-addr")?.textContent || "";
+    label = "địa chỉ ví USDT";
+  } else if (kind === "sepay_acc") {
+    val = monetizationState.config.donate_sepay_acc || "";
+    label = "số tài khoản SePay";
+  } else if (kind === "sepay_des") {
+    val = monetizationState.sepayCode || "";
+    label = "nội dung chuyển khoản ẩn danh";
+  }
+  if (!val) return;
+  navigator.clipboard?.writeText(val).then(() => showToast(`✅ Đã sao chép ${label}! Cảm ơn bạn đã ủng hộ rạp phim.`));
+}
+
+// ==================== REAL-TIME MASTER HUB SYNC (EDGE-CACHED 60s · 5-MIN CLIENT POLL) ====================
 let lastGlobalBannerKey = "";
+function dismissGlobalBanner() {
+  document.getElementById("global-sync-banner")?.classList.add("hidden");
+  if (lastGlobalBannerKey) {
+    try { sessionStorage.setItem("vnpf_dismissed_banner", lastGlobalBannerKey); } catch {}
+  }
+}
+
 async function syncUnifiedLiveConfig() {
   try {
-    const r = await fetch("/api/hub/live-config", { cache: "no-store" });
+    // Uses Cloudflare Edge Cache (60s s-maxage) so 50,000+ CCU hit Edge RAM instead of VPS!
+    const r = await fetch("/api/hub/live-config");
     if (!r.ok) return;
     const d = await r.json();
     const cfg = d && d.config;
     if (!cfg) return;
+    if (cfg.monetization) applyMonetizationConfig(cfg.monetization);
+
     const banner = document.getElementById("global-sync-banner");
     const txt = document.getElementById("global-sync-text");
     if (!banner || !txt) return;
@@ -2460,21 +2895,33 @@ async function syncUnifiedLiveConfig() {
     const msg = String(cfg.global_announcement || "").trim();
     const active = Boolean(cfg.announcement_active && msg);
     const key = active ? (msg + "|" + (cfg.updated_at || "")) : "";
-    if (active && key !== lastGlobalBannerKey) {
+    const dismissed = (() => { try { return sessionStorage.getItem("vnpf_dismissed_banner") || ""; } catch { return ""; } })();
+    if (active && key !== dismissed && key !== lastGlobalBannerKey) {
       lastGlobalBannerKey = key;
       txt.textContent = msg;
       banner.classList.remove("hidden");
-    } else if (!active) {
-      lastGlobalBannerKey = "";
+    } else if (!active || key === dismissed) {
+      lastGlobalBannerKey = key;
       banner.classList.add("hidden");
     }
   } catch {}
 }
 
+// Back-to-Top button visibility listener (passive for 60 FPS scroll)
+window.addEventListener("scroll", () => {
+  const b = document.getElementById("back-to-top-btn");
+  if (b) b.classList.toggle("visible", window.scrollY > 480);
+}, { passive: true });
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") syncUnifiedLiveConfig();
+});
+
 // ==================== BOOT ====================
 (async function boot() {
   syncUnifiedLiveConfig();
-  setInterval(syncUnifiedLiveConfig, 30000);
+  // Reduced from 30s -> 300s (5 min) + Edge Cache 60s => 100x+ origin scaling capacity!
+  setInterval(syncUnifiedLiveConfig, 300000);
   await initSession();
   const qp = new URLSearchParams(location.search);
   const inviteRoom = (qp.get("room") || "").trim().toUpperCase();

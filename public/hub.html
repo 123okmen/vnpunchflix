@@ -193,6 +193,105 @@
         </div>
       </form>
 
+      <!-- Monetization: Clean Ads & Anonymous Donation (USDT + SePay VietQR) -->
+      <form onsubmit="saveMonetizationConfig(event)" class="card p-5 space-y-5 border-amber-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold uppercase text-amber-300"><i class="fa-solid fa-coins mr-1.5"></i>Kiếm Thu Nhập Ads Sạch & Donate Ẩn Danh (USDT · SePay VietQR)</h3>
+            <p class="text-[11px] text-zinc-400">Đồng bộ trực tiếp lên Web Xem Phim (Edge Cache 60s) · Không lộ thông tin cá nhân (Zero-PII) · Không pop-up rác.</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-bold">
+            <label class="flex items-center gap-2 cursor-pointer text-sky-300"><input id="mon-ads-en" type="checkbox" class="accent-sky-500 w-4 h-4" /> Bật Khung Ads</label>
+            <label class="flex items-center gap-2 cursor-pointer text-emerald-300"><input id="mon-don-en" type="checkbox" class="accent-emerald-500 w-4 h-4" /> Bật Nút Donate</label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Ads Config -->
+          <div class="bg-zinc-950/70 border border-white/10 rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-extrabold text-sky-300 uppercase"><i class="fa-solid fa-bullhorn mr-1.5"></i>1. Cấu Hình Link Quảng Cáo (Native Banner / Smartlink)</div>
+            <div>
+              <label class="text-[11px] font-bold text-zinc-400">Tiêu đề khung quảng cáo dưới Player</label>
+              <input id="mon-ads-title" type="text" placeholder="VD: Tài trợ Server 4K — Ưu đãi đối tác..." class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-zinc-400">Mô tả ngắn</label>
+              <input id="mon-ads-desc" type="text" placeholder="Hiển thị sạch, không che phim..." class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Link đích Ads / Affiliate / Smartlink (https://)</label>
+                <input id="mon-ads-url" type="url" placeholder="https://..." class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Chữ nút bấm CTA</label>
+                <input id="mon-ads-cta" type="text" placeholder="Xem Ngay ↗" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Ảnh Banner dưới Player (tùy chọn, https://)</label>
+                <input id="mon-ads-img" type="url" placeholder="https://.../banner-728x90.webp" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Link Ads Trang Chủ In-Feed (tùy chọn)</label>
+                <input id="mon-infeed-url" type="url" placeholder="https://..." class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-zinc-400">Ảnh Banner In-Feed Trang Chủ (tùy chọn, https://)</label>
+              <input id="mon-infeed-img" type="url" placeholder="https://.../native-banner.webp" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+            </div>
+          </div>
+
+          <!-- Anonymous Donate Config -->
+          <div class="bg-zinc-950/70 border border-white/10 rounded-2xl p-4 space-y-3">
+            <div class="text-xs font-extrabold text-emerald-300 uppercase"><i class="fa-solid fa-user-secret mr-1.5"></i>2. Donate Ẩn Danh — Ví USDT &amp; SePay VietQR</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Ví USDT mạng TRC20 (Tron)</label>
+                <input id="mon-usdt-trc20" type="text" placeholder="Txxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-emerald-300 outline-none focus:border-emerald-400" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Ví USDT mạng BEP20 (BSC)</label>
+                <input id="mon-usdt-bep20" type="text" placeholder="0xxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-emerald-300 outline-none focus:border-emerald-400" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-zinc-400">Ví USDT mạng TON (Telegram / Tonkeeper)</label>
+              <input id="mon-usdt-ton" type="text" placeholder="UQxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-emerald-300 outline-none focus:border-emerald-400" />
+            </div>
+            <div class="border-t border-white/10 pt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Mã Ngân Hàng SePay (VD: MBBank, TPBank, ACB, BIDV, OCB)</label>
+                <input id="mon-sepay-bank" type="text" placeholder="MBBank" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Số TK Ảo (VA) SePay (Ẩn danh chủ TK)</label>
+                <input id="mon-sepay-acc" type="text" placeholder="VQRQ000..." class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-amber-300 outline-none focus:border-amber-400" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Biệt danh hiển thị (không dùng tên thật)</label>
+                <input id="mon-sepay-alias" type="text" placeholder="Quỹ Server VNPunchFlix (Ẩn Danh)" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-zinc-400">Tiền tố nội dung CK SePay</label>
+                <input id="mon-sepay-prefix" type="text" placeholder="VNP" maxlength="12" class="mt-1 w-full bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none focus:border-amber-400" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-[11px] text-zinc-400">💡 Mẹo ẩn danh tối đa: Dùng <b>Tài khoản Ảo (VA) trên SePay</b> hoặc <b>Ví lạnh/Non-custodial USDT TRC20/TON</b> — web tuyệt đối không hiển thị tên thật.</p>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-extrabold shadow-lg">
+            💰 Lưu Cấu Hình Ads &amp; Donate Live
+          </button>
+        </div>
+      </form>
+
       <div id="web-probe-results" class="hidden card p-4 space-y-2 text-xs"></div>
 
       <!-- Gym 1:1 Coaching Leads (Real-Time Sync from /gym/) -->
@@ -397,13 +496,33 @@
       });
 
       // Populate config form only when not focused
-      if (document.activeElement?.tagName !== "INPUT") {
+      if (document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
         document.getElementById("cfg-brand").value = cfg.brand_name || "";
         document.getElementById("cfg-announcement").value = cfg.global_announcement || "";
         document.getElementById("cfg-blv").value = cfg.sports_blv_default || "hype";
         document.getElementById("cfg-ann-active").checked = Boolean(cfg.announcement_active);
         document.getElementById("cfg-maint").checked = Boolean(cfg.maintenance_mode);
         document.getElementById("cfg-updated-at").textContent = "Cập nhật: " + (cfg.updated_at || "");
+
+        const mon = cfg.monetization || {};
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+        const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+        setChk("mon-ads-en", mon.ads_enabled !== false);
+        setChk("mon-don-en", mon.donate_enabled !== false);
+        setVal("mon-ads-title", mon.ads_banner_title);
+        setVal("mon-ads-desc", mon.ads_banner_desc);
+        setVal("mon-ads-url", mon.ads_banner_url || mon.ads_direct_link);
+        setVal("mon-ads-cta", mon.ads_banner_cta);
+        setVal("mon-ads-img", mon.ads_banner_img);
+        setVal("mon-infeed-url", mon.ads_infeed_url);
+        setVal("mon-infeed-img", mon.ads_infeed_img);
+        setVal("mon-usdt-trc20", mon.donate_usdt_trc20);
+        setVal("mon-usdt-bep20", mon.donate_usdt_bep20);
+        setVal("mon-usdt-ton", mon.donate_usdt_ton);
+        setVal("mon-sepay-bank", mon.donate_sepay_bank);
+        setVal("mon-sepay-acc", mon.donate_sepay_acc);
+        setVal("mon-sepay-alias", mon.donate_sepay_alias);
+        setVal("mon-sepay-prefix", mon.donate_sepay_prefix || "VNP");
       }
 
       // Services table
@@ -430,8 +549,8 @@
       // Models grid
       const activeModel = cfg.default_ai_model || "alice/auto";
       const mcpBox = document.getElementById("mcp-suite-stats");
-      const mcpSuite = d.ai_mcp_suite || {};
-      const sr = (d.power_plant && d.power_plant.smart_router) || {};
+      const mcpSuite = data.ai_mcp_suite || {};
+      const sr = (data.power_plant && data.power_plant.smart_router) || {};
       const tsv = sr.thought_signature_vault || {};
       const mcpBadge = document.getElementById("mcp-suite-badge");
       if (mcpBadge) mcpBadge.textContent = `${mcpSuite.enabled_count || 8} MCP ACTIVE · Router v${sr.version || "2.0"}`;
@@ -560,6 +679,32 @@
         sports_blv_default: document.getElementById("cfg-blv").value,
         announcement_active: document.getElementById("cfg-ann-active").checked,
         maintenance_mode: document.getElementById("cfg-maint").checked
+      });
+    }
+
+    async function saveMonetizationConfig(e) {
+      e.preventDefault();
+      const getVal = (id) => (document.getElementById(id)?.value || "").trim();
+      await runAction("save_web_config", {
+        monetization: {
+          ads_enabled: document.getElementById("mon-ads-en").checked,
+          donate_enabled: document.getElementById("mon-don-en").checked,
+          ads_banner_title: getVal("mon-ads-title"),
+          ads_banner_desc: getVal("mon-ads-desc"),
+          ads_banner_url: getVal("mon-ads-url"),
+          ads_direct_link: getVal("mon-ads-url"),
+          ads_banner_cta: getVal("mon-ads-cta"),
+          ads_banner_img: getVal("mon-ads-img"),
+          ads_infeed_url: getVal("mon-infeed-url"),
+          ads_infeed_img: getVal("mon-infeed-img"),
+          donate_usdt_trc20: getVal("mon-usdt-trc20"),
+          donate_usdt_bep20: getVal("mon-usdt-bep20"),
+          donate_usdt_ton: getVal("mon-usdt-ton"),
+          donate_sepay_bank: getVal("mon-sepay-bank"),
+          donate_sepay_acc: getVal("mon-sepay-acc"),
+          donate_sepay_alias: getVal("mon-sepay-alias"),
+          donate_sepay_prefix: getVal("mon-sepay-prefix") || "VNP"
+        }
       });
     }
 
