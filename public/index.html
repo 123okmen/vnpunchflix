@@ -109,7 +109,7 @@
         <button type="button" onclick="toggleMobileNav(false); openCastModal()" class="px-3 py-3 rounded-xl bg-sky-600/20 border border-sky-400/35 text-left text-sky-200"><i class="fa-solid fa-tv mr-2"></i>Chiếu Lên TV</button>
         <button type="button" onclick="toggleMobileNav(false); openDonateModal()" class="px-3 py-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-left text-amber-300"><i class="fa-solid fa-mug-hot mr-2"></i>Ủng Hộ Ẩn Danh</button>
         <a href="https://vnpunchflix-sports.pages.dev/" class="px-3 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"><i class="fa-solid fa-futbol mr-2"></i>Bóng Đá AI</a>
-        <button type="button" onclick="toggleMobileNav(false); openCastModal('apk')" class="px-3 py-3 rounded-xl bg-emerald-600/20 border border-emerald-400/35 text-left text-emerald-200"><i class="fa-brands fa-android mr-2"></i>Tải App TV (.APK)</button>
+        <button type="button" onclick="toggleMobileNav(false); openCastModal('apk')" class="px-3 py-3 rounded-xl bg-emerald-600/20 border border-emerald-400/35 text-left text-emerald-200"><i class="fa-brands fa-android mr-2"></i>App TV (Mã 2385583)</button>
         <a href="/tv" class="col-span-2 px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-center text-zinc-300"><i class="fa-solid fa-display text-sky-400 mr-1.5"></i>Mở Giao Diện Màn Hình Lớn Smart TV (/tv)</a>
       </div>
     </div>
@@ -905,13 +905,16 @@
             <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-extrabold">25 KB · Android 5.0–15</span>
           </div>
 
-          <!-- Dynamic Official AFTVnews Numeric Code Hero Box (auto-shown when numeric code is configured) -->
-          <div id="tv-apk-code-box" class="hidden bg-black/75 border-2 border-amber-400/70 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+          <!-- Official AFTVnews Numeric Code Hero Box -->
+          <div id="tv-apk-code-box" class="bg-black/80 border-2 border-amber-400/80 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
             <div>
-              <div class="text-[10px] font-extrabold text-amber-300 uppercase tracking-widest">MÃ SỐ APP DOWNLOADER (AFTVnews)</div>
-              <div id="tv-apk-downloader-code" class="text-2xl sm:text-3xl font-mono font-extrabold tracking-[0.18em] text-white select-all">------</div>
+              <div class="text-[10px] font-extrabold text-amber-300 uppercase tracking-widest">🔥 MÃ CODE SỐ APP DOWNLOADER (AFTVnews)</div>
+              <div class="flex items-baseline gap-2.5 mt-0.5">
+                <div id="tv-apk-downloader-code" class="text-3xl sm:text-4xl font-mono font-extrabold tracking-[0.18em] text-white select-all">2385583</div>
+                <span class="text-[11px] font-mono text-amber-200/80">aftv.news/2385583</span>
+              </div>
             </div>
-            <button type="button" onclick="copyTextWithToast(document.getElementById('tv-apk-downloader-code').textContent.trim(), 'Đã copy mã số Downloader!')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-extrabold">📋 Copy Mã Số</button>
+            <button type="button" onclick="copyTextWithToast(document.getElementById('tv-apk-downloader-code').textContent.trim(), 'Đã copy mã số Downloader: ' + document.getElementById('tv-apk-downloader-code').textContent.trim())" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-extrabold shrink-0">📋 Copy Mã Số</button>
           </div>
 
           <!-- Instant Short URL for Downloader App (Works 100% right away!) -->
@@ -938,7 +941,7 @@
           <ol class="list-decimal list-inside space-y-1 text-zinc-300">
             <li>Trên Smart TV, mở <strong>CH Play / Google Play</strong> (hoặc Amazon Store), tìm và cài app <strong>Downloader by AFTVnews</strong> (icon màu cam).</li>
             <li>Vào <em>Cài đặt TV → Ứng dụng → Quyền truy cập đặc biệt → Cài đặt ứng dụng không xác định</em> → Bật <strong>Cho phép</strong> cho app <strong>Downloader</strong>.</li>
-            <li>Mở <strong>Downloader</strong>, gõ <code class="text-sky-300 bg-black/70 px-1.5 py-0.5 rounded">vnpunchflix-cinema.pages.dev/apk</code> <span id="tv-apk-step3-code"></span>→ bấm <strong>Go</strong> → chọn <strong>Cài Đặt (Install)</strong>!</li>
+            <li>Mở <strong>Downloader</strong>, nhập mã số <strong class="text-amber-300 font-mono bg-black/70 px-1.5 py-0.5 rounded">2385583</strong> <span id="tv-apk-step3-code">(hoặc link <code class="text-sky-300">vnpunchflix-cinema.pages.dev/apk</code>) </span>→ bấm <strong>Go</strong> → chờ 5 giây tự tải về và chọn <strong>Cài Đặt (Install)</strong>!</li>
           </ol>
         </div>
 
@@ -1133,7 +1136,7 @@
       <div class="flex flex-wrap items-center gap-4">
         <a href="https://vnpunchflix.pages.dev/" class="hover:text-white font-bold">← Trang Tổng</a>
         <button type="button" onclick="openCastModal()" class="hover:text-sky-300 text-sky-400 font-bold">📺 Chiếu Lên TV</button>
-        <button type="button" onclick="openCastModal('apk')" class="hover:text-emerald-300 text-emerald-400 font-bold">📥 Tải App TV (.APK)</button>
+        <button type="button" onclick="openCastModal('apk')" class="hover:text-emerald-300 text-emerald-400 font-bold">📥 App TV (.APK · Mã 2385583)</button>
         <a href="/tv" class="hover:text-sky-300">Smart TV (/tv)</a>
         <button type="button" onclick="openPartyJoinModal()" class="hover:text-purple-300 font-bold">Xem Chung Gọi Video</button>
         <button type="button" onclick="openDonateModal()" class="hover:text-amber-300 text-amber-400 font-bold">☕ Ủng Hộ Ẩn Danh</button>
@@ -1143,6 +1146,6 @@
     </div>
   </footer>
 
-  <script src="/public/app.js?v=33" defer></script>
+  <script src="/public/app.js?v=34" defer></script>
 </body>
 </html>

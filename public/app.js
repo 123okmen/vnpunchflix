@@ -3014,15 +3014,15 @@ function copyTextWithToast(text, msg) {
   }
 }
 
+const DEFAULT_TV_DOWNLOADER_CODE = "2385583";
+
 function syncTvDownloaderCodeUi() {
-  const code = String(window.VNPF_DOWNLOADER_CODE || state.hubConfig?.tv_downloader_code || "").replace(/[^0-9]/g, "");
+  const code = String(window.VNPF_DOWNLOADER_CODE || state.hubConfig?.tv_downloader_code || DEFAULT_TV_DOWNLOADER_CODE).replace(/[^0-9]/g, "");
   const box = document.getElementById("tv-apk-code-box");
   const codeEl = document.getElementById("tv-apk-downloader-code");
-  const step3El = document.getElementById("tv-apk-step3-code");
   if (code && box && codeEl) {
     codeEl.textContent = code;
     box.classList.remove("hidden");
-    if (step3El) step3El.innerHTML = `hoặc mã số <strong class="text-amber-300 font-mono">${code}</strong> `;
   }
 }
 
