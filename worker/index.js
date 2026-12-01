@@ -12,9 +12,9 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/05ae21ad6cd60c66968cc9498fffe53e5be64cdc";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/8633c1c0f1f60edca61b449862fbb3f73c60778c";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
-const CACHE_VER = "v30";
+const CACHE_VER = "v31";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
