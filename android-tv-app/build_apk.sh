@@ -14,6 +14,10 @@ rm -rf "$WORK/build"
 mkdir -p "$WORK/build/gen" "$WORK/build/obj" "$WORK/build/res_compiled" "$WORK/build/dex" "$WORK/build/out"
 cd "$WORK"
 
+APP_VERSION_CODE="${APP_VERSION_CODE:-2}"
+APP_VERSION_NAME="${APP_VERSION_NAME:-2.0.0}"
+APK_OUT_NAME="VNPunchFlix-TV-v2.0.apk"
+
 # 1. Generate TV Banner (320x180) & Launcher Icon (192x192)
 python3 generate_tv_assets.py
 
@@ -26,8 +30,8 @@ python3 generate_tv_assets.py
   --java build/gen \
   --min-sdk-version 21 \
   --target-sdk-version 34 \
-  --version-code 1 \
-  --version-name "1.0.0" \
+  --version-code "$APP_VERSION_CODE" \
+  --version-name "$APP_VERSION_NAME" \
   build/res_compiled/resources.zip
 
 # 3. Compile Java sources (Java 8 bytecode -> Android 5.0 through Android 15!)
@@ -35,6 +39,7 @@ javac --release 8 \
   -classpath "$PLATFORM_JAR" \
   -d build/obj \
   build/gen/dev/vnpunchflix/tv/R.java \
+  src/dev/vnpunchflix/tv/ApkContentProvider.java \
   src/dev/vnpunchflix/tv/MainActivity.java
 
 # 4. Dex with Google official d8
@@ -46,7 +51,7 @@ zip -q -u ../out/unsigned.apk classes.dex
 cd "$WORK"
 "$BT/zipalign" -p -f 4 build/out/unsigned.apk build/out/aligned.apk
 
-# 6. Create persistent release signing key (once) & sign with v1+v2+v3
+# 6. Sign with persistent release signing key (v1+v2+v3 — seamless in-place upgrade over v1.0!)
 sudo mkdir -p "$KEYSTORE_DIR"
 if [ ! -f "$KEYSTORE" ]; then
   sudo keytool -genkeypair -v \
@@ -67,14 +72,14 @@ sudo "$BT/apksigner" sign \
   --v1-signing-enabled true \
   --v2-signing-enabled true \
   --v3-signing-enabled true \
-  --out build/out/VNPunchFlix-TV-v1.0.apk \
+  --out "build/out/$APK_OUT_NAME" \
   build/out/aligned.apk
 
-sudo chmod 644 build/out/VNPunchFlix-TV-v1.0.apk
+sudo chmod 644 "build/out/$APK_OUT_NAME"
 
 echo "=== VERIFYING APK SIGNATURE (v1+v2+v3) ==="
-"$BT/apksigner" verify --verbose build/out/VNPunchFlix-TV-v1.0.apk
+"$BT/apksigner" verify --verbose "build/out/$APK_OUT_NAME"
 echo "=== VERIFYING APK MANIFEST & LEANBACK BADGING ==="
-"$BT/aapt2" dump badging build/out/VNPunchFlix-TV-v1.0.apk
-ls -lh build/out/VNPunchFlix-TV-v1.0.apk
-sha256sum build/out/VNPunchFlix-TV-v1.0.apk
+"$BT/aapt2" dump badging "build/out/$APK_OUT_NAME"
+ls -lh "build/out/$APK_OUT_NAME"
+sha256sum "build/out/$APK_OUT_NAME"
