@@ -369,7 +369,7 @@ async function handleApiV1(request, env, ctx, url) {
     }
     let upstreamUrl = "";
     if (provider === "kkphim") {
-      if (!/^\/(danh-sach|v1\/api\/|phim\/)[A-Za-z0-9\-_\/.?=&%+]+$/.test(rawTarget)) {
+      if (!/^\/(danh-sach|v1\/api\/|phim\/|the-loai|quoc-gia)[A-Za-z0-9\-_\/.?=&%+]*$/.test(rawTarget)) {
         return jsonResp({ ok: false, error: "Blocked provider path" }, 400);
       }
       upstreamUrl = `https://phimapi.com${rawTarget}`;
