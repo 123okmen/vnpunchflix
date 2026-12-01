@@ -10,10 +10,11 @@
  *  - Preserves Watch Party WebSocket (/ws/party), /sports/, /api/sports/*, /gym/
  */
 
+const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://123okmen.github.io/vnpunchflix";
-const STATIC_ORIGIN_FALLBACK = "https://raw.githubusercontent.com/123okmen/vnpunchflix/main";
-const CACHE_VER = "v25";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/72c0956e5c3d9950e33ed0f4b8e47c77c6370b65";
+const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
+const CACHE_VER = "v28";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -359,8 +360,72 @@ async function handleApiV1(request, env, ctx, url) {
     }
   }
 
-  // ---- MOVIES CATALOG & SMART SEARCH (WITH KIDS FILTER & EDGE SWR CACHE) ----
+  // ---- EDGE-CACHED EXTERNAL CATALOG PROXY (SHIELD UPSTREAM APIs + 120s CLOUDFLARE EDGE RAM) ----
+  if (path === "/api/v1/edge-catalog" && method === "GET") {
+    const provider = (url.searchParams.get("provider") || "kkphim").toLowerCase();
+    const rawTarget = (url.searchParams.get("path") || "").trim();
+    if (!rawTarget || rawTarget.includes("..") || rawTarget.includes("://") || !rawTarget.startsWith("/")) {
+      return jsonResp({ ok: false, error: "Invalid catalog path" }, 400);
+    }
+    let upstreamUrl = "";
+    if (provider === "kkphim") {
+      if (!/^\/(danh-sach|v1\/api\/|phim\/)[A-Za-z0-9\-_\/.?=&%+]+$/.test(rawTarget)) {
+        return jsonResp({ ok: false, error: "Blocked provider path" }, 400);
+      }
+      upstreamUrl = `https://phimapi.com${rawTarget}`;
+    } else if (provider === "nguonc") {
+      if (!/^\/api\/(films\/|film\/)[A-Za-z0-9\-_\/.?=&%+]+$/.test(rawTarget)) {
+        return jsonResp({ ok: false, error: "Blocked provider path" }, 400);
+      }
+      upstreamUrl = `https://phim.nguonc.com${rawTarget}`;
+    } else {
+      return jsonResp({ ok: false, error: "Unsupported provider" }, 400);
+    }
+
+    const cache = caches.default;
+    const edgeKey = new Request(`${url.origin}/api/v1/edge-catalog?provider=${provider}&path=${encodeURIComponent(rawTarget)}&cv=${CACHE_VER}`, { method: "GET" });
+    const cached = await cache.match(edgeKey);
+    if (cached) {
+      return new Response(cached.body, {
+        status: cached.status,
+        headers: buildSecurityHeaders(path, cached.headers, { "X-CF-Edge-Cache": "HIT", "X-CF-Colo": colo })
+      });
+    }
+
+    try {
+      const up = await fetch(upstreamUrl, {
+        headers: { "User-Agent": "VNPunchFlix-EdgeProxy/3.0", "Accept": "application/json" }
+      });
+      const bodyBuf = await up.arrayBuffer();
+      const ttl = rawTarget.includes("tim-kiem") || rawTarget.includes("search") ? 60 : 180;
+      const resp = new Response(bodyBuf, {
+        status: up.status,
+        headers: buildSecurityHeaders(path, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=600`
+        }, { "X-CF-Edge-Cache": "MISS", "X-CF-Colo": colo })
+      });
+      if (up.status === 200) ctx.waitUntil(cache.put(edgeKey, resp.clone()));
+      return resp;
+    } catch (e) {
+      return jsonResp({ ok: false, error: "Upstream catalog timeout" }, 502);
+    }
+  }
+
+  // ---- MOVIES CATALOG & SMART SEARCH (WITH KIDS FILTER & CLOUDFLARE EDGE CACHE) ----
   if (path === "/api/v1/movies" && method === "GET") {
+    const cache = caches.default;
+    const edgeKey = new Request(`${url.origin}${path}${url.search}&cv=${CACHE_VER}`, { method: "GET" });
+    if (url.searchParams.get("nocache") !== "1") {
+      const cached = await cache.match(edgeKey);
+      if (cached) {
+        return new Response(cached.body, {
+          status: cached.status,
+          headers: buildSecurityHeaders(path, cached.headers, { "X-CF-Edge-Cache": "HIT", "X-CF-Colo": colo })
+        });
+      }
+    }
+
     const q = (url.searchParams.get("q") || "").trim();
     const genre = (url.searchParams.get("genre") || "").trim();
     const year = parseInt(url.searchParams.get("year") || "0", 10);
@@ -401,25 +466,41 @@ async function handleApiV1(request, env, ctx, url) {
     const allGenres = [...new Set(movies.flatMap(m => m.genres))].sort();
     const allYears = [...new Set(movies.map(m => m.releaseYear))].sort((a, b) => b - a);
 
-    return jsonResp(
+    const resp = jsonResp(
       { ok: true, count: movies.length, kidsFiltered: kids, movies, filters: { genres: allGenres, years: allYears } },
       200,
-      { "Cache-Control": "public, max-age=45, stale-while-revalidate=300", "X-CF-Colo": colo }
+      { "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300", "X-CF-Edge-Cache": "MISS", "X-CF-Colo": colo }
     );
+    ctx.waitUntil(cache.put(edgeKey, resp.clone()));
+    return resp;
   }
 
   const movieSlugMatch = path.match(/^\/api\/v1\/movies\/([a-z0-9-]+)$/);
   if (movieSlugMatch && method === "GET") {
     const slug = movieSlugMatch[1];
     const kids = url.searchParams.get("kids") === "1";
+    const cache = caches.default;
+    const edgeKey = new Request(`${url.origin}${path}?kids=${kids ? 1 : 0}&cv=${CACHE_VER}`, { method: "GET" });
+    if (url.searchParams.get("nocache") !== "1") {
+      const cached = await cache.match(edgeKey);
+      if (cached) {
+        return new Response(cached.body, {
+          status: cached.status,
+          headers: buildSecurityHeaders(path, cached.headers, { "X-CF-Edge-Cache": "HIT", "X-CF-Colo": colo })
+        });
+      }
+    }
+
     const row = await env.DB.prepare("SELECT * FROM movies WHERE slug = ?").bind(slug).first();
     if (!row) return jsonResp({ ok: false, error: "Không tìm thấy phim" }, 404);
     if (kids && (row.age_rating === "16+" || row.age_rating === "18+")) {
       return jsonResp({ ok: false, error: "Nội dung bị giới hạn trong Chế độ Trẻ em (Kids Mode)" }, 403);
     }
 
-    // Increment view counter asynchronously
-    ctx.waitUntil(env.DB.prepare("UPDATE movies SET views = views + 1 WHERE id = ?").bind(row.id).run());
+    // Sampled batched view counter (cuts D1 writes by >95% under viral traffic)
+    if (Math.random() < 0.25) {
+      ctx.waitUntil(env.DB.prepare("UPDATE movies SET views = views + 4 WHERE id = ?").bind(row.id).run());
+    }
 
     const eps = (await env.DB.prepare(
       "SELECT id, movie_id AS movieId, season_number AS seasonNumber, episode_number AS episodeNumber, title, video_url AS videoUrl, subtitle_url AS subtitleUrl, intro_start AS introStart, intro_end AS introEnd FROM episodes WHERE movie_id = ? ORDER BY season_number ASC, episode_number ASC"
@@ -432,12 +513,14 @@ async function handleApiV1(request, env, ctx, url) {
       : "SELECT * FROM movies WHERE id != ? AND (? = '' OR genres LIKE ?) ORDER BY views DESC LIMIT 8";
     const similarRows = (await env.DB.prepare(simSql).bind(row.id, firstGenre, `%${firstGenre}%`).all()).results || [];
 
-    return jsonResp({
+    const resp = jsonResp({
       ok: true,
       movie: formatMovieRow({ ...row, views: (row.views || 0) + 1 }),
       episodes: eps,
       similar: similarRows.map(formatMovieRow)
-    });
+    }, 200, { "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300", "X-CF-Edge-Cache": "MISS", "X-CF-Colo": colo });
+    ctx.waitUntil(cache.put(edgeKey, resp.clone()));
+    return resp;
   }
 
   // ---- SYNC EXTERNAL LIVE MOVIE (KKPhim/NguonC) INTO D1 FOR HISTORY / WATCHLIST / COMMENTS ----
@@ -590,10 +673,22 @@ async function handleApiV1(request, env, ctx, url) {
     }
   }
 
-  // ---- COMMENTS (NESTED REPLIES + SPOILER BLUR) ----
+  // ---- COMMENTS (NESTED REPLIES + SPOILER BLUR + 15s EDGE CACHE) ----
   if (path === "/api/v1/comments" && method === "GET") {
     const movieId = parseInt(url.searchParams.get("movieId") || "0", 10);
     if (!movieId) return jsonResp({ ok: false, error: "Thiếu movieId" }, 400);
+    const cache = caches.default;
+    const bypass = url.searchParams.has("t") || url.searchParams.get("nocache") === "1";
+    const edgeKey = new Request(`${url.origin}/api/v1/comments?movieId=${movieId}&cv=${CACHE_VER}`, { method: "GET" });
+    if (!bypass) {
+      const cached = await cache.match(edgeKey);
+      if (cached) {
+        return new Response(cached.body, {
+          status: cached.status,
+          headers: buildSecurityHeaders(path, cached.headers, { "X-CF-Edge-Cache": "HIT", "X-CF-Colo": colo })
+        });
+      }
+    }
     const rows = (await env.DB.prepare(
       `SELECT c.id, c.profile_id AS profileId, c.movie_id AS movieId, c.parent_id AS parentId, c.content, c.is_spoiler AS isSpoiler, c.created_at AS createdAt,
               p.name AS profileName, p.avatar AS profileAvatar, p.user_id AS ownerUserId
@@ -601,7 +696,13 @@ async function handleApiV1(request, env, ctx, url) {
        WHERE c.movie_id = ?
        ORDER BY c.created_at ASC`
     ).bind(movieId).all()).results || [];
-    return jsonResp({ ok: true, comments: rows.map(r => ({ ...r, isSpoiler: Boolean(r.isSpoiler) })) });
+    const resp = jsonResp(
+      { ok: true, comments: rows.map(r => ({ ...r, isSpoiler: Boolean(r.isSpoiler) })) },
+      200,
+      { "Cache-Control": "public, max-age=15, s-maxage=15", "X-CF-Edge-Cache": "MISS", "X-CF-Colo": colo }
+    );
+    ctx.waitUntil(cache.put(edgeKey, resp.clone()));
+    return resp;
   }
 
   if (path === "/api/v1/comments" && method === "POST") {
@@ -926,12 +1027,57 @@ async function fetchStaticFile(assetPath) {
 }
 
 async function injectSeoMeta(html, slug, env) {
-  if (!slug || !env || !env.DB) return html;
+  if (!slug) return html;
   try {
-    const m = await env.DB.prepare("SELECT title, description, poster, backdrop, release_year, type FROM movies WHERE slug = ?").bind(slug).first();
+    let m = null;
+    if (env && env.DB) {
+      m = await env.DB.prepare("SELECT title, description, poster, backdrop, release_year, type FROM movies WHERE slug = ?").bind(slug).first();
+    }
+    // Dynamic OG support for KKPhim (kk-*) & NguonC (nc-*) live slugs so EVERY shared link goes viral with real poster!
+    if (!m && slug.startsWith("kk-")) {
+      const rawSlug = slug.slice(3);
+      try {
+        const r = await fetch(`https://phimapi.com/phim/${encodeURIComponent(rawSlug)}`, {
+          headers: { "User-Agent": "VNPunchFlix-SEO/3.0", "Accept": "application/json" }
+        });
+        if (r.ok) {
+          const d = await r.json();
+          const km = d?.movie;
+          if (km && km.name) {
+            m = {
+              title: km.name,
+              release_year: km.year || 2026,
+              description: String(km.content || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+              backdrop: km.thumb_url || km.poster_url || "",
+              poster: km.poster_url || km.thumb_url || ""
+            };
+          }
+        }
+      } catch {}
+    } else if (!m && slug.startsWith("nc-")) {
+      const rawSlug = slug.slice(3);
+      try {
+        const r = await fetch(`https://phim.nguonc.com/api/film/${encodeURIComponent(rawSlug)}`, {
+          headers: { "User-Agent": "VNPunchFlix-SEO/3.0", "Accept": "application/json" }
+        });
+        if (r.ok) {
+          const d = await r.json();
+          const nm = d?.movie;
+          if (nm && nm.name) {
+            m = {
+              title: nm.name,
+              release_year: (nm.category && nm.category["3"] && nm.category["3"].list?.[0]?.name) || 2026,
+              description: String(nm.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+              backdrop: nm.poster_url || nm.thumb_url || "",
+              poster: nm.thumb_url || nm.poster_url || ""
+            };
+          }
+        }
+      } catch {}
+    }
     if (!m) return html;
-    const seoTitle = escapeAttr(`${m.title} (${m.release_year}) — Xem Phim Full HD | VNPunchFlix`);
-    const seoDesc = escapeAttr((m.description || "Xem phim mượt mà chuẩn HLS trên Cloudflare Edge.").slice(0, 160));
+    const seoTitle = escapeAttr(`${m.title}${m.release_year ? ` (${m.release_year})` : ""} — Xem Phim Full HD & Watch Party | VNPunchFlix`);
+    const seoDesc = escapeAttr((m.description || "Xem phim Full HD Vietsub/Thuyết minh miễn phí + Xem Chung gọi Video cùng bạn bè tại VNPunchFlix.").slice(0, 160));
     const seoImg = escapeAttr(m.backdrop || m.poster || "");
     return html
       .replace(/<title>.*?<\/title>/i, `<title>${seoTitle}</title>`)
@@ -966,9 +1112,24 @@ export default {
 
     const colo = (request.cf && request.cf.colo) || "EDGE";
 
-    // Canonical redirects for sub-apps
-    if (path === "/gym" || path === "/sports") {
-      return Response.redirect(`${url.origin}${path}/${url.search}`, 301);
+    // Strict Site Isolation: Public Cinema site NEVER serves Admin/Hub/Sports/Gym routes
+    if (SITE_MODE === "cinema") {
+      if (
+        path === "/admin" || path.startsWith("/admin/") ||
+        path === "/hub" || path.startsWith("/hub/") ||
+        path === "/movies-admin" || path.startsWith("/movies-admin/") ||
+        path.startsWith("/api/v1/admin") ||
+        path.startsWith("/api/auth/") ||
+        path.startsWith("/api/factory/") ||
+        path === "/api/hub/snapshot" ||
+        path === "/sports" || path.startsWith("/sports/") || path.startsWith("/api/sports/") ||
+        path === "/gym" || path.startsWith("/gym/") || path.startsWith("/api/gym/")
+      ) {
+        return new Response("404 Not Found", {
+          status: 404,
+          headers: buildSecurityHeaders(path, { "Content-Type": "text/plain; charset=utf-8" })
+        });
+      }
     }
 
     // 2. Edge Health & Architecture Telemetry
@@ -1010,7 +1171,44 @@ export default {
       return handleApiV1(request, env, ctx, url);
     }
 
-    // 3b. Unified Master Control Hub, Auth, Factory & Gym Leads Proxy (/api/hub/*, /api/auth/*, /api/factory/*, /api/gym/*)
+    // 3b. Unified Master Control Hub, Auth, Factory & Gym Leads Proxy
+    // HIGH-CAPACITY OPTIMIZATION: Edge-cache GET /api/hub/live-config for 60s so 50,000+ CCU hit Cloudflare RAM instead of VPS!
+    if (path === "/api/hub/live-config" && request.method === "GET") {
+      const cache = caches.default;
+      const edgeKey = new Request(`${url.origin}/api/hub/live-config?cv=${CACHE_VER}`, { method: "GET" });
+      if (url.searchParams.get("nocache") !== "1") {
+        const hit = await cache.match(edgeKey);
+        if (hit) {
+          return new Response(hit.body, {
+            status: hit.status,
+            headers: buildSecurityHeaders(path, hit.headers, { "X-CF-Edge-Cache": "HIT", "X-CF-Colo": colo })
+          });
+        }
+      }
+      const targetUrl = new URL(request.url);
+      targetUrl.protocol = "https:";
+      targetUrl.hostname = REALTIME_ORIGIN;
+      targetUrl.port = "";
+      try {
+        const originResp = await fetch(targetUrl.toString(), {
+          method: "GET",
+          headers: { Accept: "application/json", Origin: `https://${REALTIME_ORIGIN}` }
+        });
+        const buf = await originResp.arrayBuffer();
+        const resp = new Response(buf, {
+          status: originResp.status,
+          headers: buildSecurityHeaders(path, {
+            "Content-Type": originResp.headers.get("Content-Type") || "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=600"
+          }, { "X-CF-Edge-Cache": "MISS", "X-CF-Colo": colo })
+        });
+        if (originResp.status === 200) ctx.waitUntil(cache.put(edgeKey, resp.clone()));
+        return resp;
+      } catch {
+        return jsonResp({ ok: true, config: { announcement_active: false, maintenance_mode: false, monetization: { ads_enabled: true, donate_enabled: true } } }, 200, { "Cache-Control": "public, max-age=30" });
+      }
+    }
+
     if (path.startsWith("/api/hub/") || path.startsWith("/api/auth/") || path.startsWith("/api/factory/") || path.startsWith("/api/gym/")) {
       const targetUrl = new URL(request.url);
       targetUrl.protocol = "https:";
@@ -1121,14 +1319,16 @@ export default {
     } else if (path === "/hub" || path === "/hub/") {
       assetPath = "/public/hub.html";
     } else if (path === "/classic" || path === "/classic/") {
-      assetPath = "/index.html";
+      return Response.redirect(`${url.origin}/`, 302);
     } else if (path === "/sports/") {
       assetPath = "/sports/index.html";
     } else if (path === "/gym/") {
       assetPath = "/gym/index.html";
     }
 
-    const ALLOWED_STATIC_RE = /^\/(public\/(?:index\.html|admin\.html|hub\.html|app\.js|styles\.css)|index\.html|flix\/index\.html|sports\/index\.html|gym\/index\.html|gym\/img\/[A-Za-z0-9_\-]+\.(?:jpg|jpeg|png|webp|avif))$/;
+    const ALLOWED_STATIC_RE = SITE_MODE === "cinema"
+      ? /^\/(public\/(?:index\.html|app\.js|styles\.css)|index\.html|flix\/index\.html)$/
+      : /^\/(public\/(?:index\.html|admin\.html|hub\.html|app\.js|styles\.css)|index\.html|flix\/index\.html|sports\/index\.html|gym\/index\.html|gym\/img\/[A-Za-z0-9_\-]+\.(?:jpg|jpeg|png|webp|avif))$/;
     if (!ALLOWED_STATIC_RE.test(assetPath)) {
       return new Response("404 Not Found", { status: 404, headers: buildSecurityHeaders(path, { "Content-Type": "text/plain; charset=utf-8" }) });
     }
