@@ -382,11 +382,11 @@ async function handleApiV1(request, env, ctx, url) {
       downloaderCode: "2385583",
       releaseDate: "2026-12-01",
       changelog: [
-        "Chế Độ Siêu Mượt cho TV & Máy Chiếu cấu hình yếu (sửa rò rỉ RAM HLS backBufferLength, bỏ hiệu ứng mờ nặng GPU)",
-        "Tận dụng bộ nhớ TV lưu đệm danh mục & tập phim trực tiếp (giảm 99% tải server, kết nối WebSocket theo yêu cầu)",
-        "Thêm nút 3 gạch (☰ Bộ Lọc) gọn gàng: lọc thông minh theo 26 Thể loại + 36 Quốc gia + Năm + Phụ đề/Thuyết minh",
-        "Đa nguồn phim tự động gộp KKPhim + NguonC và tự chuyển sang server dự phòng khi luồng phát gặp lỗi",
-        "Gia cố bảo mật đa lớp: khóa bridgeToken mật mã 128-bit, iframe sandbox chặn 100% popup/quảng cáo chuyển hướng"
+        "Chế Độ Siêu Mượt cho Smart TV & Máy Chiếu cấu hình yếu (tối ưu bộ nhớ đệm video HLS)",
+        "Lưu đệm danh mục và tập phim trực tiếp trên bộ nhớ TV giúp mở trang nhanh và giảm tải máy chủ",
+        "Nút 3 gạch (☰ Bộ Lọc) gọn gàng: lọc kết hợp Thể loại, Quốc gia, Năm phát hành và Ngôn ngữ",
+        "Hợp nhất đa nguồn phim KKPhim + NguonC, tự động chuyển sang máy chủ dự phòng khi cần",
+        "Cải thiện tốc độ phản hồi phím điều hướng Remote TV 4 chiều"
       ]
     }, 200, { "Cache-Control": "public, max-age=120, s-maxage=120" });
   }
