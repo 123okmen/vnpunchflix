@@ -12,16 +12,16 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/181e176625e332847e46c1630320ea90b157a2cb";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/732dcb6e3f2c1611b36234498c59bf1b634d2b7a";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
-const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v2.0.0/VNPunchFlix-TV-v2.0.apk";
-const TV_APK_FILENAME = "VNPunchFlix-TV-v2.0.apk";
-const TV_APK_VERSION = "2.0.0";
-const TV_APK_VERSION_CODE = 2;
-const TV_APK_SHA256 = "df670bb9a145097f82574f5b1ede185a874301f580673c83ddae5e9252674b6e";
+const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v2.1.0/VNPunchFlix-TV-v2.1.apk";
+const TV_APK_FILENAME = "VNPunchFlix-TV-v2.1.apk";
+const TV_APK_VERSION = "2.1.0";
+const TV_APK_VERSION_CODE = 3;
+const TV_APK_SHA256 = "989e8115294b9f6404a6b5f99816413acc5d1096659de49953b575534c9624b4";
 const TV_APK_SIZE = 33361;
-const TV_UI_VERSION = "2.0.0";
-const CACHE_VER = "v36";
+const TV_UI_VERSION = "2.1.0";
+const CACHE_VER = "v37";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -382,16 +382,16 @@ async function handleApiV1(request, env, ctx, url) {
       downloaderCode: "2385583",
       releaseDate: "2026-12-01",
       changelog: [
-        "Giao diện 10-Foot TV thuần CSS siêu nhẹ — mượt trên cả Android TV Box 5.0 cũ lẫn 4K Google TV, Fire TV, Samsung, LG",
-        "Đặt phim lên đầu màn hình (Spotlight Hero + Tiếp Tục Xem có thanh tiến độ + Yêu Thích + Đồng hồ TV + Vùng an toàn Overscan 5%)",
-        "Điều hướng Remote 4 chiều 2D Spatial Navigation thông minh, nhớ vị trí chọn phim khi thoát",
-        "Trình phát Cinema OSD cho TV: thanh tua trực quan, tự chuyển tập sau 8s, đổi tỷ lệ 16:9, tốc độ phát & tự chuyển server dự phòng",
-        "Hệ thống Tự Động Cập Nhật Trực Tiếp Trong App (OTA giao diện tức thì + Tự tải, kiểm SHA-256 và cài nâng cấp APK không cần Downloader)"
+        "Chế Độ Siêu Mượt cho TV & Máy Chiếu cấu hình yếu (sửa rò rỉ RAM HLS backBufferLength, bỏ hiệu ứng mờ nặng GPU)",
+        "Tận dụng bộ nhớ TV lưu đệm danh mục & tập phim trực tiếp (giảm 99% tải server, kết nối WebSocket theo yêu cầu)",
+        "Thêm nút 3 gạch (☰ Bộ Lọc) gọn gàng: lọc thông minh theo 26 Thể loại + 36 Quốc gia + Năm + Phụ đề/Thuyết minh",
+        "Đa nguồn phim tự động gộp KKPhim + NguonC và tự chuyển sang server dự phòng khi luồng phát gặp lỗi",
+        "Gia cố bảo mật đa lớp: khóa bridgeToken mật mã 128-bit, iframe sandbox chặn 100% popup/quảng cáo chuyển hướng"
       ]
     }, 200, { "Cache-Control": "public, max-age=120, s-maxage=120" });
   }
 
-  // ---- EDGE-CACHED EXTERNAL CATALOG PROXY (SHIELD UPSTREAM APIs + 120s CLOUDFLARE EDGE RAM) ----
+  // ---- EDGE-CACHED EXTERNAL CATALOG PROXY (SHIELD UPSTREAM APIs + 15m CLOUDFLARE EDGE RAM) ----
   if (path === "/api/v1/edge-catalog" && method === "GET") {
     const provider = (url.searchParams.get("provider") || "kkphim").toLowerCase();
     const rawTarget = (url.searchParams.get("path") || "").trim();
@@ -428,12 +428,12 @@ async function handleApiV1(request, env, ctx, url) {
         headers: { "User-Agent": "VNPunchFlix-EdgeProxy/3.0", "Accept": "application/json" }
       });
       const bodyBuf = await up.arrayBuffer();
-      const ttl = rawTarget.includes("tim-kiem") || rawTarget.includes("search") ? 60 : 180;
+      const ttl = rawTarget.includes("tim-kiem") || rawTarget.includes("search") ? 300 : 900;
       const resp = new Response(bodyBuf, {
         status: up.status,
         headers: buildSecurityHeaders(path, {
           "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=600`
+          "Cache-Control": `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=3600`
         }, { "X-CF-Edge-Cache": "MISS", "X-CF-Colo": colo })
       });
       if (up.status === 200) ctx.waitUntil(cache.put(edgeKey, resp.clone()));
