@@ -16,7 +16,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-  <link rel="stylesheet" href="/public/styles.css?v=29" />
+  <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" async></script>
+  <link rel="stylesheet" href="/public/styles.css?v=30" />
 </head>
 <body class="bg-[#08080d] text-zinc-100 min-h-screen flex flex-col">
 
@@ -105,14 +106,30 @@
         <button type="button" onclick="toggleMobileNav(false); openCatalogGrid('phim-le', '🎬 Phim Lẻ Tuyển Chọn', 1)" class="px-3 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-left text-zinc-200"><i class="fa-solid fa-film text-amber-400 mr-2"></i>Phim Lẻ</button>
         <button type="button" onclick="toggleMobileNav(false); openCatalogGrid('hoat-hinh', '🎌 Anime &amp; Hoạt Hình', 1)" class="px-3 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-left text-zinc-200"><i class="fa-solid fa-dragon text-pink-400 mr-2"></i>Hoạt Hình</button>
         <button type="button" onclick="toggleMobileNav(false); openPartyJoinModal()" class="px-3 py-3 rounded-xl bg-purple-600/20 border border-purple-500/35 text-left text-purple-200"><i class="fa-solid fa-video mr-2"></i>Xem Chung</button>
+        <button type="button" onclick="toggleMobileNav(false); openCastModal()" class="px-3 py-3 rounded-xl bg-sky-600/20 border border-sky-400/35 text-left text-sky-200"><i class="fa-solid fa-tv mr-2"></i>Chiếu Lên TV</button>
         <button type="button" onclick="toggleMobileNav(false); openDonateModal()" class="px-3 py-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-left text-amber-300"><i class="fa-solid fa-mug-hot mr-2"></i>Ủng Hộ Ẩn Danh</button>
         <a href="https://vnpunchflix-sports.pages.dev/" class="px-3 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"><i class="fa-solid fa-futbol mr-2"></i>Bóng Đá AI</a>
+        <a href="/tv" class="col-span-2 px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-center text-zinc-300"><i class="fa-solid fa-display text-sky-400 mr-1.5"></i>Mở Giao Diện Màn Hình Lớn Smart TV (/tv)</a>
       </div>
     </div>
   </header>
 
   <!-- ==================== MAIN DYNAMIC VIEWS ==================== -->
   <main class="flex-1 pt-16">
+    <!-- Paired Smart TV Live Remote Bar (visible whenever paired with a /tv screen) -->
+    <div id="tv-paired-bar" class="hidden bg-gradient-to-r from-sky-900/95 via-indigo-900/95 to-sky-900/95 border-b border-sky-400/35 text-white text-xs font-bold">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span class="truncate">📺 Đang kết nối TV <code id="tv-bar-code" class="px-1.5 py-0.5 rounded bg-black/50 text-sky-200"></code> — <span id="tv-bar-status" class="text-sky-100">Sẵn sàng nhận phim</span></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="openCastModal('tvcode')" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-black text-[11px] font-extrabold">🎮 Điều Khiển TV</button>
+          <button type="button" onclick="disconnectPairedTv()" class="px-2.5 py-1 rounded-lg bg-black/40 hover:bg-red-600 text-zinc-200 hover:text-white text-[11px] font-bold">Ngắt</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Dismissible Real-Time Announcement Banner (remembered per update) -->
     <div id="global-sync-banner" class="hidden bg-gradient-to-r from-[#e50914]/90 via-purple-700/90 to-indigo-700/90 border-b border-white/15 text-white text-xs font-bold">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
@@ -405,6 +422,9 @@
         </button>
         <div class="flex items-center gap-2 flex-wrap">
           <span id="watch-hls-status" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">Full HD · Siêu Mượt</span>
+          <button id="watch-cast-btn" type="button" onclick="openCastModal()" class="px-3.5 py-2 rounded-xl bg-sky-600/25 hover:bg-sky-600 border border-sky-400/45 text-sky-200 hover:text-white text-xs font-extrabold flex items-center gap-1.5 transition-colors" title="Chiếu phim lên mọi dòng Smart TV qua WiFi, AirPlay, Bluetooth hoặc Mã TV">
+            <i class="fa-solid fa-tv"></i><span>Chiếu Lên TV</span>
+          </button>
           <button id="watch-party-toggle-btn" type="button" onclick="openPartyModalForCurrent()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-purple-600/25">
             <i class="fa-solid fa-video"></i><span id="watch-party-btn-label">Xem Chung (Gọi Video)</span>
           </button>
@@ -418,7 +438,7 @@
       <div id="watch-stage-grid" class="space-y-4">
         <div class="space-y-3 min-w-0">
           <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl" id="watch-player-wrap">
-            <video id="watch-video" class="w-full h-full object-contain bg-black" controls playsinline crossorigin="anonymous"></video>
+            <video id="watch-video" class="w-full h-full object-contain bg-black" controls playsinline x-webkit-airplay="allow" airplay="allow" crossorigin="anonymous"></video>
             <iframe id="watch-iframe" class="hidden w-full h-full border-0 bg-black" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
 
             <!-- GPU Floating Emoji Reactions Layer -->
@@ -507,6 +527,9 @@
               </button>
             </div>
             <div class="flex items-center gap-2">
+              <button type="button" onclick="openCastModal()" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600 border border-sky-400/40 text-sky-200 hover:text-white text-xs font-extrabold transition-colors">
+                <i class="fa-solid fa-tv mr-1"></i>Chiếu TV
+              </button>
               <button type="button" onclick="openDonateModal()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500 border border-amber-400/40 text-amber-300 hover:text-black text-xs font-extrabold transition-colors">
                 <i class="fa-solid fa-mug-hot mr-1"></i>Ủng Hộ Server
               </button>
@@ -798,6 +821,145 @@
     </div>
   </div>
 
+  <!-- Universal Multi-TV Cast Center Modal (WiFi Chromecast/AirPlay + Bluetooth Scanner + 100% Smart TV Code/QR + Live Diagnostics) -->
+  <div id="cast-modal" onclick="if(event.target===this) closeCastModal()" class="hidden fixed inset-0 z-[112] bg-black/85 flex items-center justify-center p-4">
+    <div class="bg-[#12121b] border border-sky-500/40 rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+      <button type="button" onclick="closeCastModal()" aria-label="Đóng hộp Chiếu Lên TV" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-zinc-800 hover:bg-[#e50914] text-white"><i class="fa-solid fa-xmark"></i></button>
+      <div class="space-y-1 pr-8">
+        <div class="text-[11px] font-extrabold text-sky-400 uppercase tracking-wider"><i class="fa-solid fa-tv mr-1.5"></i>Chiếu Lên Mọi Dòng Smart TV · WiFi &amp; Bluetooth</div>
+        <h3 class="text-lg font-extrabold text-white">Trung Tâm Kết Nối &amp; Chiếu Phim Lên TV</h3>
+        <p class="text-xs text-zinc-400">Hỗ trợ Samsung Tizen · LG webOS · Sony · TCL · Xiaomi · Casper · Android TV · Google TV · Apple TV · TV Box.</p>
+      </div>
+
+      <!-- 4 Protocol Tabs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-zinc-900 p-1 rounded-xl">
+        <button id="cast-tab-tvcode" type="button" onclick="switchCastTab('tvcode')" class="py-2 px-2 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold">📺 Mã TV (100%)</button>
+        <button id="cast-tab-wifi" type="button" onclick="switchCastTab('wifi')" class="py-2 px-2 rounded-lg text-zinc-400 text-[11px] font-extrabold">📡 WiFi / AirPlay</button>
+        <button id="cast-tab-bt" type="button" onclick="switchCastTab('bt')" class="py-2 px-2 rounded-lg text-zinc-400 text-[11px] font-extrabold">🔵 Bluetooth TV</button>
+        <button id="cast-tab-diag" type="button" onclick="switchCastTab('diag')" class="py-2 px-2 rounded-lg text-zinc-400 text-[11px] font-extrabold">🧪 Kiểm Thử</button>
+      </div>
+
+      <!-- TAB 1: UNIVERSAL SMART TV PAIRING BY 6-CHAR CODE / QR (/tv) -->
+      <div id="cast-panel-tvcode" class="space-y-4">
+        <div id="cast-tvcode-connect-box" class="bg-zinc-950/80 border border-white/10 rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="text-xs font-extrabold text-emerald-300">✅ Chạy được trên 100% mọi dòng TV có trình duyệt (cả khác mạng WiFi/4G)</div>
+              <p class="text-[11px] text-zinc-400">Bước 1: Mở trình duyệt trên TV vào <code class="text-sky-300 bg-black/60 px-1.5 py-0.5 rounded">vnpunchflix-cinema.pages.dev/tv</code><br/>Bước 2: Nhập mã 6 ký tự trên màn hình TV vào ô dưới (hoặc quét QR trên TV).</p>
+            </div>
+            <a href="/tv" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold text-sky-300 whitespace-nowrap shrink-0">Mở /tv ↗</a>
+          </div>
+          <form onsubmit="connectPairedTvForm(event)" class="flex gap-2">
+            <input id="cast-tv-code-input" type="text" maxlength="10" required placeholder="Nhập mã TV (VD: TV4829)" aria-label="Nhập mã kết nối Smart TV" class="flex-1 bg-zinc-900 border border-white/15 focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase text-white outline-none" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold whitespace-nowrap">📺 Kết Nối TV</button>
+          </form>
+        </div>
+
+        <!-- Active Wireless TV Remote Panel (Shown when paired!) -->
+        <div id="cast-tv-remote-panel" class="hidden bg-gradient-to-b from-zinc-950 to-[#141526] border border-sky-500/40 rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>ĐÃ GHÉP ĐÔI TV: <code id="remote-tv-code" class="text-white"></code></span>
+                <span id="remote-tv-ping" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300">-- ms</span>
+              </div>
+              <div id="remote-tv-nowplaying" class="text-xs text-zinc-300 truncate mt-0.5">Chưa có phim đang phát trên TV</div>
+            </div>
+            <button type="button" onclick="disconnectPairedTv()" class="px-2.5 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600 border border-red-500/40 text-red-200 hover:text-white text-[11px] font-bold shrink-0">Ngắt TV</button>
+          </div>
+
+          <button id="remote-cast-current-btn" type="button" onclick="castCurrentMovieToPairedTv()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#e50914] to-sky-600 hover:opacity-95 text-white text-xs font-extrabold shadow-lg">
+            🚀 Chiếu Phim Đang Mở Lên Màn Hình TV Ngay
+          </button>
+
+          <!-- Remote Buttons Grid -->
+          <div class="grid grid-cols-3 gap-2 text-xs font-extrabold">
+            <button type="button" onclick="sendTvRemoteCmd('ep_prev')" class="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200"><i class="fa-solid fa-backward-step mr-1"></i>Tập Trước</button>
+            <button type="button" onclick="sendTvRemoteCmd('toggle_play')" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white"><i class="fa-solid fa-play mr-1"></i>Phát / Dừng</button>
+            <button type="button" onclick="sendTvRemoteCmd('ep_next')" class="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200">Tập Sau<i class="fa-solid fa-forward-step ml-1"></i></button>
+            <button type="button" onclick="sendTvRemoteCmd('seek_rel', -15)" class="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200"><i class="fa-solid fa-rotate-left mr-1"></i>-15 giây</button>
+            <button type="button" onclick="sendTvRemoteCmd('fullscreen')" class="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-amber-300"><i class="fa-solid fa-expand mr-1"></i>Full TV</button>
+            <button type="button" onclick="sendTvRemoteCmd('seek_rel', 15)" class="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200">+15 giây<i class="fa-solid fa-rotate-right ml-1"></i></button>
+            <button type="button" onclick="sendTvRemoteCmd('vol_down')" class="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200"><i class="fa-solid fa-volume-low mr-1"></i>Giảm Tiếng</button>
+            <button type="button" onclick="sendTvRemoteCmd('mute_toggle')" class="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200"><i class="fa-solid fa-volume-xmark mr-1"></i>Tắt Tiếng</button>
+            <button type="button" onclick="sendTvRemoteCmd('vol_up')" class="py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200"><i class="fa-solid fa-volume-high mr-1"></i>Tăng Tiếng</button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="sendTvRemoteCmd('server_next')" class="flex-1 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-sky-300">🔄 Đổi Server Trên TV</button>
+            <button type="button" onclick="sendTvRemoteCmd('stop')" class="px-4 py-2 rounded-xl bg-red-600/20 hover:bg-red-600 border border-red-500/35 text-[11px] font-bold text-red-200 hover:text-white">⏹ Dừng Chiếu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: DIRECT WIFI CAST (CHROMECAST / GOOGLE TV / AIRPLAY 2 / DLNA) -->
+      <div id="cast-panel-wifi" class="hidden space-y-3">
+        <div class="bg-zinc-950/80 border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white"><i class="fa-brands fa-chromecast text-sky-400 mr-1.5"></i>Google Cast / Android TV / Google TV</div>
+            <div id="cast-gcast-status" class="text-[11px] text-zinc-400 mt-0.5">Sony · TCL · Xiaomi · Casper · Hisense · Chromecast (cùng WiFi)</div>
+          </div>
+          <button type="button" onclick="castViaGoogleCast()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shrink-0">Chiếu WiFi</button>
+        </div>
+
+        <div class="bg-zinc-950/80 border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white"><i class="fa-solid fa-tower-broadcast text-emerald-400 mr-1.5"></i>Apple AirPlay 2 (iPhone / iPad / Mac)</div>
+            <div id="cast-airplay-status" class="text-[11px] text-zinc-400 mt-0.5">Apple TV · Samsung · LG · Sony · TCL hỗ trợ AirPlay 2 (Safari)</div>
+          </div>
+          <button type="button" onclick="castViaAirPlay()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shrink-0">Bật AirPlay</button>
+        </div>
+
+        <div class="bg-zinc-950/80 border border-white/10 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-white"><i class="fa-solid fa-link text-amber-400 mr-1.5"></i>DLNA / Miracast / Smart View / Web Video Caster</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">Copy luồng video trực tiếp (.m3u8) để chiếu qua app ngoài cho TV đời cũ</div>
+          </div>
+          <button type="button" onclick="copyCurrentStreamM3u8()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-extrabold shrink-0">Copy .m3u8</button>
+        </div>
+
+        <p class="text-[11px] text-zinc-400 bg-zinc-900/70 rounded-xl p-2.5">
+          💡 Mẹo: Nếu TV không hiện trong danh sách Chromecast/AirPlay (ví dụ Samsung Tizen/LG webOS khi dùng Chrome Android), hãy chuyển qua tab <strong class="text-sky-300">📺 Mã TV (100%)</strong> — hoạt động mượt trên mọi hãng TV!
+        </p>
+      </div>
+
+      <!-- TAB 3: BLUETOOTH TV & SOUNDBAR SCANNER (REAL WEB BLUETOOTH API) -->
+      <div id="cast-panel-bt" class="hidden space-y-3.5">
+        <div class="bg-blue-950/40 border border-blue-400/30 rounded-2xl p-3.5 space-y-2">
+          <div class="text-xs font-extrabold text-blue-300"><i class="fa-brands fa-bluetooth-b mr-1.5"></i>Quét Thiết Bị TV &amp; Loa Bluetooth Xung Quanh</div>
+          <p class="text-[11px] text-zinc-300 leading-relaxed">
+            <strong>Lưu ý kỹ thuật chuẩn xác:</strong> Băng thông Bluetooth (1–3 Mbps) được TV dùng để <strong>tìm thiết bị, xuất âm thanh ra Loa/Soundbar TV và kết nối Remote</strong>. Hình ảnh phim Full HD/4K (5–15 Mbps) sẽ tự động truyền qua <strong>WiFi / Mã TV</strong> để đảm bảo sắc nét không giật lag!
+          </p>
+          <button id="cast-bt-scan-btn" type="button" onclick="scanBluetoothTvDevices()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow-lg">
+            <i class="fa-brands fa-bluetooth mr-1.5"></i>Quét TV / Loa Bluetooth Ngay
+          </button>
+        </div>
+
+        <div id="cast-bt-result" class="hidden bg-zinc-950 border border-white/10 rounded-2xl p-3.5 space-y-2 text-xs"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-zinc-900/80 border border-white/5 rounded-xl p-3 space-y-1">
+            <div class="font-extrabold text-white">📱 Samsung / Android có Bluetooth + WiFi</div>
+            <div class="text-zinc-400">Bật <em>Smart View / Cast / Chiếu màn hình</em> (tự tìm TV qua Bluetooth rồi truyền hình qua WiFi Direct) hoặc dùng tab <strong>Mã TV</strong>.</div>
+          </div>
+          <div class="bg-zinc-900/80 border border-white/5 rounded-xl p-3 space-y-1">
+            <div class="font-extrabold text-white">🔊 Ghép Loa Bluetooth / Remote TV</div>
+            <div class="text-zinc-400">Kết nối loa TV qua Bluetooth điện thoại để nghe âm thanh vòm, đồng thời mở <code class="text-sky-300">/tv</code> dùng bàn phím/remote Bluetooth bấm mũi tên chọn phim!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: LIVE AUTOMATED COMPATIBILITY DIAGNOSTICS -->
+      <div id="cast-panel-diag" class="hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-extrabold text-zinc-200">Kiểm tra thực tế khả năng chiếu TV của thiết bị này:</div>
+          <button type="button" onclick="runCastDiagnostics()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shrink-0">⚡ Quét Lại</button>
+        </div>
+        <div id="cast-diag-list" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Anonymous Donation Modal (USDT TRC20/BEP20/TON + SePay VietQR Zero-PII) -->
   <div id="donate-modal" onclick="if(event.target===this) closeDonateModal()" class="hidden fixed inset-0 z-[110] bg-black/85 flex items-center justify-center p-4">
     <div class="bg-[#12121b] border border-amber-500/40 rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto">
@@ -908,6 +1070,8 @@
       <span>© 2026 <strong class="text-zinc-300">VNPunchFlix Cinema</strong> — Xem Phim Full HD &amp; Watch Party</span>
       <div class="flex flex-wrap items-center gap-4">
         <a href="https://vnpunchflix.pages.dev/" class="hover:text-white font-bold">← Trang Tổng</a>
+        <button type="button" onclick="openCastModal()" class="hover:text-sky-300 text-sky-400 font-bold">📺 Chiếu Lên TV</button>
+        <a href="/tv" class="hover:text-sky-300">Smart TV (/tv)</a>
         <button type="button" onclick="openPartyJoinModal()" class="hover:text-purple-300 font-bold">Xem Chung Gọi Video</button>
         <button type="button" onclick="openDonateModal()" class="hover:text-amber-300 text-amber-400 font-bold">☕ Ủng Hộ Ẩn Danh</button>
         <a href="https://vnpunchflix-sports.pages.dev/" class="hover:text-emerald-400">Bóng Đá AI</a>
@@ -916,6 +1080,6 @@
     </div>
   </footer>
 
-  <script src="/public/app.js?v=29" defer></script>
+  <script src="/public/app.js?v=30" defer></script>
 </body>
 </html>

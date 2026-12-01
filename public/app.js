@@ -1075,6 +1075,7 @@ document.addEventListener("keydown", (e) => {
   closeProfileFormModal();
   if (typeof closePartyModal === "function") closePartyModal();
   if (typeof closeDonateModal === "function") closeDonateModal();
+  if (typeof closeCastModal === "function") closeCastModal();
   if (typeof toggleLightsOff === "function") toggleLightsOff(false);
   toggleMobileNav(false);
   toggleMobileSearch(false);
@@ -2595,7 +2596,7 @@ function toggleLightsOff(force) {
 }
 
 function syncModalBodyLock() {
-  const anyOpen = ["auth-modal", "profile-form-modal", "detail-modal", "party-modal", "donate-modal"].some(
+  const anyOpen = ["auth-modal", "profile-form-modal", "detail-modal", "party-modal", "donate-modal", "cast-modal"].some(
     id => !document.getElementById(id)?.classList.contains("hidden")
   );
   document.body.classList.toggle("modal-open", anyOpen);
@@ -2934,6 +2935,456 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") syncUnifiedLiveConfig();
 });
 
+// ==================== UNIVERSAL SMART TV CAST ENGINE (WIFI CHROMECAST + AIRPLAY 2 + WEB BLUETOOTH + 100% TV CODE/QR) ====================
+const tvCast = {
+  tab: "tvcode",
+  gcastReady: false,
+  airplayAvailable: false,
+  pairedCode: "",
+  ws: null,
+  pingTimer: null,
+  pingSentAt: 0,
+  lastPingMs: null,
+  lastTvStatus: null
+};
+
+window.__onGCastApiAvailable = function (isAvailable) {
+  tvCast.gcastReady = Boolean(isAvailable && window.cast && window.cast.framework && window.chrome && window.chrome.cast);
+  if (tvCast.gcastReady) {
+    try {
+      const ctx = cast.framework.CastContext.getInstance();
+      ctx.setOptions({
+        receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+        autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
+      });
+    } catch {}
+  }
+  const el = document.getElementById("cast-gcast-status");
+  if (el && tvCast.gcastReady) {
+    el.textContent = "✅ Sẵn sàng Google Cast (Chromecast · Android TV · Google TV cùng WiFi)";
+  }
+};
+
+function fmtSecClock(sec) {
+  const s = Math.max(0, Math.floor(Number(sec || 0)));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  return h > 0
+    ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`
+    : `${m}:${String(r).padStart(2, "0")}`;
+}
+
+function openCastModal(initialTab) {
+  document.getElementById("cast-modal")?.classList.remove("hidden");
+  document.body.classList.add("modal-open");
+  const targetTab = initialTab || (tvCast.pairedCode ? "tvcode" : "tvcode");
+  switchCastTab(targetTab);
+  refreshCastRemoteButtonLabel();
+  updateDirectCastBadges();
+}
+
+function closeCastModal() {
+  document.getElementById("cast-modal")?.classList.add("hidden");
+  syncModalBodyLock();
+}
+
+function switchCastTab(tab) {
+  tvCast.tab = tab;
+  ["tvcode", "wifi", "bt", "diag"].forEach(t => {
+    document.getElementById("cast-panel-" + t)?.classList.toggle("hidden", t !== tab);
+    const btn = document.getElementById("cast-tab-" + t);
+    if (btn) {
+      btn.className = t === tab
+        ? "py-2 px-2 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold"
+        : "py-2 px-2 rounded-lg text-zinc-400 hover:text-white text-[11px] font-extrabold";
+    }
+  });
+  if (tab === "diag") runCastDiagnostics();
+}
+
+function refreshCastRemoteButtonLabel() {
+  const btn = document.getElementById("remote-cast-current-btn");
+  if (!btn) return;
+  if (state.currentMovie) {
+    const ep = state.currentEpisodes[state.currentEpIndex];
+    btn.textContent = `🚀 Chiếu "${state.currentMovie.title}"${ep?.title ? " (" + ep.title + ")" : ""} Lên TV Ngay`;
+    btn.disabled = false;
+  } else {
+    btn.textContent = "💡 Mở bất kỳ bộ phim nào trên web rồi bấm nút này để chiếu lên TV";
+  }
+}
+
+function updateDirectCastBadges() {
+  const vid = document.getElementById("watch-video");
+  const hasAirPlay = Boolean(vid && typeof vid.webkitShowPlaybackTargetPicker === "function");
+  const airEl = document.getElementById("cast-airplay-status");
+  if (airEl) {
+    airEl.textContent = hasAirPlay
+      ? "✅ Trình duyệt Safari hỗ trợ Apple AirPlay 2 trực tiếp (Apple TV · Samsung · LG · Sony)"
+      : "Dành cho Safari trên iPhone / iPad / Mac (trên Chrome/Android hãy dùng Google Cast hoặc Mã TV)";
+  }
+  const gcEl = document.getElementById("cast-gcast-status");
+  const hasRemoteApi = Boolean(vid && vid.remote && typeof vid.remote.prompt === "function");
+  if (gcEl) {
+    if (tvCast.gcastReady) {
+      gcEl.textContent = "✅ Google Cast SDK đã sẵn sàng — bấm để chọn Chromecast / Android TV cùng WiFi";
+    } else if (hasRemoteApi) {
+      gcEl.textContent = "✅ Hỗ trợ W3C Remote Playback — bấm để tìm TV Chromecast / Android TV cùng WiFi";
+    } else {
+      gcEl.textContent = "Dùng Chrome / Edge cùng mạng WiFi với Chromecast · Android TV (hoặc dùng Mã TV 100%)";
+    }
+  }
+}
+
+// --- Protocol 1: Universal Smart TV Pairing by 6-char Code / QR (/tv) ---
+function connectPairedTvForm(e) {
+  e.preventDefault();
+  const raw = document.getElementById("cast-tv-code-input")?.value || "";
+  const code = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+  if (code.length < 4) return showToast("⚠️ Vui lòng nhập mã TV hợp lệ (VD: TV4829)");
+  connectPairedTv(code, true);
+}
+
+function connectPairedTv(code, autoCastIfWatching = false) {
+  const cleanCode = String(code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+  if (!cleanCode) return;
+  disconnectPairedTv(true);
+  tvCast.pairedCode = cleanCode;
+  try { sessionStorage.setItem("vnpf_paired_tv", cleanCode); } catch {}
+
+  const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+  const myName = state.activeProfile?.name || "Điều Khiển Điện Thoại";
+  const ws = new WebSocket(`${wsProto}//${location.host}/ws/party?room=${encodeURIComponent(cleanCode)}&user=${encodeURIComponent(myName)}&host=0`);
+  tvCast.ws = ws;
+
+  ws.onopen = () => {
+    document.getElementById("tv-paired-bar")?.classList.remove("hidden");
+    const barCode = document.getElementById("tv-bar-code");
+    if (barCode) barCode.textContent = cleanCode;
+    const remCode = document.getElementById("remote-tv-code");
+    if (remCode) remCode.textContent = cleanCode;
+    document.getElementById("cast-tvcode-connect-box")?.classList.add("hidden");
+    document.getElementById("cast-tv-remote-panel")?.classList.remove("hidden");
+    refreshCastRemoteButtonLabel();
+    showToast(`📺 Đã kết nối Smart TV ${cleanCode}!`);
+
+    // Measure live ping
+    tvCast.pingSentAt = Date.now();
+    ws.send(JSON.stringify({ action: "ping", t: tvCast.pingSentAt }));
+    tvCast.pingTimer = setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) {
+        tvCast.pingSentAt = Date.now();
+        ws.send(JSON.stringify({ action: "ping", t: tvCast.pingSentAt }));
+      }
+    }, 8000);
+
+    if (autoCastIfWatching && state.currentMovie) {
+      setTimeout(() => castCurrentMovieToPairedTv(), 250);
+    }
+  };
+
+  ws.onmessage = (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.type === "pong" && msg.t) {
+      tvCast.lastPingMs = Math.max(1, Date.now() - Number(msg.t));
+      const pEl = document.getElementById("remote-tv-ping");
+      if (pEl) pEl.textContent = `${tvCast.lastPingMs} ms`;
+    } else if (msg.type === "tv_status") {
+      tvCast.lastTvStatus = msg;
+      const nowTxt = msg.title
+        ? `${msg.playing ? "▶️" : "⏸️"} ${msg.title}${msg.ep_name ? " · " + msg.ep_name : ""} (${fmtSecClock(msg.time)}${msg.duration > 0 ? " / " + fmtSecClock(msg.duration) : ""}) · ${msg.muted ? "🔇" : "🔊" + Math.round((msg.volume ?? 1) * 100) + "%"}`
+        : `✅ ${msg.tv_name || "Smart TV"} đang chờ nhận phim`;
+      const npEl = document.getElementById("remote-tv-nowplaying");
+      const barSt = document.getElementById("tv-bar-status");
+      if (npEl) npEl.textContent = nowTxt;
+      if (barSt) barSt.textContent = nowTxt;
+    }
+  };
+
+  ws.onclose = () => {
+    clearInterval(tvCast.pingTimer);
+  };
+}
+
+function disconnectPairedTv(silent = false) {
+  clearInterval(tvCast.pingTimer);
+  if (tvCast.ws) { try { tvCast.ws.onclose = null; tvCast.ws.close(); } catch {} tvCast.ws = null; }
+  tvCast.pairedCode = "";
+  tvCast.lastTvStatus = null;
+  try { sessionStorage.removeItem("vnpf_paired_tv"); } catch {}
+  document.getElementById("tv-paired-bar")?.classList.add("hidden");
+  document.getElementById("cast-tvcode-connect-box")?.classList.remove("hidden");
+  document.getElementById("cast-tv-remote-panel")?.classList.add("hidden");
+  if (!silent) showToast("📺 Đã ngắt kết nối với Smart TV");
+}
+
+function castCurrentMovieToPairedTv() {
+  if (!tvCast.pairedCode || !tvCast.ws || tvCast.ws.readyState !== WebSocket.OPEN) {
+    return showToast("⚠️ Chưa kết nối với mã Smart TV nào!");
+  }
+  if (!state.currentMovie) {
+    return showToast("💡 Hãy chọn mở một bộ phim trước rồi bấm Chiếu Lên TV!");
+  }
+  const ep = state.currentEpisodes[state.currentEpIndex] || {};
+  const vid = document.getElementById("watch-video");
+  const curSec = vid ? Number(vid.currentTime || 0) : 0;
+  tvCast.ws.send(JSON.stringify({
+    action: "tv_cast",
+    room: tvCast.pairedCode,
+    slug: state.currentMovie.slug || "",
+    source: state.currentMovie.source || "kkphim",
+    title: state.currentMovie.title || "",
+    poster: state.currentMovie.poster || "",
+    ep_idx: state.currentEpIndex || 0,
+    server_idx: state.activeServerIdx || 0,
+    ep_name: ep.title || `Tập ${(state.currentEpIndex || 0) + 1}`,
+    video_url: ep.videoUrl || "",
+    embed_url: ep.embedUrl || "",
+    time: curSec,
+    rate: vid ? Number(vid.playbackRate || 1) : 1
+  }));
+  // Pause local video so audio plays only on the TV
+  if (vid && !vid.paused) vid.pause();
+  showToast(`📺 Đã gửi "${state.currentMovie.title}" lên TV ${tvCast.pairedCode}!`);
+}
+
+function sendTvRemoteCmd(cmd, value) {
+  if (!tvCast.pairedCode || !tvCast.ws || tvCast.ws.readyState !== WebSocket.OPEN) {
+    return showToast("⚠️ Chưa kết nối Smart TV!");
+  }
+  tvCast.ws.send(JSON.stringify({ action: "tv_cmd", room: tvCast.pairedCode, cmd, value }));
+}
+
+// --- Protocol 2: Direct WiFi Cast (Google Cast SDK + W3C Remote Playback + Apple AirPlay 2 + DLNA .m3u8) ---
+async function castViaGoogleCast() {
+  const ep = state.currentEpisodes[state.currentEpIndex];
+  const vid = document.getElementById("watch-video");
+
+  if (tvCast.gcastReady && window.cast && window.cast.framework) {
+    try {
+      const ctx = cast.framework.CastContext.getInstance();
+      await ctx.requestSession();
+      const session = ctx.getCurrentSession();
+      if (session && ep && ep.videoUrl) {
+        const isHls = /\.m3u8(\?|$)/i.test(ep.videoUrl);
+        const mediaInfo = new chrome.cast.media.MediaInfo(ep.videoUrl, isHls ? "application/x-mpegurl" : "video/mp4");
+        mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
+        mediaInfo.metadata.title = `${state.currentMovie?.title || "VNPunchFlix"}${ep.title ? " — " + ep.title : ""}`;
+        if (state.currentMovie?.poster) {
+          mediaInfo.metadata.images = [new chrome.cast.Image(fixSafePoster(state.currentMovie.poster))];
+        }
+        const req = new chrome.cast.media.LoadRequest(mediaInfo);
+        req.currentTime = vid ? Number(vid.currentTime || 0) : 0;
+        await session.loadMedia(req);
+        if (vid && !vid.paused) vid.pause();
+        showToast("📡 Đã chiếu phim qua Google Cast lên TV!");
+        return;
+      }
+      showToast("✅ Đã nối Chromecast! Hãy mở phim để phát lên TV.");
+      return;
+    } catch (err) {
+      const msg = String(err || "");
+      if (!/cancel/i.test(msg)) {
+        showToast("⚠️ Không tìm thấy Chromecast cùng WiFi — đang thử Remote Playback...");
+      } else {
+        return;
+      }
+    }
+  }
+
+  // Fallback to W3C Remote Playback API (Chrome/Edge/Android native cast dialog)
+  if (vid && vid.remote && typeof vid.remote.prompt === "function") {
+    try {
+      await vid.remote.prompt();
+      showToast("📡 Đã mở trình chọn TV WiFi của trình duyệt!");
+      return;
+    } catch (e) {
+      showToast("💡 Không tìm thấy Chromecast/Android TV cùng WiFi. Hãy dùng tab '📺 Mã TV (100%)' cho mọi dòng TV!");
+      return;
+    }
+  }
+
+  showToast("💡 Trình duyệt này không có sẵn Chromecast. Hãy chuyển sang tab '📺 Mã TV (100%)' để chiếu mọi Smart TV!");
+  switchCastTab("tvcode");
+}
+
+function castViaAirPlay() {
+  const vid = document.getElementById("watch-video");
+  if (vid && typeof vid.webkitShowPlaybackTargetPicker === "function") {
+    try {
+      vid.webkitShowPlaybackTargetPicker();
+      showToast("🍎 Đang mở danh sách Apple TV / TV AirPlay 2...");
+      return;
+    } catch {}
+  }
+  showToast("🍎 AirPlay 2 chỉ hoạt động trên Safari (iPhone / iPad / Mac). Trên thiết bị khác, hãy dùng tab '📺 Mã TV (100%)'!");
+}
+
+function copyCurrentStreamM3u8() {
+  const ep = state.currentEpisodes[state.currentEpIndex];
+  const url = ep?.videoUrl || ep?.embedUrl || "";
+  if (!url) return showToast("⚠️ Hãy mở một bộ phim trước khi copy luồng video (.m3u8)!");
+  navigator.clipboard?.writeText(url).then(() => {
+    showToast("📋 Đã sao chép link video trực tiếp! Dán vào Web Video Caster / VLC TV / DLNA để chiếu.");
+  });
+}
+
+// --- Protocol 3: Real Web Bluetooth TV / Soundbar Scanner ---
+function classifyBtBrand(name) {
+  const n = String(name || "").toLowerCase();
+  if (/samsung|qled|crystal|tizen|hw-q|hw-s/.test(n)) return { brand: "Samsung Smart TV / Soundbar", tip: "Dùng Mã TV (/tv), AirPlay 2 (iPhone) hoặc Smart View (Android)." };
+  if (/lg|webos|oled|nanocell/.test(n)) return { brand: "LG Smart TV (webOS)", tip: "Dùng Mã TV (/tv) trên trình duyệt LG hoặc AirPlay 2." };
+  if (/sony|bravia/.test(n)) return { brand: "Sony Bravia (Android/Google TV)", tip: "Hỗ trợ đồng thời Google Cast WiFi, AirPlay 2 và Mã TV (/tv)." };
+  if (/tcl|xiaomi|mi tv|casper|hisense|philips|sharp|coocaa|chromecast/.test(n)) return { brand: "Android / Google TV", tip: "Dùng Google Cast (tab WiFi) hoặc Mã TV (/tv) cực mượt." };
+  if (/apple|homepod|airpods/.test(n)) return { brand: "Hệ sinh thái Apple", tip: "Dùng Apple AirPlay 2 (Safari) hoặc Mã TV (/tv)." };
+  return { brand: "Thiết bị TV / Loa Bluetooth", tip: "Đã nhận diện qua Bluetooth! Để chiếu hình Full HD/4K lên màn hình TV, hãy bấm nút tab Mã TV (/tv) hoặc WiFi Cast." };
+}
+
+async function scanBluetoothTvDevices() {
+  const resBox = document.getElementById("cast-bt-result");
+  if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== "function") {
+    if (resBox) {
+      resBox.classList.remove("hidden");
+      resBox.innerHTML = `
+        <div class="font-extrabold text-amber-300">⚠️ Trình duyệt hiện tại không hỗ trợ Web Bluetooth API</div>
+        <p class="text-zinc-400">Web Bluetooth hoạt động trên <strong>Chrome / Edge (Android, Windows, macOS)</strong>. Safari iOS không cấp quyền Web Bluetooth cho web — hãy dùng <strong>AirPlay 2</strong> hoặc <strong>📺 Mã TV (/tv)</strong>!</p>
+        <button type="button" onclick="switchCastTab('tvcode')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-extrabold">Chuyển sang 📺 Mã TV (100% TV) →</button>
+      `;
+    }
+    return;
+  }
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+    const info = classifyBtBrand(dev.name);
+    if (resBox) {
+      resBox.classList.remove("hidden");
+      resBox.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-extrabold text-emerald-300">✅ Đã tìm thấy qua Bluetooth: ${esc(dev.name || "Thiết bị Bluetooth không tên")}</span>
+          <span class="text-[10px] font-mono text-zinc-500">${esc((dev.id || "").slice(0, 12))}</span>
+        </div>
+        <div class="text-zinc-200 font-bold">Nhận diện: ${esc(info.brand)}</div>
+        <p class="text-zinc-400">${esc(info.tip)}</p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="switchCastTab('tvcode')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold">📺 Chiếu Bằng Mã TV</button>
+          <button type="button" onclick="switchCastTab('wifi')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold">📡 Chiếu WiFi Cast</button>
+        </div>
+      `;
+    }
+    showToast(`🔵 Đã phát hiện ${dev.name || "thiết bị Bluetooth"}!`);
+  } catch (err) {
+    if (resBox) {
+      resBox.classList.remove("hidden");
+      const cancelled = /cancel|NotFoundError/i.test(String(err));
+      resBox.innerHTML = `
+        <div class="font-bold text-zinc-300">${cancelled ? "ℹ️ Bạn đã đóng hộp chọn Bluetooth (hoặc chưa bật Bluetooth trên máy)." : "⚠️ Không quét được Bluetooth: " + esc(err?.message || err)}</div>
+        <p class="text-zinc-400">Để chiếu phim lên mọi Smart TV ổn định nhất, hãy dùng <button type="button" onclick="switchCastTab('tvcode')" class="text-sky-400 underline font-bold">📺 Mã TV / QR (/tv)</button>.</p>
+      `;
+    }
+  }
+}
+
+// --- Protocol 4: Live Automated 7-Point Compatibility Diagnostics ---
+async function runCastDiagnostics() {
+  const box = document.getElementById("cast-diag-list");
+  if (!box) return;
+  box.innerHTML = `<div class="p-3 rounded-xl bg-zinc-900 text-zinc-400 animate-pulse">🔍 Đang kiểm thử trực tiếp 7 chuẩn chiếu TV &amp; đo độ trễ WebSocket...</div>`;
+
+  const vid = document.getElementById("watch-video");
+  const hasRemoteApi = Boolean(vid && vid.remote && typeof vid.remote.prompt === "function");
+  const hasAirPlay = Boolean(vid && typeof vid.webkitShowPlaybackTargetPicker === "function");
+  const hasPresentation = Boolean(navigator.presentation);
+  const hasBt = Boolean(navigator.bluetooth && typeof navigator.bluetooth.requestDevice === "function");
+  let btRadioAvailable = false;
+  if (hasBt && typeof navigator.bluetooth.getAvailability === "function") {
+    try { btRadioAvailable = await navigator.bluetooth.getAvailability(); } catch {}
+  }
+  const hasHls = Boolean(window.Hls && window.Hls.isSupported()) || Boolean(vid && vid.canPlayType("application/vnd.apple.mpegurl"));
+
+  // Live WebSocket round-trip ping test to /ws/party
+  let wsOk = false;
+  let wsMs = 0;
+  try {
+    const t0 = performance.now();
+    await new Promise((resolve, reject) => {
+      const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+      const testWs = new WebSocket(`${wsProto}//${location.host}/ws/party?room=DIAG${Math.floor(Math.random()*9000+1000)}&user=DiagCheck&host=0`);
+      const timer = setTimeout(() => { try { testWs.close(); } catch {} reject(new Error("timeout")); }, 5000);
+      testWs.onopen = () => testWs.send(JSON.stringify({ action: "ping", t: Date.now() }));
+      testWs.onmessage = (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (d.type === "pong" || d.type === "welcome") {
+            wsMs = Math.max(1, Math.round(performance.now() - t0));
+            wsOk = true;
+            clearTimeout(timer);
+            testWs.close();
+            resolve();
+          }
+        } catch {}
+      };
+      testWs.onerror = () => { clearTimeout(timer); reject(new Error("ws error")); };
+    });
+  } catch {}
+
+  const rows = [
+    {
+      name: "1. Chiếu Mọi Smart TV bằng Mã / QR (/tv)",
+      ok: wsOk,
+      badge: wsOk ? `SẴN SÀNG · ${wsMs}ms` : "LỖI KẾT NỐI",
+      desc: "Hoạt động 100% trên Samsung Tizen, LG webOS, Sony, TCL, Xiaomi, Casper, Apple TV, TV Box — kể cả khác mạng WiFi/4G."
+    },
+    {
+      name: "2. Google Cast SDK (Chromecast / Android TV)",
+      ok: tvCast.gcastReady,
+      badge: tvCast.gcastReady ? "SDK ĐÃ NẠP" : "CẦN CHROME / WIFI",
+      desc: tvCast.gcastReady ? "Đã nạp sẵn Google Cast Framework không bị CSP chặn." : "Khả dụng tự động trên trình duyệt Google Chrome cùng WiFi với TV Chromecast/Google TV."
+    },
+    {
+      name: "3. W3C Remote Playback API (video.remote)",
+      ok: hasRemoteApi,
+      badge: hasRemoteApi ? "HỖ TRỢ" : "KHÔNG CÓ",
+      desc: hasRemoteApi ? "Trình duyệt hỗ trợ hộp thoại chiếu TV WiFi gốc (Chrome/Edge/Android)." : "Trình duyệt hiện tại không bật Remote Playback — dùng Mã TV (/tv)."
+    },
+    {
+      name: "4. Apple AirPlay 2 (Safari iOS / macOS)",
+      ok: hasAirPlay,
+      badge: hasAirPlay ? "HỖ TRỢ" : "CHỈ SAFARI APPLE",
+      desc: "Thẻ video đã gắn sẵn x-webkit-airplay='allow' cho iPhone, iPad, MacBook."
+    },
+    {
+      name: "5. Web Bluetooth API (Quét TV & Loa Bluetooth)",
+      ok: hasBt,
+      badge: hasBt ? (btRadioAvailable ? "PHẦN CỨNG BT BẬT" : "API SẴN SÀNG") : "KHÔNG HỖ TRỢ",
+      desc: hasBt ? "Quét được TV/Loa Bluetooth lân cận (Chrome/Edge). Video HD vẫn truyền qua WiFi để không lag." : "Trình duyệt không hỗ trợ Web Bluetooth (VD: Safari/Firefox)."
+    },
+    {
+      name: "6. Presentation API (Màn hình không dây)",
+      ok: hasPresentation,
+      badge: hasPresentation ? "HỖ TRỢ" : "KHÔNG CÓ",
+      desc: "Hỗ trợ xuất trình duyệt sang màn hình thứ 2 / Miracast / HDMI không dây."
+    },
+    {
+      name: "7. Trình phát HLS Full HD (.m3u8)",
+      ok: hasHls,
+      badge: hasHls ? "SẴN SÀNG" : "LỖI",
+      desc: "Hỗ trợ phát adaptive bitrate mượt trên cả điện thoại lẫn trình duyệt Smart TV."
+    }
+  ];
+
+  box.innerHTML = rows.map(r => `
+    <div class="p-3 rounded-xl bg-zinc-950 border ${r.ok ? "border-emerald-500/30" : "border-white/10"} flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="font-extrabold text-white">${esc(r.name)}</div>
+        <div class="text-[11px] text-zinc-400 mt-0.5">${esc(r.desc)}</div>
+      </div>
+      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap shrink-0 ${r.ok ? "bg-emerald-500/20 text-emerald-300" : "bg-zinc-800 text-zinc-400"}">${esc(r.badge)}</span>
+    </div>
+  `).join("");
+}
+
 // ==================== BOOT ====================
 (async function boot() {
   syncUnifiedLiveConfig();
@@ -2941,6 +3392,10 @@ document.addEventListener("visibilitychange", () => {
   setInterval(syncUnifiedLiveConfig, 300000);
   await initSession();
   const qp = new URLSearchParams(location.search);
+  const tvCodeParam = (qp.get("tv") || sessionStorage.getItem("vnpf_paired_tv") || "").trim().toUpperCase();
+  if (tvCodeParam && tvCodeParam.length >= 4) {
+    connectPairedTv(tvCodeParam, false);
+  }
   const inviteRoom = (qp.get("room") || "").trim().toUpperCase();
   if (inviteRoom && !/^\/(?:watch|movie)\//.test(location.pathname)) {
     document.getElementById("view-home").classList.add("hidden");

@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VNPunchFlix Smart TV — Kết Nối Chiếu Phim Mọi Dòng TV (WiFi &amp; Mã QR)</title>
+  <meta name="description" content="Chế độ màn hình lớn 10-Foot cho mọi dòng Smart TV (Samsung, LG, Sony, TCL, Xiaomi, Casper, Apple TV, TV Box). Quét QR hoặc nhập mã 6 ký tự từ điện thoại để chiếu phim ngay!" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: #06070c;
+      color: #f4f4f8;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    /* High-visibility 10-Foot TV Focus Ring for D-Pad / Bluetooth Remote */
+    .tv-focusable:focus, .tv-focusable.tv-focused {
+      outline: 3px solid #e50914 !important;
+      outline-offset: 3px;
+      transform: scale(1.04);
+      box-shadow: 0 0 32px rgba(229, 9, 20, 0.55);
+      z-index: 20;
+    }
+    .tv-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    #tv-hud-toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== STANDBY / PAIRING SCREEN (10-FOOT TV UI) ==================== -->
+  <div id="tv-lobby" class="flex-1 flex flex-col max-w-7xl mx-auto w-full px-6 py-6 gap-6">
+    <!-- Top Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <div class="flex items-center gap-3">
+        <span class="w-11 h-11 rounded-2xl bg-[#e50914] flex items-center justify-center text-white text-xl shadow-lg shadow-red-600/35">
+          <i class="fa-solid fa-tv"></i>
+        </span>
+        <div>
+          <div class="text-2xl font-extrabold tracking-tight">VN<span class="text-[#e50914]">PUNCHFLIX</span> <span class="text-sky-400">TV</span></div>
+          <div class="text-xs text-zinc-400 font-semibold">Tương thích 100% Smart TV: Samsung · LG · Sony · TCL · Xiaomi · Casper · Android TV · TV Box</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="tv-conn-pill" class="px-3.5 py-2 rounded-full bg-zinc-900 border border-white/10 text-xs font-extrabold flex items-center gap-2">
+          <span id="tv-conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="tv-conn-text">Đang kết nối máy chủ TV...</span>
+        </div>
+        <button type="button" onclick="regenTvCode()" class="tv-focusable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs font-extrabold">
+          <i class="fa-solid fa-rotate mr-1.5"></i>Đổi Mã TV
+        </button>
+        <a href="/" class="tv-focusable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs font-bold text-zinc-300">
+          ← Web Chính
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Pairing Hero -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-gradient-to-br from-[#121320] via-[#151125] to-[#0f1320] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="lg:col-span-7 space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
+          <i class="fa-solid fa-wifi"></i> Kết Nối WiFi / 4G Không Cần Cùng Mạng · Điều Khiển Bằng Điện Thoại
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight">Chiếu Phim Từ Điện Thoại Lên TV Này Trong 3 Giây</h1>
+        <ol class="space-y-2.5 text-sm sm:text-base text-zinc-300">
+          <li class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#e50914] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <span>Mở phim bất kỳ trên <strong class="text-white">vnpunchflix-cinema.pages.dev</strong> bằng điện thoại hoặc máy tính.</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#e50914] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <span>Bấm nút <strong class="text-sky-300">📺 Chiếu Lên TV</strong> và nhập mã 6 ký tự bên dưới (hoặc lấy camera điện thoại quét mã QR bên phải).</span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-full bg-[#e50914] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <span>TV sẽ tự phát Full HD ngay lập tức — dùng điện thoại làm <strong class="text-emerald-300">Remote Không Dây</strong> (Phát/Tạm dừng, Tua, Đổi tập, Âm lượng)!</span>
+          </li>
+        </ol>
+
+        <!-- Giant TV Pair Code -->
+        <div class="flex flex-wrap items-center gap-4 pt-2">
+          <div class="bg-black/70 border-2 border-[#e50914]/70 rounded-2xl px-6 py-4 shadow-xl">
+            <div class="text-[11px] font-extrabold text-zinc-400 uppercase tracking-widest mb-1">MÃ KẾT NỐI SMART TV</div>
+            <div id="tv-pair-code" class="text-4xl sm:text-5xl font-mono font-extrabold tracking-[0.22em] text-white select-all">TV----</div>
+          </div>
+          <div class="space-y-1.5 text-xs text-zinc-400">
+            <div id="tv-controllers-badge" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 font-bold">
+              📱 Chưa có điện thoại kết nối
+            </div>
+            <div class="text-[11px] text-zinc-400">🎮 Mẹo: Dùng phím mũi tên <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">← ↑ ↓ →</kbd> + <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">OK/Enter</kbd> trên Remote TV / Bluetooth để chọn phim trực tiếp bên dưới.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Giant QR Code -->
+      <div class="lg:col-span-5 flex flex-col items-center justify-center text-center gap-3">
+        <div class="bg-white p-4 rounded-3xl shadow-2xl border-4 border-white/20">
+          <img id="tv-qr-img" src="" alt="Quét QR kết nối Smart TV" class="w-56 h-56 sm:w-64 sm:h-64 object-contain block" />
+        </div>
+        <div class="text-xs font-bold text-zinc-300">Quét QR bằng Camera Điện Thoại / Zalo để ghép đôi tức thì</div>
+        <div id="tv-pair-url" class="text-[11px] font-mono text-sky-300 break-all max-w-xs"></div>
+      </div>
+    </section>
+
+    <!-- Direct D-Pad Movie Picker (Watch straight on TV with IR/Bluetooth Remote!) -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-extrabold flex items-center gap-2.5">
+          <span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>Hoặc Chọn Nhanh Phim Hot Bằng Remote TV (D-Pad / Bluetooth)
+        </h2>
+        <span class="text-xs text-zinc-400 font-bold">Full HD · Siêu Mượt</span>
+      </div>
+      <div id="tv-movies-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>
+        <div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>
+        <div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>
+        <div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>
+        <div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>
+        <div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== FULLSCREEN TV THEATER PLAYER ==================== -->
+  <div id="tv-player-screen" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+    <!-- Top Translucent TV Bar (Auto-hides after 5s idle) -->
+    <div id="tv-player-topbar" class="absolute top-0 inset-x-0 z-30 bg-gradient-to-b from-black/90 via-black/55 to-transparent px-6 py-4 flex items-center justify-between gap-4 transition-opacity duration-300">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 text-xs font-extrabold text-sky-300">
+          <span class="px-2 py-0.5 rounded bg-[#e50914] text-white">TV LIVE</span>
+          <span>Mã TV: <code id="tv-hud-code" class="text-white"></code></span>
+          <span id="tv-hud-ep" class="px-2 py-0.5 rounded bg-white/10 text-emerald-300"></span>
+        </div>
+        <h2 id="tv-hud-title" class="text-xl sm:text-2xl font-extrabold text-white truncate mt-1">Đang nạp phim...</h2>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="tvToggleFullscreen()" class="tv-focusable px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold">
+          <i class="fa-solid fa-expand mr-1.5"></i>Toàn Màn Hình
+        </button>
+        <button type="button" onclick="tvNextEpisode()" class="tv-focusable px-4 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/15 text-white text-xs font-extrabold">
+          Tập Sau <i class="fa-solid fa-forward-step ml-1"></i>
+        </button>
+        <button type="button" onclick="tvExitPlayer()" class="tv-focusable px-4 py-2.5 rounded-xl bg-red-600/85 hover:bg-red-600 text-white text-xs font-extrabold">
+          <i class="fa-solid fa-xmark mr-1"></i>Thoát Phim
+        </button>
+      </div>
+    </div>
+
+    <!-- Video / Iframe Stage -->
+    <div class="relative flex-1 w-full h-full bg-black flex items-center justify-center">
+      <video id="tv-video" class="w-full h-full object-contain bg-black" controls autoplay playsinline x-webkit-airplay="allow" airplay="allow" crossorigin="anonymous"></video>
+      <iframe id="tv-iframe" class="hidden w-full h-full border-0 bg-black" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+
+      <!-- Unmute / Tap-to-Start Overlay (only shown if TV browser blocks autoplay with sound) -->
+      <button id="tv-unmute-btn" type="button" onclick="tvForcePlayWithSound()" class="hidden tv-focusable absolute z-40 px-8 py-5 rounded-3xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-lg font-extrabold shadow-2xl border-2 border-white/30">
+        <i class="fa-solid fa-volume-high mr-2.5"></i>Bấm OK / Chạm Để Bật Tiếng Full HD
+      </button>
+
+      <!-- Big Center HUD Feedback Toast (Play/Pause/Volume/Seek from Phone Remote) -->
+      <div id="tv-hud-toast" class="pointer-events-none opacity-0 absolute z-40 px-6 py-3.5 rounded-2xl bg-black/85 border border-white/20 text-white text-lg font-extrabold shadow-2xl"></div>
+    </div>
+  </div>
+
+  <script>
+    const tv = {
+      code: "",
+      ws: null,
+      reconnectTimer: null,
+      statusTimer: null,
+      hudTimer: null,
+      topbarTimer: null,
+      hls: null,
+      movie: null,
+      servers: [],
+      serverIdx: 0,
+      episodes: [],
+      epIdx: 0,
+      controllers: 0
+    };
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function detectTvName() {
+      const ua = navigator.userAgent || "";
+      if (/Tizen/i.test(ua)) return "Samsung Smart TV (Tizen)";
+      if (/Web0S|webOS/i.test(ua)) return "LG Smart TV (webOS)";
+      if (/Android TV|BRAVIA|AFT|MIBOX|Casper|TCL|Hisense/i.test(ua)) return "Android / Google TV";
+      if (/VIDAA/i.test(ua)) return "Hisense Smart TV (VIDAA)";
+      if (/AppleTV/i.test(ua)) return "Apple TV";
+      return "Smart TV / Màn Hình Lớn";
+    }
+
+    function showHud(msg) {
+      const el = document.getElementById("tv-hud-toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.opacity = "1";
+      el.style.transform = "scale(1)";
+      clearTimeout(tv.hudTimer);
+      tv.hudTimer = setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "scale(0.95)";
+      }, 2200);
+      bumpTopbar();
+    }
+
+    function bumpTopbar() {
+      const bar = document.getElementById("tv-player-topbar");
+      if (!bar) return;
+      bar.style.opacity = "1";
+      clearTimeout(tv.topbarTimer);
+      tv.topbarTimer = setTimeout(() => { bar.style.opacity = "0"; }, 5500);
+    }
+
+    function getOrInitCode(forceNew = false) {
+      let code = "";
+      if (!forceNew) {
+        const qp = new URLSearchParams(location.search);
+        code = (qp.get("code") || sessionStorage.getItem("vnpf_tv_code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+      }
+      if (!code || code.length < 4) {
+        code = "TV" + Math.floor(1000 + Math.random() * 9000);
+      }
+      sessionStorage.setItem("vnpf_tv_code", code);
+      return code;
+    }
+
+    function renderPairingHeader() {
+      document.getElementById("tv-pair-code").textContent = tv.code;
+      document.getElementById("tv-hud-code").textContent = tv.code;
+      const pairUrl = `${location.origin}/?tv=${encodeURIComponent(tv.code)}`;
+      document.getElementById("tv-pair-url").textContent = pairUrl;
+      document.getElementById("tv-qr-img").src =
+        `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=${encodeURIComponent(pairUrl)}`;
+    }
+
+    function regenTvCode() {
+      tv.code = getOrInitCode(true);
+      renderPairingHeader();
+      connectTvWs();
+    }
+
+    function setConnUI(ok, label) {
+      const dot = document.getElementById("tv-conn-dot");
+      const txt = document.getElementById("tv-conn-text");
+      if (dot) dot.className = ok ? "w-2.5 h-2.5 rounded-full bg-emerald-400" : "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
+      if (txt) txt.textContent = label;
+    }
+
+    function updateControllersUI(membersCount) {
+      const others = Math.max(0, (membersCount || 1) - 1);
+      tv.controllers = others;
+      const b = document.getElementById("tv-controllers-badge");
+      if (b) {
+        b.textContent = others > 0
+          ? `✅ Đã kết nối ${others} thiết bị điều khiển (Sẵn sàng nhận phim!)`
+          : "📱 Chưa có điện thoại kết nối — Hãy quét QR hoặc nhập mã";
+        b.className = others > 0
+          ? "px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold"
+          : "px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 font-bold";
+      }
+    }
+
+    function connectTvWs() {
+      clearTimeout(tv.reconnectTimer);
+      if (tv.ws) { try { tv.ws.onclose = null; tv.ws.close(); } catch {} tv.ws = null; }
+      const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${wsProto}//${location.host}/ws/party?room=${encodeURIComponent(tv.code)}&user=${encodeURIComponent(detectTvName())}&host=1`;
+      setConnUI(false, "Đang kết nối máy chủ TV...");
+      const ws = new WebSocket(wsUrl);
+      tv.ws = ws;
+
+      ws.onopen = () => {
+        setConnUI(true, `Sẵn sàng nhận phim · Mã ${tv.code}`);
+      };
+
+      ws.onmessage = async (ev) => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch { return; }
+        if (msg.type === "welcome") {
+          updateControllersUI(msg.members);
+        } else if (msg.type === "member_joined") {
+          updateControllersUI(msg.members);
+          showHud(`📱 ${msg.user || "Điện thoại"} đã kết nối TV!`);
+          sendTvStatus();
+        } else if (msg.type === "member_left") {
+          updateControllersUI(msg.members);
+        } else if (msg.type === "tv_cast" && msg.state) {
+          showHud(`📺 Đang nhận phim: ${msg.state.title || "Full HD"}...`);
+          await handleIncomingCast(msg.state);
+        } else if (msg.type === "tv_cmd") {
+          handleTvRemoteCmd(msg.cmd, msg.value, msg.user);
+        } else if (msg.action === "play" || msg.action === "pause" || msg.action === "seek") {
+          const v = document.getElementById("tv-video");
+          if (!v) return;
+          if (typeof msg.time === "number") v.currentTime = msg.time;
+          if (msg.action === "play") v.play().catch(() => {});
+          if (msg.action === "pause") v.pause();
+        }
+      };
+
+      ws.onclose = () => {
+        setConnUI(false, "Mất kết nối — Đang tự nối lại...");
+        tv.reconnectTimer = setTimeout(connectTvWs, 3000);
+      };
+    }
+
+    function sendTvStatus() {
+      if (!tv.ws || tv.ws.readyState !== WebSocket.OPEN) return;
+      const v = document.getElementById("tv-video");
+      const inPlayer = !document.getElementById("tv-player-screen").classList.contains("hidden");
+      tv.ws.send(JSON.stringify({
+        action: "tv_status",
+        room: tv.code,
+        title: inPlayer && tv.movie ? tv.movie.title : "",
+        ep_name: inPlayer && tv.episodes[tv.epIdx] ? tv.episodes[tv.epIdx].title : "",
+        ep_idx: tv.epIdx,
+        ep_total: tv.episodes.length,
+        time: v ? Number(v.currentTime || 0) : 0,
+        duration: v && Number.isFinite(v.duration) ? Number(v.duration) : 0,
+        playing: Boolean(inPlayer && v && !v.paused),
+        volume: v ? Number(v.volume ?? 1) : 1,
+        muted: v ? Boolean(v.muted) : false,
+        tv_name: detectTvName()
+      }));
+    }
+
+    async function fetchCatalogJson(provider, relPath) {
+      const r = await fetch(`/api/v1/edge-catalog?provider=${provider}&path=${encodeURIComponent(relPath)}`);
+      if (!r.ok) throw new Error("Edge catalog HTTP " + r.status);
+      return r.json();
+    }
+
+    async function handleIncomingCast(st) {
+      const slug = st.slug || "";
+      const startSec = Number(st.time || 0);
+      const wantEp = Math.max(0, Number(st.ep_idx || 0));
+      const wantServer = Math.max(0, Number(st.server_idx || 0));
+
+      // Open theater immediately
+      document.getElementById("tv-lobby").classList.add("hidden");
+      document.getElementById("tv-player-screen").classList.remove("hidden");
+      document.getElementById("tv-hud-title").textContent = st.title || "Đang tải phim lên TV...";
+      document.getElementById("tv-hud-ep").textContent = st.ep_name || "";
+      bumpTopbar();
+
+      // If direct videoUrl provided, start playing immediately while hydrating episode list in background!
+      if (st.video_url || st.embed_url) {
+        tv.movie = { slug, title: st.title || "Phim Full HD" };
+        tv.servers = [{ name: "Server 1", episodes: [{ title: st.ep_name || "Tập 1", videoUrl: st.video_url || "", embedUrl: st.embed_url || "" }] }];
+        tv.serverIdx = 0;
+        tv.episodes = tv.servers[0].episodes;
+        tv.epIdx = 0;
+        playTvEpisode(0, startSec);
+      }
+
+      // Hydrate full episode list by slug so Remote Next/Prev Episode & Switch Server work seamlessly!
+      if (slug) {
+        try {
+          await loadMovieBySlugOnTv(slug, wantServer, wantEp, startSec, Boolean(st.video_url || st.embed_url));
+        } catch (e) {
+          if (!st.video_url && !st.embed_url) showHud("❌ Không nạp được nguồn phim này");
+        }
+      }
+      sendTvStatus();
+    }
+
+    async function loadMovieBySlugOnTv(slug, wantServer = 0, wantEp = 0, startSec = 0, alreadyPlayingDirect = false) {
+      let title = "";
+      let servers = [];
+      if (slug.startsWith("kk-")) {
+        const d = await fetchCatalogJson("kkphim", `/phim/${encodeURIComponent(slug.slice(3))}`);
+        title = d.movie?.name || slug;
+        servers = (d.episodes || []).map((sv, i) => ({
+          name: sv.server_name || `Server ${i + 1}`,
+          episodes: (sv.server_data || []).map((ep, j) => ({
+            title: ep.name || `Tập ${j + 1}`,
+            videoUrl: ep.link_m3u8 || "",
+            embedUrl: ep.link_embed || ""
+          }))
+        }));
+      } else if (slug.startsWith("nc-")) {
+        const d = await fetchCatalogJson("nguonc", `/api/film/${encodeURIComponent(slug.slice(3))}`);
+        title = d.movie?.name || slug;
+        servers = (d.movie?.episodes || []).map((sv, i) => ({
+          name: sv.server_name || `Server ${i + 1}`,
+          episodes: (sv.items || []).map((it, j) => ({
+            title: it.name || `Tập ${j + 1}`,
+            videoUrl: it.m3u8 || "",
+            embedUrl: it.embed || ""
+          }))
+        }));
+      } else {
+        const r = await fetch(`/api/v1/movies/${encodeURIComponent(slug)}`);
+        const d = await r.json();
+        title = d.movie?.title || slug;
+        servers = [{ name: "Server Full HD", episodes: (d.episodes || []).map(e => ({ title: e.title, videoUrl: e.videoUrl, embedUrl: "" })) }];
+      }
+
+      tv.movie = { slug, title };
+      tv.servers = servers;
+      tv.serverIdx = Math.min(wantServer, Math.max(0, servers.length - 1));
+      tv.episodes = servers[tv.serverIdx]?.episodes || [];
+      tv.epIdx = Math.min(wantEp, Math.max(0, tv.episodes.length - 1));
+      document.getElementById("tv-hud-title").textContent = title;
+      document.getElementById("tv-hud-ep").textContent = tv.episodes[tv.epIdx]?.title || "";
+
+      if (!alreadyPlayingDirect && tv.episodes.length) {
+        document.getElementById("tv-lobby").classList.add("hidden");
+        document.getElementById("tv-player-screen").classList.remove("hidden");
+        playTvEpisode(tv.epIdx, startSec);
+      }
+      sendTvStatus();
+    }
+
+    function playTvEpisode(idx, startSec = 0) {
+      const ep = tv.episodes[idx];
+      if (!ep) return;
+      tv.epIdx = idx;
+      document.getElementById("tv-hud-ep").textContent = ep.title || `Tập ${idx + 1}`;
+      const vid = document.getElementById("tv-video");
+      const ifr = document.getElementById("tv-iframe");
+      const unmuteBtn = document.getElementById("tv-unmute-btn");
+      unmuteBtn.classList.add("hidden");
+
+      if (tv.hls) { try { tv.hls.destroy(); } catch {} tv.hls = null; }
+
+      if (!ep.videoUrl && ep.embedUrl) {
+        vid.pause();
+        vid.classList.add("hidden");
+        ifr.classList.remove("hidden");
+        ifr.src = ep.embedUrl;
+        return;
+      }
+
+      ifr.src = "about:blank";
+      ifr.classList.add("hidden");
+      vid.classList.remove("hidden");
+
+      const tryAutoplay = () => {
+        if (startSec > 3) vid.currentTime = startSec;
+        vid.play().catch(() => {
+          // If browser blocks autoplay with sound, start muted and show giant OK button to unmute!
+          vid.muted = true;
+          vid.play().catch(() => {});
+          unmuteBtn.classList.remove("hidden");
+          unmuteBtn.focus();
+        });
+      };
+
+      const isHls = /\.m3u8(\?|$)/i.test(ep.videoUrl);
+      if (isHls && window.Hls && Hls.isSupported()) {
+        const hls = new Hls({ enableWorker: true, maxBufferLength: 35, maxMaxBufferLength: 60 });
+        tv.hls = hls;
+        hls.loadSource(ep.videoUrl);
+        hls.attachMedia(vid);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => tryAutoplay());
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal && ep.embedUrl) {
+            hls.destroy(); tv.hls = null;
+            vid.classList.add("hidden");
+            ifr.classList.remove("hidden");
+            ifr.src = ep.embedUrl;
+          }
+        });
+      } else {
+        vid.src = ep.videoUrl;
+        vid.addEventListener("loadedmetadata", tryAutoplay, { once: true });
+      }
+      sendTvStatus();
+    }
+
+    function tvForcePlayWithSound() {
+      const vid = document.getElementById("tv-video");
+      document.getElementById("tv-unmute-btn").classList.add("hidden");
+      if (vid) {
+        vid.muted = false;
+        vid.volume = 1.0;
+        vid.play().catch(() => {});
+      }
+      showHud("🔊 Đã bật âm thanh Full HD");
+      sendTvStatus();
+    }
+
+    function tvToggleFullscreen() {
+      const el = document.getElementById("tv-player-screen");
+      if (!document.fullscreenElement) {
+        el.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    function tvNextEpisode() {
+      if (tv.epIdx + 1 < tv.episodes.length) {
+        playTvEpisode(tv.epIdx + 1, 0);
+        showHud(`⏭️ ${tv.episodes[tv.epIdx]?.title || "Tập tiếp theo"}`);
+      } else {
+        showHud("Đây là tập cuối cùng!");
+      }
+    }
+
+    function tvExitPlayer() {
+      if (tv.hls) { try { tv.hls.destroy(); } catch {} tv.hls = null; }
+      const vid = document.getElementById("tv-video");
+      const ifr = document.getElementById("tv-iframe");
+      if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); }
+      if (ifr) { ifr.src = "about:blank"; ifr.classList.add("hidden"); }
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      document.getElementById("tv-player-screen").classList.add("hidden");
+      document.getElementById("tv-lobby").classList.remove("hidden");
+      sendTvStatus();
+    }
+
+    function handleTvRemoteCmd(cmd, value, user) {
+      const vid = document.getElementById("tv-video");
+      if (!vid) return;
+      switch (cmd) {
+        case "play":
+          vid.play().catch(() => {});
+          showHud("▶️ Đang phát");
+          break;
+        case "pause":
+          vid.pause();
+          showHud("⏸️ Tạm dừng");
+          break;
+        case "toggle_play":
+          if (vid.paused) { vid.play().catch(() => {}); showHud("▶️ Đang phát"); }
+          else { vid.pause(); showHud("⏸️ Tạm dừng"); }
+          break;
+        case "seek_rel": {
+          const d = Number(value || 0);
+          vid.currentTime = Math.max(0, Math.min(vid.duration || 99999, (vid.currentTime || 0) + d));
+          showHud(d >= 0 ? `⏩ Tua tới +${d}s` : `⏪ Tua lùi ${d}s`);
+          break;
+        }
+        case "seek_abs":
+          vid.currentTime = Math.max(0, Number(value || 0));
+          showHud(`⏱️ Nhảy đến ${Math.floor(vid.currentTime / 60)}:${String(Math.floor(vid.currentTime % 60)).padStart(2, "0")}`);
+          break;
+        case "vol_up":
+          vid.muted = false;
+          vid.volume = Math.min(1, Number((vid.volume + 0.15).toFixed(2)));
+          showHud(`🔊 Âm lượng ${Math.round(vid.volume * 100)}%`);
+          break;
+        case "vol_down":
+          vid.volume = Math.max(0, Number((vid.volume - 0.15).toFixed(2)));
+          showHud(`🔉 Âm lượng ${Math.round(vid.volume * 100)}%`);
+          break;
+        case "vol_set":
+          vid.muted = false;
+          vid.volume = Math.max(0, Math.min(1, Number(value ?? 1)));
+          showHud(`🔊 Âm lượng ${Math.round(vid.volume * 100)}%`);
+          break;
+        case "mute_toggle":
+          vid.muted = !vid.muted;
+          showHud(vid.muted ? "🔇 Đã tắt tiếng TV" : "🔊 Đã bật tiếng TV");
+          break;
+        case "ep_next":
+          tvNextEpisode();
+          break;
+        case "ep_prev":
+          if (tv.epIdx > 0) {
+            playTvEpisode(tv.epIdx - 1, 0);
+            showHud(`⏮️ ${tv.episodes[tv.epIdx]?.title || "Tập trước"}`);
+          }
+          break;
+        case "ep_set":
+          if (typeof value === "number" && tv.episodes[value]) {
+            playTvEpisode(value, 0);
+            showHud(`📺 ${tv.episodes[value].title}`);
+          }
+          break;
+        case "server_next":
+          if (tv.servers.length > 1) {
+            tv.serverIdx = (tv.serverIdx + 1) % tv.servers.length;
+            tv.episodes = tv.servers[tv.serverIdx].episodes || [];
+            playTvEpisode(Math.min(tv.epIdx, Math.max(0, tv.episodes.length - 1)), vid.currentTime || 0);
+            showHud(`🔄 Chuyển sang ${tv.servers[tv.serverIdx].name}`);
+          }
+          break;
+        case "fullscreen":
+          tvToggleFullscreen();
+          break;
+        case "stop":
+          tvExitPlayer();
+          showHud("⏹️ Đã dừng chiếu trên TV");
+          break;
+      }
+      sendTvStatus();
+    }
+
+    // Load Trending Movies for direct TV D-Pad / Bluetooth Remote browsing
+    async function loadTvQuickMovies() {
+      const grid = document.getElementById("tv-movies-grid");
+      try {
+        const d = await fetchCatalogJson("kkphim", "/danh-sach/phim-moi-cap-nhat-v3?page=1");
+        const items = (d.items || []).slice(0, 12);
+        grid.innerHTML = items.map(m => {
+          const poster = m.poster_url?.startsWith("http") ? m.poster_url : `https://phimimg.com/${(m.poster_url || "").replace(/^\//, "")}`;
+          return `
+            <button type="button" onclick="loadMovieBySlugOnTv('kk-${esc(m.slug)}', 0, 0, 0, false)" class="tv-focusable tv-card group text-left bg-[#12121d] border border-white/10 rounded-2xl overflow-hidden focus:outline-none">
+              <div class="aspect-[2/3] bg-zinc-900 overflow-hidden relative">
+                <img src="${esc(poster)}" alt="${esc(m.name)}" class="w-full h-full object-cover" loading="lazy" />
+                <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#e50914] text-white text-[10px] font-extrabold">${esc(m.quality || "FHD")}</span>
+                <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-emerald-300 text-[10px] font-bold">${esc(m.episode_current || m.year || "")}</span>
+              </div>
+              <div class="p-2.5">
+                <div class="text-xs font-extrabold text-white truncate">${esc(m.name)}</div>
+                <div class="text-[10px] text-zinc-400">${esc(m.year || 2026)} · ${esc(m.lang || "Vietsub")}</div>
+              </div>
+            </button>
+          `;
+        }).join("");
+      } catch {
+        grid.innerHTML = `<div class="col-span-full text-sm text-zinc-400">Hãy dùng điện thoại quét mã QR phía trên để chiếu bất kỳ phim nào!</div>`;
+      }
+    }
+
+    // TV IR / Bluetooth Remote Keyboard Navigation
+    document.addEventListener("keydown", (e) => {
+      const inPlayer = !document.getElementById("tv-player-screen").classList.contains("hidden");
+      if (inPlayer) {
+        bumpTopbar();
+        if (e.key === " " || e.key === "MediaPlayPause") { e.preventDefault(); handleTvRemoteCmd("toggle_play"); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); handleTvRemoteCmd("seek_rel", 15); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); handleTvRemoteCmd("seek_rel", -15); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); handleTvRemoteCmd("vol_up"); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); handleTvRemoteCmd("vol_down"); }
+        else if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); tvExitPlayer(); }
+        else if (e.key === "f" || e.key === "F") { tvToggleFullscreen(); }
+        return;
+      }
+      // Lobby D-Pad navigation
+      const focusables = Array.from(document.querySelectorAll("#tv-lobby .tv-focusable"));
+      if (!focusables.length) return;
+      const curIdx = focusables.indexOf(document.activeElement);
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        focusables[(curIdx + 1) % focusables.length].focus();
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        focusables[(curIdx - 1 + focusables.length) % focusables.length].focus();
+      }
+    });
+
+    document.addEventListener("mousemove", () => {
+      if (!document.getElementById("tv-player-screen").classList.contains("hidden")) bumpTopbar();
+    });
+
+    // Boot Smart TV Receiver
+    tv.code = getOrInitCode(false);
+    renderPairingHeader();
+    connectTvWs();
+    loadTvQuickMovies();
+    tv.statusTimer = setInterval(sendTvStatus, 2500);
+  </script>
+</body>
+</html>
