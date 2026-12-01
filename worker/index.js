@@ -12,9 +12,9 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/9fbbf47a68c06fa38261a1d4391b8caef90a2543";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/05ae21ad6cd60c66968cc9498fffe53e5be64cdc";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
-const CACHE_VER = "v29";
+const CACHE_VER = "v30";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -109,7 +109,7 @@ function buildSecurityHeaders(pathname, baseHeaders = {}, extra = {}) {
     h.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), payment=()");
     h.set(
       "Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com; " +
+      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com https://*.gstatic.com; " +
       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; " +
       "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; " +
       "img-src 'self' data: blob: https:; media-src 'self' blob: https:; worker-src 'self' blob:; " +
@@ -1314,6 +1314,8 @@ export default {
       seoSlug = watchMatch[1];
     } else if (path === "/" || path === "/flix" || path === "/flix/" || path === "/profile" || path === "/profile/" || path === "/login" || path === "/register") {
       assetPath = "/public/index.html";
+    } else if (path === "/tv" || path === "/tv/") {
+      assetPath = "/public/tv.html";
     } else if (path === "/admin" || path === "/admin/") {
       assetPath = "/public/admin.html";
     } else if (path === "/hub" || path === "/hub/") {
@@ -1327,8 +1329,8 @@ export default {
     }
 
     const ALLOWED_STATIC_RE = SITE_MODE === "cinema"
-      ? /^\/(public\/(?:index\.html|app\.js|styles\.css)|index\.html|flix\/index\.html)$/
-      : /^\/(public\/(?:index\.html|admin\.html|hub\.html|app\.js|styles\.css)|index\.html|flix\/index\.html|sports\/index\.html|gym\/index\.html|gym\/img\/[A-Za-z0-9_\-]+\.(?:jpg|jpeg|png|webp|avif))$/;
+      ? /^\/(public\/(?:index\.html|tv\.html|app\.js|styles\.css)|index\.html|flix\/index\.html)$/
+      : /^\/(public\/(?:index\.html|tv\.html|admin\.html|hub\.html|app\.js|styles\.css)|index\.html|flix\/index\.html|sports\/index\.html|gym\/index\.html|gym\/img\/[A-Za-z0-9_\-]+\.(?:jpg|jpeg|png|webp|avif))$/;
     if (!ALLOWED_STATIC_RE.test(assetPath)) {
       return new Response("404 Not Found", { status: 404, headers: buildSecurityHeaders(path, { "Content-Type": "text/plain; charset=utf-8" }) });
     }
