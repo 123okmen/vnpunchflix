@@ -259,8 +259,8 @@ video::cue {
 /* Toast notification */
 #toast-container {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
+  bottom: 74px;
+  right: 18px;
   z-index: 999;
   display: flex;
   flex-direction: column;
@@ -283,11 +283,11 @@ video::cue {
 }
 .toast-item.show { opacity: 1; transform: translateY(0); }
 
-/* Back to Top Floating Button */
+/* Back to Top Floating Button (Bottom-Right so it never overlaps footer copyright) */
 #back-to-top-btn {
   position: fixed;
-  bottom: 22px;
-  left: 20px;
+  bottom: 20px;
+  right: 18px;
   z-index: 45;
   width: 42px;
   height: 42px;

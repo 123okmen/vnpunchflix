@@ -811,6 +811,9 @@ function openCatalogGrid(slug, title, page = 1) {
 }
 
 function applyFilters(page = 1) {
+  clearTimeout(searchDebounceTimer);
+  document.getElementById("search-suggestions")?.classList.add("hidden");
+  document.getElementById("mobile-search-suggestions")?.classList.add("hidden");
   const genre = document.getElementById("filter-genre").value;
   const country = document.getElementById("filter-country")?.value || "";
   const year = document.getElementById("filter-year").value;
@@ -978,16 +981,19 @@ function toggleMobileSearch(forceState) {
   updateMobileScrim();
 }
 
+let searchEpoch = 0;
 function bindLiveSearchBox(inputId, sugId) {
   const inp = document.getElementById(inputId);
   const sug = document.getElementById(sugId);
   if (!inp || !sug) return;
   inp.addEventListener("input", (e) => {
     clearTimeout(searchDebounceTimer);
+    const myEpoch = ++searchEpoch;
     const q = e.target.value.trim();
     if (!q) { sug.classList.add("hidden"); return; }
     searchDebounceTimer = setTimeout(async () => {
       const list = await runParallelSearch(q);
+      if (myEpoch !== searchEpoch) return;
       if (!list.length) {
         sug.innerHTML = `<div class="p-4 text-xs text-zinc-400">Không tìm thấy phim cho "${esc(q)}"</div>`;
       } else {
@@ -1008,9 +1014,12 @@ function bindLiveSearchBox(inputId, sugId) {
   inp.addEventListener("keydown", async (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
+    searchEpoch++;
+    clearTimeout(searchDebounceTimer);
     const q = inp.value.trim();
     if (!q) return;
     sug.classList.add("hidden");
+    inp.blur();
     toggleMobileSearch(false);
     await submitFullSearch(q);
   });
@@ -1019,8 +1028,12 @@ function bindLiveSearchBox(inputId, sugId) {
 async function submitFullSearch(q) {
   const query = String(q || "").trim();
   if (!query) return;
+  searchEpoch++;
+  clearTimeout(searchDebounceTimer);
   document.getElementById("search-suggestions")?.classList.add("hidden");
   document.getElementById("mobile-search-suggestions")?.classList.add("hidden");
+  document.getElementById("global-search-input")?.blur();
+  document.getElementById("mobile-search-input")?.blur();
   toggleMobileSearch(false);
   toggleMobileNav(false);
   if (location.pathname !== "/") history.pushState({}, "", "/");
@@ -2666,9 +2679,13 @@ function applyMonetizationConfig(mon) {
   monetizationState.config = { ...monetizationState.config, ...mon };
   const c = monetizationState.config;
 
-  // Toggle Donate triggers
+  // Toggle Donate triggers (keep hidden on <640px mobile so brand logo NEVER clips!)
   const donEn = c.donate_enabled !== false;
-  document.getElementById("nav-donate-btn")?.classList.toggle("hidden", !donEn);
+  const navDon = document.getElementById("nav-donate-btn");
+  if (navDon) {
+    navDon.classList.add("hidden");
+    navDon.classList.toggle("sm:flex", donEn);
+  }
   if (c.donate_title) {
     const t = document.getElementById("donate-modal-title");
     if (t) t.textContent = c.donate_title;

@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-  <link rel="stylesheet" href="/public/styles.css?v=28" />
+  <link rel="stylesheet" href="/public/styles.css?v=29" />
 </head>
 <body class="bg-[#08080d] text-zinc-100 min-h-screen flex flex-col">
 
@@ -38,13 +38,12 @@
           <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#e50914] flex items-center justify-center text-white text-xs sm:text-sm shadow-lg shadow-red-600/30"><i class="fa-solid fa-play"></i></span>
           <span>VN<span class="text-[#e50914]">PUNCHFLIX</span></span>
         </a>
-        <nav class="hidden lg:flex items-center gap-3.5 text-xs font-bold text-zinc-300 tracking-wide whitespace-nowrap">
+        <nav class="hidden lg:flex items-center gap-4 text-xs font-bold text-zinc-300 tracking-wide whitespace-nowrap">
           <a href="https://vnpunchflix.pages.dev/" class="hover:text-white text-zinc-400 transition-colors" title="Quay về Trang Tổng">← Trang Tổng</a>
           <a href="/" onclick="navigateTo('/'); return false;" class="hover:text-white transition-colors">Kho Phim</a>
           <button type="button" onclick="openCatalogGrid('phim-bo', '📺 Phim Bộ Đặc Sắc', 1)" class="hover:text-white transition-colors">Phim Bộ</button>
           <button type="button" onclick="openCatalogGrid('phim-le', '🎬 Phim Lẻ Tuyển Chọn', 1)" class="hover:text-white transition-colors">Phim Lẻ</button>
           <button type="button" onclick="openCatalogGrid('hoat-hinh', '🎌 Anime &amp; Hoạt Hình', 1)" class="hover:text-white transition-colors">Hoạt Hình</button>
-          <button type="button" onclick="openPartyJoinModal()" class="hover:text-purple-300 text-purple-300 transition-colors" title="Tạo hoặc vào phòng Xem Chung Gọi Video">Xem Chung</button>
         </nav>
       </div>
 
@@ -515,15 +514,15 @@
           </div>
 
           <!-- Non-Intrusive Native Sponsor Banner Below Player (Live Configured from Ops Vault) -->
-          <div id="watch-sponsor-slot" class="bg-[#11121d] border border-white/10 rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div id="watch-sponsor-slot" class="bg-[#11121d] border border-white/10 rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 overflow-hidden">
             <a id="watch-ads-img-wrap" href="#" target="_blank" rel="noopener noreferrer sponsored" class="hidden w-full overflow-hidden rounded-xl">
               <img id="watch-ads-img" src="" alt="Tài trợ" class="w-full max-h-24 object-cover rounded-xl" loading="lazy" />
             </a>
-            <div id="watch-ads-native-body" class="flex items-center gap-3 min-w-0 flex-1">
-              <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-extrabold uppercase shrink-0">Quảng cáo sạch</span>
-              <div class="min-w-0">
-                <div id="watch-ads-title" class="text-xs sm:text-sm font-extrabold text-white truncate">Tài Trợ Server 4K — Không Pop-up Độc Hại</div>
-                <div id="watch-ads-desc" class="text-[11px] text-zinc-400 truncate">Xem phim miễn phí mượt mà • Ủng hộ ẩn danh USDT / SePay để giúp duy trì băng thông!</div>
+            <div id="watch-ads-native-body" class="flex items-start sm:items-center gap-2.5 min-w-0 w-full sm:flex-1 overflow-hidden">
+              <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[10px] font-extrabold uppercase shrink-0 mt-0.5 sm:mt-0">Tài trợ</span>
+              <div class="min-w-0 flex-1">
+                <div id="watch-ads-title" class="text-xs sm:text-sm font-extrabold text-white line-clamp-2 sm:truncate">Tài Trợ Server 4K — Không Pop-up Độc Hại</div>
+                <div id="watch-ads-desc" class="text-[11px] text-zinc-400 line-clamp-2 sm:truncate">Xem phim miễn phí mượt mà • Ủng hộ ẩn danh USDT / SePay để giữ băng thông!</div>
               </div>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto">
@@ -917,6 +916,6 @@
     </div>
   </footer>
 
-  <script src="/public/app.js?v=28" defer></script>
+  <script src="/public/app.js?v=29" defer></script>
 </body>
 </html>
