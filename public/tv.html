@@ -341,8 +341,12 @@
 
     async function fetchCatalogJson(provider, relPath) {
       const r = await fetch(`/api/v1/edge-catalog?provider=${provider}&path=${encodeURIComponent(relPath)}`);
-      if (!r.ok) throw new Error("Edge catalog HTTP " + r.status);
-      return r.json();
+      if (r.ok) return r.json();
+      // Graceful direct fallback if shared edge POP encounters transient 429 from upstream
+      const directBase = provider === "nguonc" ? "https://phim.nguonc.com" : "https://phimapi.com";
+      const r2 = await fetch(`${directBase}${relPath}`);
+      if (!r2.ok) throw new Error("Catalog HTTP " + r2.status);
+      return r2.json();
     }
 
     async function handleIncomingCast(st) {
@@ -613,7 +617,7 @@
         grid.innerHTML = items.map(m => {
           const poster = m.poster_url?.startsWith("http") ? m.poster_url : `https://phimimg.com/${(m.poster_url || "").replace(/^\//, "")}`;
           return `
-            <button type="button" onclick="loadMovieBySlugOnTv('kk-${esc(m.slug)}', 0, 0, 0, false)" class="tv-focusable tv-card group text-left bg-[#12121d] border border-white/10 rounded-2xl overflow-hidden focus:outline-none">
+            <button type="button" onclick="loadMovieBySlugOnTv('kk-${esc(m.slug)}', 0, 0, 0, false).catch(() => showHud('⚠️ Nguồn phim đang bận, bấm thử lại hoặc chọn phim khác!'))" class="tv-focusable tv-card group text-left bg-[#12121d] border border-white/10 rounded-2xl overflow-hidden focus:outline-none">
               <div class="aspect-[2/3] bg-zinc-900 overflow-hidden relative">
                 <img src="${esc(poster)}" alt="${esc(m.name)}" class="w-full h-full object-cover" loading="lazy" />
                 <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#e50914] text-white text-[10px] font-extrabold">${esc(m.quality || "FHD")}</span>
