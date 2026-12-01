@@ -109,6 +109,7 @@
         <button type="button" onclick="toggleMobileNav(false); openCastModal()" class="px-3 py-3 rounded-xl bg-sky-600/20 border border-sky-400/35 text-left text-sky-200"><i class="fa-solid fa-tv mr-2"></i>Chiếu Lên TV</button>
         <button type="button" onclick="toggleMobileNav(false); openDonateModal()" class="px-3 py-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-left text-amber-300"><i class="fa-solid fa-mug-hot mr-2"></i>Ủng Hộ Ẩn Danh</button>
         <a href="https://vnpunchflix-sports.pages.dev/" class="px-3 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"><i class="fa-solid fa-futbol mr-2"></i>Bóng Đá AI</a>
+        <button type="button" onclick="toggleMobileNav(false); openCastModal('apk')" class="px-3 py-3 rounded-xl bg-emerald-600/20 border border-emerald-400/35 text-left text-emerald-200"><i class="fa-brands fa-android mr-2"></i>Tải App TV (.APK)</button>
         <a href="/tv" class="col-span-2 px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-center text-zinc-300"><i class="fa-solid fa-display text-sky-400 mr-1.5"></i>Mở Giao Diện Màn Hình Lớn Smart TV (/tv)</a>
       </div>
     </div>
@@ -831,12 +832,13 @@
         <p class="text-xs text-zinc-400">Hỗ trợ Samsung Tizen · LG webOS · Sony · TCL · Xiaomi · Casper · Android TV · Google TV · Apple TV · TV Box.</p>
       </div>
 
-      <!-- 4 Protocol Tabs -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-zinc-900 p-1 rounded-xl">
+      <!-- 5 Protocol & TV App Tabs -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-zinc-900 p-1 rounded-xl">
         <button id="cast-tab-tvcode" type="button" onclick="switchCastTab('tvcode')" class="py-2 px-2 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold">📺 Mã TV (100%)</button>
+        <button id="cast-tab-apk" type="button" onclick="switchCastTab('apk')" class="py-2 px-2 rounded-lg text-emerald-300 hover:text-white text-[11px] font-extrabold">📥 App TV (.APK)</button>
         <button id="cast-tab-wifi" type="button" onclick="switchCastTab('wifi')" class="py-2 px-2 rounded-lg text-zinc-400 text-[11px] font-extrabold">📡 WiFi / AirPlay</button>
         <button id="cast-tab-bt" type="button" onclick="switchCastTab('bt')" class="py-2 px-2 rounded-lg text-zinc-400 text-[11px] font-extrabold">🔵 Bluetooth TV</button>
-        <button id="cast-tab-diag" type="button" onclick="switchCastTab('diag')" class="py-2 px-2 rounded-lg text-zinc-400 text-[11px] font-extrabold">🧪 Kiểm Thử</button>
+        <button id="cast-tab-diag" type="button" onclick="switchCastTab('diag')" class="py-2 px-2 rounded-lg text-zinc-400 text-[11px] font-extrabold col-span-2 sm:col-span-1">🧪 Kiểm Thử</button>
       </div>
 
       <!-- TAB 1: UNIVERSAL SMART TV PAIRING BY 6-CHAR CODE / QR (/tv) -->
@@ -888,6 +890,66 @@
           <div class="flex gap-2">
             <button type="button" onclick="sendTvRemoteCmd('server_next')" class="flex-1 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-sky-300">🔄 Đổi Server Trên TV</button>
             <button type="button" onclick="sendTvRemoteCmd('stop')" class="px-4 py-2 rounded-xl bg-red-600/20 hover:bg-red-600 border border-red-500/35 text-[11px] font-bold text-red-200 hover:text-white">⏹ Dừng Chiếu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: SMART TV ANDROID APK + DOWNLOADER CODE -->
+      <div id="cast-panel-apk" class="hidden space-y-3.5">
+        <div class="bg-gradient-to-br from-emerald-950/60 via-zinc-950 to-sky-950/50 border border-emerald-400/35 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-extrabold text-emerald-300 uppercase tracking-wider"><i class="fa-brands fa-android mr-1.5"></i>VNPunchFlix Smart TV App · v1.0.0</div>
+              <div class="text-sm font-extrabold text-white mt-0.5">Cài Đặt Qua App Downloader Trên Mọi Android TV / Google TV / Fire TV</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-extrabold">25 KB · Android 5.0–15</span>
+          </div>
+
+          <!-- Dynamic Official AFTVnews Numeric Code Hero Box (auto-shown when numeric code is configured) -->
+          <div id="tv-apk-code-box" class="hidden bg-black/75 border-2 border-amber-400/70 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[10px] font-extrabold text-amber-300 uppercase tracking-widest">MÃ SỐ APP DOWNLOADER (AFTVnews)</div>
+              <div id="tv-apk-downloader-code" class="text-2xl sm:text-3xl font-mono font-extrabold tracking-[0.18em] text-white select-all">------</div>
+            </div>
+            <button type="button" onclick="copyTextWithToast(document.getElementById('tv-apk-downloader-code').textContent.trim(), 'Đã copy mã số Downloader!')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-extrabold">📋 Copy Mã Số</button>
+          </div>
+
+          <!-- Instant Short URL for Downloader App (Works 100% right away!) -->
+          <div class="bg-black/65 border border-white/10 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] font-extrabold text-sky-300 uppercase tracking-wider">Link Ngắn Nhập Trực Tiếp Trong App Downloader</div>
+              <code id="tv-apk-short-url" class="text-xs sm:text-sm font-mono font-bold text-white break-all select-all">vnpunchflix-cinema.pages.dev/apk</code>
+            </div>
+            <button type="button" onclick="copyTextWithToast('vnpunchflix-cinema.pages.dev/apk', 'Đã copy link tải APK cho Downloader!')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold shrink-0">📋 Copy Link</button>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <a href="/VNPunchFlix-TV.apk" download="VNPunchFlix-TV-v1.0.apk" class="flex-1 min-w-[200px] py-2.5 px-4 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold text-center shadow-lg">
+              <i class="fa-solid fa-download mr-1.5"></i>Tải File VNPunchFlix-TV-v1.0.apk (Cloudflare Edge)
+            </a>
+            <a href="https://github.com/123okmen/vnpunchflix/releases/tag/tv-v1.0.0" target="_blank" rel="noopener" class="py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold text-center">
+              <i class="fa-brands fa-github mr-1"></i>GitHub Mirror
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-zinc-950/80 border border-white/10 rounded-2xl p-3.5 space-y-2 text-[11px] text-zinc-300">
+          <div class="font-extrabold text-white text-xs">📖 Hướng Dẫn 3 Bước Cài Trên Smart TV Bằng App Downloader:</div>
+          <ol class="list-decimal list-inside space-y-1 text-zinc-300">
+            <li>Trên Smart TV, mở <strong>CH Play / Google Play</strong> (hoặc Amazon Store), tìm và cài app <strong>Downloader by AFTVnews</strong> (icon màu cam).</li>
+            <li>Vào <em>Cài đặt TV → Ứng dụng → Quyền truy cập đặc biệt → Cài đặt ứng dụng không xác định</em> → Bật <strong>Cho phép</strong> cho app <strong>Downloader</strong>.</li>
+            <li>Mở <strong>Downloader</strong>, gõ <code class="text-sky-300 bg-black/70 px-1.5 py-0.5 rounded">vnpunchflix-cinema.pages.dev/apk</code> <span id="tv-apk-step3-code"></span>→ bấm <strong>Go</strong> → chọn <strong>Cài Đặt (Install)</strong>!</li>
+          </ol>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-zinc-900/80 border border-emerald-500/20 rounded-xl p-3 space-y-1">
+            <div class="font-extrabold text-emerald-300">✅ Smart TV Tương Thích File .APK</div>
+            <div class="text-zinc-400">Sony Bravia · TCL · Xiaomi Mi TV/Box · Casper · Coocaa · Hisense Android · Sharp · Philips · Google TV · Amazon Fire TV Stick · FPT Box · Android TV Box · Android 5.0–15.</div>
+          </div>
+          <div class="bg-zinc-900/80 border border-sky-500/20 rounded-xl p-3 space-y-1">
+            <div class="font-extrabold text-sky-300">🌐 TV Samsung (Tizen) &amp; LG (webOS)</div>
+            <div class="text-zinc-400">Hai hệ điều hành này không chạy file .APK Android — chỉ cần mở trình duyệt trên TV vào <code class="text-sky-300">/tv</code> (giao diện 10-Foot TV giống hệt App APK!).</div>
           </div>
         </div>
       </div>
@@ -1071,6 +1133,7 @@
       <div class="flex flex-wrap items-center gap-4">
         <a href="https://vnpunchflix.pages.dev/" class="hover:text-white font-bold">← Trang Tổng</a>
         <button type="button" onclick="openCastModal()" class="hover:text-sky-300 text-sky-400 font-bold">📺 Chiếu Lên TV</button>
+        <button type="button" onclick="openCastModal('apk')" class="hover:text-emerald-300 text-emerald-400 font-bold">📥 Tải App TV (.APK)</button>
         <a href="/tv" class="hover:text-sky-300">Smart TV (/tv)</a>
         <button type="button" onclick="openPartyJoinModal()" class="hover:text-purple-300 font-bold">Xem Chung Gọi Video</button>
         <button type="button" onclick="openDonateModal()" class="hover:text-amber-300 text-amber-400 font-bold">☕ Ủng Hộ Ẩn Danh</button>
@@ -1080,6 +1143,6 @@
     </div>
   </footer>
 
-  <script src="/public/app.js?v=30" defer></script>
+  <script src="/public/app.js?v=33" defer></script>
 </body>
 </html>

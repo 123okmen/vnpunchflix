@@ -2991,16 +2991,39 @@ function closeCastModal() {
 
 function switchCastTab(tab) {
   tvCast.tab = tab;
-  ["tvcode", "wifi", "bt", "diag"].forEach(t => {
+  ["tvcode", "apk", "wifi", "bt", "diag"].forEach(t => {
     document.getElementById("cast-panel-" + t)?.classList.toggle("hidden", t !== tab);
     const btn = document.getElementById("cast-tab-" + t);
     if (btn) {
-      btn.className = t === tab
-        ? "py-2 px-2 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold"
-        : "py-2 px-2 rounded-lg text-zinc-400 hover:text-white text-[11px] font-extrabold";
+      const extraCol = t === "diag" ? " col-span-2 sm:col-span-1" : "";
+      const activeColor = t === "apk" ? "bg-emerald-600 text-white" : "bg-sky-600 text-white";
+      const idleColor = t === "apk" ? "text-emerald-300 hover:text-white" : "text-zinc-400 hover:text-white";
+      btn.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold " + (t === tab ? activeColor : idleColor) + extraCol;
     }
   });
+  if (tab === "apk") syncTvDownloaderCodeUi();
   if (tab === "diag") runCastDiagnostics();
+}
+
+function copyTextWithToast(text, msg) {
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(msg || "Đã copy!", "success")).catch(() => showToast(text, "info"));
+  } else {
+    showToast(text, "info");
+  }
+}
+
+function syncTvDownloaderCodeUi() {
+  const code = String(window.VNPF_DOWNLOADER_CODE || state.hubConfig?.tv_downloader_code || "").replace(/[^0-9]/g, "");
+  const box = document.getElementById("tv-apk-code-box");
+  const codeEl = document.getElementById("tv-apk-downloader-code");
+  const step3El = document.getElementById("tv-apk-step3-code");
+  if (code && box && codeEl) {
+    codeEl.textContent = code;
+    box.classList.remove("hidden");
+    if (step3El) step3El.innerHTML = `hoặc mã số <strong class="text-amber-300 font-mono">${code}</strong> `;
+  }
 }
 
 function refreshCastRemoteButtonLabel() {
