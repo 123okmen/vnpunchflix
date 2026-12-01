@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VNPunchFlix Smart TV v2.0 — Rạp Phim 4K &amp; Full HD Cho Mọi Dòng TV</title>
-  <meta name="description" content="Ứng dụng xem phim 10-Foot cho Android TV, Google TV, Fire TV, Samsung Tizen, LG webOS, Sony, TCL, Xiaomi, Casper. Điều khiển Remote D-Pad 2D thông minh + Tự động cập nhật trong app." />
+  <meta name="referrer" content="no-referrer" />
+  <title>VNPunchFlix Smart TV v2.1 — Siêu Mượt Cho Mọi TV &amp; Máy Chiếu</title>
+  <meta name="description" content="Ứng dụng xem phim 10-Foot siêu nhẹ cho Smart TV, Android Box &amp; Máy Chiếu cấu hình yếu. Bộ lọc thông minh Thể loại &amp; Quốc gia, lưu đệm trực tiếp trên TV, tự động cập nhật." />
+  <link rel="preconnect" href="https://phimapi.com" crossorigin />
+  <link rel="preconnect" href="https://phimimg.com" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
   <style>
     :root {
@@ -12,7 +15,7 @@
       --bg: #07080f;
       --surface: #121422;
       --surface-2: #191c2e;
-      --border: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.12);
       --text: #f5f6fa;
       --muted: #a1a7bc;
       --red: #e50914;
@@ -33,7 +36,7 @@
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       font-size: calc(16px * var(--tv-scale));
       line-height: 1.4;
       overflow-x: hidden;
@@ -43,27 +46,45 @@
     body.large-text { --tv-scale: 1.14; }
     .hidden { display: none !important; }
 
-    /* Overscan-safe 10-Foot TV Container (5% horizontal safe zone for older TVs) */
+    /* Ultra-Smooth Lite Mode for Weak TVs & Mini Projectors (Zero GPU compositing overhead) */
+    body.lite-mode *,
+    body.lite-mode .tv-focusable {
+      transition: none !important;
+      animation-duration: 0.001s !important;
+    }
+    body.lite-mode .tv-focusable:focus,
+    body.lite-mode .tv-focusable.is-focused {
+      transform: none !important;
+      box-shadow: 0 0 0 4px #e50914 !important;
+      outline: 3px solid #ffffff !important;
+      outline-offset: 0 !important;
+    }
+    body.lite-mode #tv-spot-bg {
+      display: none !important;
+    }
+
+    /* Overscan-safe 10-Foot TV Container */
     #tv-lobby {
       max-width: 1760px;
       margin: 0 auto;
-      padding: 2.2vh 3.5vw 56px;
+      padding: 2vh 3.4vw 54px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
-    /* Ultra-clear 10-Foot Focus Ring visible from 4 meters on OLED & LCD TVs */
+    /* Zero-Blur GPU-Fast Focus Ring (Crisp at 4m, zero Gaussian blur lag on Mali-400/450 GPUs) */
     .tv-focusable {
       cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+      transition: transform 0.1s ease-out;
     }
     .tv-focusable:focus,
     .tv-focusable.is-focused {
-      outline: none !important;
+      outline: 3px solid #ffffff !important;
+      outline-offset: 1px;
       border-color: #ffffff !important;
-      box-shadow: 0 0 0 3px #ffffff, 0 0 0 7px rgba(229, 9, 20, 0.88), 0 12px 32px rgba(0, 0, 0, 0.75) !important;
-      transform: scale(1.045);
+      box-shadow: 0 0 0 6px #e50914 !important;
+      transform: scale(1.03);
       z-index: 30;
       position: relative;
     }
@@ -74,28 +95,27 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 14px;
+      gap: 10px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
     .tv-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
     }
     .tv-logo-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
-      background: linear-gradient(135deg, #e50914, #991b1b);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--red);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 24px rgba(229, 9, 20, 0.4);
       flex-shrink: 0;
     }
     .tv-brand-title {
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       font-weight: 800;
       letter-spacing: -0.02em;
       line-height: 1.1;
@@ -112,16 +132,16 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .tv-clock {
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: #e4e7f2;
-      padding: 8px 14px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.05);
+      padding: 8px 13px;
+      border-radius: 11px;
+      background: var(--surface);
       border: 1px solid var(--border);
     }
 
@@ -130,13 +150,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 12px;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       white-space: nowrap;
     }
@@ -152,52 +172,67 @@
       border-color: #38bdf8;
       color: #fff;
     }
-    .tv-btn-amber {
-      background: rgba(251, 191, 36, 0.16);
-      border-color: rgba(251, 191, 36, 0.55);
-      color: #fde68a;
+    .tv-btn-emerald {
+      background: #059669;
+      border-color: #34d399;
+      color: #fff;
     }
     .tv-btn-lg {
-      padding: 13px 22px;
-      font-size: 1rem;
-      border-radius: 14px;
+      padding: 12px 20px;
+      font-size: 0.96rem;
+      border-radius: 13px;
     }
     .tv-btn:disabled {
       opacity: 0.38;
       pointer-events: none;
     }
     .status-dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 999px;
-      background: var(--amber);
+      background: #64748b;
       display: inline-block;
     }
     .status-dot.online { background: var(--green); }
     .badge-new {
       background: var(--red);
       color: #fff;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
-      padding: 2px 7px;
+      padding: 2px 6px;
       border-radius: 999px;
-      letter-spacing: 0.04em;
     }
 
-    /* Category Pills Bar */
+    /* Compact Clean Nav Bar with 3-Line Hamburger Filter Button */
     .tv-nav-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      gap: 8px;
+    }
+    .tv-hamburger-btn {
+      display: inline-flex;
+      align-items: center;
       gap: 9px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: linear-gradient(135deg, #0f2942, #131c31);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+    .tv-hamburger-btn.has-filter {
+      background: #0284c7;
+      border-color: #7dd3fc;
     }
     .tv-cat-btn {
-      padding: 10px 16px;
+      padding: 10px 15px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: #d4d8e8;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
     }
     .tv-cat-btn.active {
@@ -206,13 +241,101 @@
       color: #fff;
     }
 
-    /* Spotlight Hero Banner (Movies First — Cinema Style!) */
+    /* Active Smart Filter Summary Banner */
+    .tv-active-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(2, 132, 199, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 0.86rem;
+    }
+
+    /* 3-Line Slide-Out Smart Filter Drawer */
+    #tv-filter-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(3, 4, 9, 0.86);
+      display: flex;
+      justify-content: flex-start;
+    }
+    .tv-filter-drawer {
+      width: 560px;
+      max-width: 94vw;
+      height: 100vh;
+      background: #0d0f1b;
+      border-right: 2px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      flex-direction: column;
+    }
+    .tv-filter-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tv-filter-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .tv-filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tv-filter-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--sky);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tv-filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .tv-fchip {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #d6dbea;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .tv-fchip.selected {
+      background: var(--red);
+      border-color: #fff;
+      color: #fff;
+    }
+    .tv-filter-foot {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      background: #090b14;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Spotlight Hero Banner */
     .tv-spotlight {
       position: relative;
-      border-radius: 22px;
+      border-radius: 20px;
       overflow: hidden;
-      min-height: 280px;
-      background: linear-gradient(125deg, #16182c 0%, #0d0e1a 60%, #1a0b12 100%);
+      min-height: 245px;
+      background: linear-gradient(125deg, #16182c 0%, #0d0e1a 65%, #1d0c13 100%);
       border: 1px solid var(--border);
       display: flex;
       align-items: flex-end;
@@ -224,34 +347,33 @@
       height: 100%;
       object-fit: cover;
       object-position: center 22%;
-      opacity: 0.45;
+      opacity: 0.4;
     }
     .tv-spotlight-grad {
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(7, 8, 15, 0.96) 0%, rgba(7, 8, 15, 0.8) 48%, rgba(7, 8, 15, 0.25) 100%),
-                  linear-gradient(0deg, rgba(7, 8, 15, 0.95) 0%, rgba(7, 8, 15, 0.15) 65%);
+      background: linear-gradient(90deg, rgba(7, 8, 15, 0.96) 0%, rgba(7, 8, 15, 0.82) 52%, rgba(7, 8, 15, 0.3) 100%);
     }
     .tv-spotlight-body {
       position: relative;
       z-index: 2;
-      padding: 26px 30px;
+      padding: 22px 26px;
       max-width: 780px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
     .tv-meta-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      font-size: 0.8rem;
+      gap: 7px;
+      font-size: 0.78rem;
       font-weight: 700;
     }
     .pill {
-      padding: 3px 10px;
-      border-radius: 8px;
+      padding: 3px 9px;
+      border-radius: 7px;
       background: rgba(255, 255, 255, 0.12);
       color: #fff;
     }
@@ -260,29 +382,28 @@
     .pill-sky { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
     .tv-spotlight-title {
       margin: 0;
-      font-size: 2rem;
+      font-size: 1.85rem;
       font-weight: 800;
       line-height: 1.15;
-      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.85);
     }
     .tv-spotlight-sub {
       margin: 0;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       color: #c8cde0;
-      max-width: 640px;
+      max-width: 650px;
     }
     .tv-spotlight-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 6px;
+      gap: 10px;
+      margin-top: 4px;
     }
 
     /* Section Headings */
     .tv-section {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     .tv-section-head {
       display: flex;
@@ -293,16 +414,16 @@
     }
     .tv-section-title {
       margin: 0;
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
     }
     .tv-section-title::before {
       content: "";
       width: 5px;
-      height: 22px;
+      height: 20px;
       border-radius: 4px;
       background: var(--red);
       display: inline-block;
@@ -313,36 +434,36 @@
       gap: 8px;
     }
     .tv-page-label {
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 10px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--amber);
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 800;
     }
 
     /* Continue Watching Rail */
     .tv-history-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 12px;
     }
     .tv-history-card {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px;
-      border-radius: 16px;
+      gap: 11px;
+      padding: 9px;
+      border-radius: 14px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       text-align: left;
     }
     .tv-history-thumb {
-      width: 62px;
-      height: 86px;
-      border-radius: 10px;
+      width: 56px;
+      height: 80px;
+      border-radius: 9px;
       object-fit: cover;
       background: #1d2033;
       flex-shrink: 0;
@@ -355,36 +476,35 @@
       gap: 4px;
     }
     .tv-history-name {
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 800;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .tv-history-ep {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--sky);
       font-weight: 700;
     }
     .tv-progress-bar {
       width: 100%;
-      height: 6px;
+      height: 5px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.14);
       overflow: hidden;
-      margin-top: 4px;
+      margin-top: 3px;
     }
     .tv-progress-fill {
       height: 100%;
       background: var(--red);
-      border-radius: 999px;
     }
 
-    /* Movie Poster Grid (Adapts smoothly across 720p, 1080p, 4K, Box & Mobile) */
+    /* Lightweight 18-Card Movie Poster Grid (contain: content saves layout & paint CPU on weak TVs!) */
     .tv-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 16px;
+      gap: 14px;
     }
     .tv-card {
       display: flex;
@@ -393,14 +513,15 @@
       text-align: left;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 14px;
       overflow: hidden;
       color: var(--text);
+      contain: layout paint;
     }
     .tv-poster-wrap {
       position: relative;
       width: 100%;
-      padding-top: 146%;
+      padding-top: 144%;
       background: #141726;
       overflow: hidden;
     }
@@ -413,31 +534,29 @@
     }
     .tv-badge-tl {
       position: absolute;
-      top: 8px;
-      left: 8px;
+      top: 7px;
+      left: 7px;
       padding: 2px 7px;
       border-radius: 6px;
       background: var(--red);
       color: #fff;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
     }
     .tv-badge-br {
       position: absolute;
-      bottom: 8px;
-      right: 8px;
-      padding: 2px 8px;
+      bottom: 7px;
+      right: 7px;
+      padding: 2px 7px;
       border-radius: 6px;
-      background: rgba(0, 0, 0, 0.84);
+      background: rgba(0, 0, 0, 0.86);
       color: var(--green);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
     }
-    .tv-card-body {
-      padding: 10px 12px 12px;
-    }
+    .tv-card-body { padding: 9px 11px 11px; }
     .tv-card-title {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 800;
       color: #fff;
       white-space: nowrap;
@@ -445,25 +564,20 @@
       text-overflow: ellipsis;
     }
     .tv-card-meta {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--muted);
-      margin-top: 3px;
+      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* Skeleton pulse */
+    /* Static lightweight placeholder (zero infinite keyframe GPU drain on projectors!) */
     .tv-skeleton {
-      padding-top: 175%;
-      border-radius: 16px;
-      background: linear-gradient(90deg, #131524 25%, #1c2036 50%, #131524 75%);
-      background-size: 200% 100%;
-      animation: skel 1.2s infinite linear;
-    }
-    @keyframes skel {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
+      padding-top: 170%;
+      border-radius: 14px;
+      background: #141728;
+      border: 1px solid var(--border);
     }
 
     /* Remote Key Legend Footer */
@@ -473,33 +587,33 @@
       left: 0;
       right: 0;
       z-index: 20;
-      background: rgba(7, 8, 15, 0.92);
+      background: #07080f;
       border-top: 1px solid var(--border);
-      padding: 7px 3.5vw;
+      padding: 6px 3.4vw;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted);
     }
     .tv-kbd {
       display: inline-block;
       padding: 1px 6px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.11);
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
       color: #fff;
       font-weight: 800;
       margin-right: 4px;
     }
 
-    /* Modals (Detail, Search, QR Pairing, Settings, Auto-Update) */
+    /* Modals */
     .tv-modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(3, 4, 8, 0.88);
+      background: rgba(3, 4, 8, 0.9);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -507,17 +621,16 @@
     }
     .tv-modal {
       width: 100%;
-      max-width: 880px;
+      max-width: 860px;
       max-height: 90vh;
       overflow-y: auto;
       background: #10121f;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 24px;
-      padding: 24px 28px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 22px;
+      padding: 22px 26px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
     .tv-modal-head {
       display: flex;
@@ -525,108 +638,93 @@
       justify-content: space-between;
       gap: 12px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 12px;
+      padding-bottom: 11px;
     }
     .tv-modal-title {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 800;
     }
 
-    /* Detail Modal Layout */
     .tv-detail-grid {
       display: grid;
-      grid-template-columns: 200px 1fr;
-      gap: 22px;
+      grid-template-columns: 190px 1fr;
+      gap: 20px;
       align-items: start;
     }
     .tv-detail-poster {
       width: 100%;
-      border-radius: 16px;
+      border-radius: 14px;
       aspect-ratio: 2 / 3;
       object-fit: cover;
       background: #191d2e;
       border: 1px solid var(--border);
     }
     .tv-detail-desc {
-      margin: 8px 0 0;
-      font-size: 0.9rem;
+      margin: 6px 0 0;
+      font-size: 0.88rem;
       color: #c7cde0;
       line-height: 1.55;
-      max-height: 125px;
+      max-height: 120px;
       overflow-y: auto;
     }
 
-    /* Search Input & Chips */
-    .tv-search-row {
-      display: flex;
-      gap: 10px;
-    }
+    .tv-search-row { display: flex; gap: 10px; }
     .tv-input {
       flex: 1;
-      padding: 13px 16px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 12px 15px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
       background: #07080f;
       color: #fff;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 600;
     }
-    .tv-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .tv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .tv-chip {
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 999px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: #dbe0f0;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
     }
 
-    /* QR Pairing Modal Layout */
     .tv-qr-layout {
       display: grid;
-      grid-template-columns: 1fr 220px;
-      gap: 24px;
+      grid-template-columns: 1fr 216px;
+      gap: 22px;
       align-items: center;
     }
     .tv-code-box {
       display: inline-block;
-      padding: 14px 24px;
-      border-radius: 16px;
+      padding: 12px 22px;
+      border-radius: 14px;
       background: #06070c;
       border: 2px solid var(--red);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 2.2rem;
+      font-size: 2.1rem;
       font-weight: 800;
-      letter-spacing: 0.22em;
+      letter-spacing: 0.2em;
       color: #fff;
     }
     .tv-qr-card {
       background: #fff;
-      padding: 12px;
-      border-radius: 18px;
+      padding: 11px;
+      border-radius: 16px;
       text-align: center;
     }
-    .tv-qr-card img {
-      width: 196px;
-      height: 196px;
-      display: block;
-    }
+    .tv-qr-card img { width: 194px; height: 194px; display: block; }
 
-    /* Settings Rows */
     .tv-setting-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 16px;
-      border-radius: 14px;
+      padding: 13px 15px;
+      border-radius: 13px;
       background: var(--surface);
       border: 1px solid var(--border);
     }
@@ -650,7 +748,6 @@
     #tv-video.fit-contain { object-fit: contain; }
     #tv-video.fit-cover { object-fit: cover; }
 
-    /* Player OSD Top + Bottom */
     #tv-osd {
       position: absolute;
       inset: 0;
@@ -659,42 +756,37 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: opacity 0.25s ease;
     }
     #tv-osd.osd-hidden { opacity: 0; }
     #tv-osd > * { pointer-events: auto; }
     #tv-osd.osd-hidden > * { pointer-events: none; }
 
     .tv-osd-top {
-      background: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.5) 70%, transparent 100%);
-      padding: 20px 3.5vw 32px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 72%, transparent 100%);
+      padding: 18px 3.4vw 28px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
     .tv-osd-bottom {
       background: linear-gradient(0deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.68) 72%, transparent 100%);
-      padding: 28px 3.5vw 22px;
+      padding: 24px 3.4vw 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
-    .tv-seek-wrap {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .tv-seek-wrap { display: flex; align-items: center; gap: 12px; }
     .tv-time {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 800;
       color: #fff;
-      min-width: 66px;
+      min-width: 64px;
     }
     .tv-seek-track {
       flex: 1;
-      height: 12px;
+      height: 11px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.24);
       position: relative;
@@ -718,38 +810,27 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-    }
-    .tv-osd-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       gap: 8px;
     }
+    .tv-osd-group { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 
-    /* Center Buffering & Action HUD Toast */
     #tv-hud-toast {
       position: fixed;
       top: 50%;
       left: 50%;
-      transform: translate(-50%, -50%) scale(0.95);
+      transform: translate(-50%, -50%);
       z-index: 95;
       pointer-events: none;
       opacity: 0;
-      padding: 14px 26px;
-      border-radius: 18px;
-      background: rgba(8, 10, 18, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 13px 24px;
+      border-radius: 16px;
+      background: #090b14;
+      border: 1px solid rgba(255, 255, 255, 0.25);
       color: #fff;
-      font-size: 1.2rem;
+      font-size: 1.12rem;
       font-weight: 800;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
-      transition: opacity 0.2s ease, transform 0.2s ease;
     }
-    #tv-hud-toast.visible {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
+    #tv-hud-toast.visible { opacity: 1; }
 
     #tv-buffer-spinner {
       position: absolute;
@@ -757,15 +838,14 @@
       left: 50%;
       transform: translate(-50%, -50%);
       z-index: 86;
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      border: 5px solid rgba(255, 255, 255, 0.2);
-      border-top-color: var(--red);
-      animation: spin 0.8s linear infinite;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.82);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
       pointer-events: none;
     }
-    @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 
     #tv-unmute-btn {
       position: absolute;
@@ -773,35 +853,31 @@
       left: 50%;
       transform: translate(-50%, -50%);
       z-index: 90;
-      padding: 18px 32px;
-      border-radius: 20px;
+      padding: 16px 28px;
+      border-radius: 18px;
       background: var(--red);
       color: #fff;
       border: 2px solid #fff;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 800;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
     }
 
-    /* Auto-Next Episode Countdown Card */
     #tv-autonext-card {
       position: absolute;
-      right: 3.5vw;
-      bottom: 112px;
+      right: 3.4vw;
+      bottom: 108px;
       z-index: 92;
-      width: 360px;
+      width: 350px;
       max-width: 90vw;
-      background: rgba(14, 16, 28, 0.96);
+      background: #0e101c;
       border: 2px solid var(--red);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+      border-radius: 16px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    /* Episode & Server Picker Drawer */
     #tv-ep-drawer {
       position: absolute;
       left: 0;
@@ -809,27 +885,26 @@
       bottom: 0;
       z-index: 93;
       background: #0b0d16;
-      border-top: 2px solid rgba(255, 255, 255, 0.2);
-      padding: 20px 3.5vw 26px;
+      border-top: 2px solid rgba(255, 255, 255, 0.22);
+      padding: 18px 3.4vw 24px;
       max-height: 60vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.95);
+      gap: 12px;
     }
     .tv-ep-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-      gap: 9px;
+      grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+      gap: 8px;
     }
     .tv-ep-btn {
-      padding: 10px 8px;
-      border-radius: 10px;
+      padding: 9px 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: #e4e7f2;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 800;
       text-align: center;
       white-space: nowrap;
@@ -842,10 +917,9 @@
       color: #fff;
     }
 
-    /* Update Progress Bar inside Modal */
     .tv-update-bar {
       width: 100%;
-      height: 12px;
+      height: 11px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.14);
       overflow: hidden;
@@ -853,17 +927,15 @@
     .tv-update-bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--green), var(--sky));
-      transition: width 0.2s ease;
+      background: var(--green);
     }
 
-    /* Responsive adjustments for smaller TVs / Tablets / Phones */
     @media (max-width: 780px) {
       .tv-detail-grid { grid-template-columns: 1fr; }
-      .tv-detail-poster { max-width: 170px; }
+      .tv-detail-poster { max-width: 165px; }
       .tv-qr-layout { grid-template-columns: 1fr; }
-      .tv-spotlight-title { font-size: 1.45rem; }
-      .tv-grid { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; }
+      .tv-spotlight-title { font-size: 1.4rem; }
+      .tv-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 11px; }
       .tv-remote-legend { display: none; }
     }
   </style>
@@ -876,7 +948,7 @@
     <header class="tv-header">
       <div class="tv-brand">
         <div class="tv-logo-box" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="4" width="20" height="14" rx="2.5"></rect>
             <path d="M8 21h8"></path>
             <path d="M12 18v3"></path>
@@ -884,8 +956,8 @@
           </svg>
         </div>
         <div>
-          <div class="tv-brand-title">VN<span class="accent">PUNCHFLIX</span> <span class="tv-tag">TV</span> <span style="font-size:0.72rem;color:#34d399;vertical-align:middle;font-weight:800;">v2.0</span></div>
-          <div class="tv-brand-sub" id="tv-device-label">Rạp Phim 4K &amp; Full HD · Điều Khiển Remote TV &amp; Tự Động Cập Nhật</div>
+          <div class="tv-brand-title">VN<span class="accent">PUNCHFLIX</span> <span class="tv-tag">TV</span> <span style="font-size:0.7rem;color:#34d399;vertical-align:middle;font-weight:800;">v2.1</span></div>
+          <div class="tv-brand-sub" id="tv-device-label">Siêu Nhẹ Cho Smart TV &amp; Máy Chiếu · Lưu Đệm Trên TV · Bảo Mật Đa Lớp</div>
         </div>
       </div>
 
@@ -893,7 +965,7 @@
         <button type="button" id="btn-open-search" onclick="openTvModal('search')" class="tv-focusable tv-btn">
           🔍 Tìm Kiếm
         </button>
-        <button type="button" id="btn-open-qr" onclick="openTvModal('qr')" class="tv-focusable tv-btn tv-btn-sky">
+        <button type="button" id="btn-open-qr" onclick="openQrPairingModal()" class="tv-focusable tv-btn tv-btn-sky">
           <span id="tv-conn-dot" class="status-dot"></span>
           <span>📱 Chiếu Từ ĐT · <code id="tv-hdr-code">TV----</code></span>
         </button>
@@ -904,54 +976,70 @@
       </div>
     </header>
 
-    <!-- Single-Row Category Navigation -->
-    <nav class="tv-nav-bar" id="tv-cat-tabs" aria-label="Danh mục phim TV">
-      <button type="button" data-cat="home" onclick="switchTvCategory('home', 1)" class="tv-focusable tv-cat-btn active">🏠 Trang Chủ</button>
-      <button type="button" data-cat="phim-moi-cap-nhat" onclick="switchTvCategory('phim-moi-cap-nhat', 1)" class="tv-focusable tv-cat-btn">🔥 Phim Mới</button>
-      <button type="button" data-cat="phim-bo" onclick="switchTvCategory('phim-bo', 1)" class="tv-focusable tv-cat-btn">📺 Phim Bộ</button>
-      <button type="button" data-cat="phim-le" onclick="switchTvCategory('phim-le', 1)" class="tv-focusable tv-cat-btn">🎬 Phim Lẻ</button>
-      <button type="button" data-cat="hoat-hinh" onclick="switchTvCategory('hoat-hinh', 1)" class="tv-focusable tv-cat-btn">🎌 Hoạt Hình</button>
-      <button type="button" data-cat="phim-thuyet-minh" onclick="switchTvCategory('phim-thuyet-minh', 1)" class="tv-focusable tv-cat-btn">🎙️ Thuyết Minh</button>
-      <button type="button" data-cat="tv-shows" onclick="switchTvCategory('tv-shows', 1)" class="tv-focusable tv-cat-btn">🌟 TV Shows</button>
-      <button type="button" data-cat="favorites" onclick="switchTvCategory('favorites', 1)" class="tv-focusable tv-cat-btn">❤️ Yêu Thích <span id="tv-fav-count"></span></button>
+    <!-- Clean Minimalist Nav Bar: 3-Line Hamburger Smart Filter + Core Tabs -->
+    <nav class="tv-nav-bar" id="tv-cat-tabs" aria-label="Điều hướng &amp; Bộ lọc thông minh">
+      <button type="button" id="btn-hamburger-filter" onclick="openFilterDrawer()" class="tv-focusable tv-hamburger-btn" aria-label="Mở bộ lọc thông minh Thể loại và Quốc gia">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <span id="tv-hamburger-label">Bộ Lọc</span>
+      </button>
+
+      <button type="button" data-cat="home" onclick="quickSwitchTab('home')" class="tv-focusable tv-cat-btn active">🏠 Trang Chủ</button>
+      <button type="button" data-cat="phim-bo" onclick="quickSwitchTab('phim-bo')" class="tv-focusable tv-cat-btn">📺 Phim Bộ</button>
+      <button type="button" data-cat="phim-le" onclick="quickSwitchTab('phim-le')" class="tv-focusable tv-cat-btn">🎬 Phim Lẻ</button>
+      <button type="button" data-cat="hoat-hinh" onclick="quickSwitchTab('hoat-hinh')" class="tv-focusable tv-cat-btn">🎌 Hoạt Hình</button>
+      <button type="button" data-cat="phim-thuyet-minh" onclick="quickSwitchTab('phim-thuyet-minh')" class="tv-focusable tv-cat-btn">🎙️ Thuyết Minh</button>
+      <button type="button" data-cat="favorites" onclick="quickSwitchTab('favorites')" class="tv-focusable tv-cat-btn">❤️ Yêu Thích <span id="tv-fav-count"></span></button>
     </nav>
 
-    <!-- Spotlight Featured Hero (Shown on Trang Chủ — Movies Immediately Above the Fold!) -->
+    <!-- Active Smart Filter Indicator Bar (Visible whenever Genre/Country/Year/Lang filter is applied) -->
+    <div id="tv-active-filter-bar" class="tv-active-filter-bar hidden">
+      <div id="tv-active-filter-text" style="font-weight:800;color:#e0f2fe;">🎯 Đang lọc phim:</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="openFilterDrawer()" class="tv-focusable tv-btn" style="padding:6px 12px;font-size:0.8rem;">☰ Đổi Bộ Lọc</button>
+        <button type="button" onclick="resetSmartFilter(true)" class="tv-focusable tv-btn tv-btn-primary" style="padding:6px 12px;font-size:0.8rem;">✕ Xóa Lọc</button>
+      </div>
+    </div>
+
+    <!-- Spotlight Featured Hero -->
     <section id="tv-spotlight" class="tv-spotlight">
-      <img id="tv-spot-bg" class="tv-spotlight-bg" src="" alt="" />
+      <img id="tv-spot-bg" class="tv-spotlight-bg" src="" alt="" decoding="async" />
       <div class="tv-spotlight-grad"></div>
       <div class="tv-spotlight-body">
         <div class="tv-meta-row" id="tv-spot-badges">
           <span class="pill pill-red">🔥 NỔI BẬT HÔM NAY</span>
-          <span class="pill pill-green">FULL HD · 4K</span>
-          <span class="pill pill-sky">Tự Động Cập Nhật</span>
+          <span class="pill pill-green">FULL HD</span>
+          <span class="pill pill-sky">Đa Server Tự Chuyển</span>
         </div>
         <h1 class="tv-spotlight-title" id="tv-spot-title">Đang nạp kho phim rạp mới nhất...</h1>
-        <p class="tv-spotlight-sub" id="tv-spot-sub">Bấm OK trên Remote để xem ngay hoặc nhấn mũi tên xuống duyệt kho phim tuyển chọn.</p>
+        <p class="tv-spotlight-sub" id="tv-spot-sub">Bấm OK trên Remote để xem ngay hoặc mở nút 3 gạch (☰ Bộ Lọc) chọn Thể loại &amp; Quốc gia.</p>
         <div class="tv-spotlight-actions">
           <button type="button" id="tv-spot-play" onclick="playSpotlightMovie()" class="tv-focusable tv-btn tv-btn-primary tv-btn-lg">
             ▶ Xem Phim Ngay
           </button>
           <button type="button" id="tv-spot-detail" onclick="openSpotlightDetail()" class="tv-focusable tv-btn tv-btn-lg">
-            ℹ️ Chi Tiết &amp; Chọn Tập
+            ℹ️ Chi Tiết &amp; Tập
           </button>
           <button type="button" id="tv-spot-fav" onclick="toggleSpotlightFav()" class="tv-focusable tv-btn tv-btn-lg">
-            ❤️ Lưu Yêu Thích
+            🤍 Lưu Yêu Thích
           </button>
         </div>
       </div>
     </section>
 
-    <!-- Continue Watching Rail (Auto-shown whenever watch history exists) -->
+    <!-- Continue Watching Rail (100% Stored on User's TV) -->
     <section id="tv-history-section" class="tv-section hidden">
       <div class="tv-section-head">
-        <h2 class="tv-section-title">⏯ Tiếp Tục Xem Trên TV Này</h2>
-        <button type="button" onclick="clearTvHistory()" class="tv-focusable tv-btn" style="padding:7px 12px;font-size:0.78rem;">🗑️ Xóa Lịch Sử</button>
+        <h2 class="tv-section-title">⏯ Tiếp Tục Xem Trên Thiết Bị Này</h2>
+        <button type="button" onclick="clearTvHistory()" class="tv-focusable tv-btn" style="padding:6px 12px;font-size:0.76rem;">🗑️ Xóa Lịch Sử</button>
       </div>
       <div id="tv-history-grid" class="tv-history-grid"></div>
     </section>
 
-    <!-- Main Movie Catalog Grid + Top & Bottom Pagination -->
+    <!-- Main Movie Catalog Grid (18 Lightweight Cards/Page) -->
     <section class="tv-section">
       <div class="tv-section-head">
         <h2 id="tv-grid-heading" class="tv-section-title">🔥 Phim Mới Cập Nhật (Full HD)</h2>
@@ -967,7 +1055,6 @@
         <div class="tv-skeleton"></div><div class="tv-skeleton"></div><div class="tv-skeleton"></div>
       </div>
 
-      <!-- Bottom Pager so TV users don't have to scroll all the way back up! -->
       <div id="tv-pager-bottom" class="tv-pager" style="justify-content:center;padding-top:8px;">
         <button id="tv-prev-page-2" type="button" onclick="changeTvPage(-1)" class="tv-focusable tv-btn">← Trang Trước</button>
         <span id="tv-page-badge-2" class="tv-page-label">Trang 1</span>
@@ -979,34 +1066,82 @@
   <!-- Subtle TV Remote Key Legend -->
   <div class="tv-remote-legend" aria-hidden="true">
     <div>
-      <span class="tv-kbd">← ↑ ↓ →</span>Di chuyển
-      <span style="margin:0 8px;">·</span>
-      <span class="tv-kbd">OK</span>Chọn / Phát
-      <span style="margin:0 8px;">·</span>
-      <span class="tv-kbd">BACK</span>Quay lại
-      <span style="margin:0 8px;">·</span>
-      <span class="tv-kbd">MENU</span>Cài đặt &amp; Cập nhật
+      <span class="tv-kbd">← ↑ ↓ →</span>Di chuyển · <span class="tv-kbd">OK</span>Chọn · <span class="tv-kbd">BACK</span>Quay lại · <span class="tv-kbd">☰</span>Bộ lọc Thể loại &amp; Quốc gia
     </div>
-    <div>VNPunchFlix TV v2.0 · Mã Downloader: <strong style="color:#fde68a;">2385583</strong></div>
+    <div><span id="tv-cache-stat">💾 Bộ đệm TV sẵn sàng</span> · Mã Downloader: <strong style="color:#fde68a;">2385583</strong></div>
+  </div>
+
+  <!-- ==================== 3-LINE HAMBURGER SMART FILTER DRAWER ==================== -->
+  <div id="tv-filter-backdrop" class="hidden" onclick="if(event.target===this) closeFilterDrawer()">
+    <aside class="tv-filter-drawer" aria-label="Bộ lọc phim thông minh">
+      <div class="tv-filter-head">
+        <div>
+          <div style="font-size:1.15rem;font-weight:800;">☰ Bộ Lọc Phim Thông Minh</div>
+          <div style="font-size:0.75rem;color:var(--muted);">Kết hợp Thể loại + Quốc gia + Năm + Ngôn ngữ</div>
+        </div>
+        <button type="button" onclick="closeFilterDrawer()" class="tv-focusable tv-btn">✕ Đóng</button>
+      </div>
+
+      <div class="tv-filter-body" id="tv-filter-body">
+        <div class="tv-filter-group">
+          <div class="tv-filter-label">1. Định Dạng / Danh Mục</div>
+          <div class="tv-filter-chips" id="flt-list-chips"></div>
+        </div>
+
+        <div class="tv-filter-group">
+          <div class="tv-filter-label">2. Thể Loại Phim</div>
+          <div class="tv-filter-chips" id="flt-genre-chips"></div>
+        </div>
+
+        <div class="tv-filter-group">
+          <div class="tv-filter-label">3. Quốc Gia Sản Xuất</div>
+          <div class="tv-filter-chips" id="flt-country-chips"></div>
+        </div>
+
+        <div class="tv-filter-group">
+          <div class="tv-filter-label">4. Năm Phát Hành</div>
+          <div class="tv-filter-chips" id="flt-year-chips"></div>
+        </div>
+
+        <div class="tv-filter-group">
+          <div class="tv-filter-label">5. Phụ Đề / Thuyết Minh</div>
+          <div class="tv-filter-chips" id="flt-lang-chips"></div>
+        </div>
+
+        <div class="tv-filter-group">
+          <div class="tv-filter-label">6. Sắp Xếp &amp; Nguồn Dữ Liệu</div>
+          <div class="tv-filter-chips" id="flt-sort-chips"></div>
+        </div>
+      </div>
+
+      <div class="tv-filter-foot">
+        <button type="button" id="btn-apply-filter" onclick="applySmartFilter()" class="tv-focusable tv-btn tv-btn-primary tv-btn-lg" style="flex:1;">
+          ✅ Lọc Phim Ngay
+        </button>
+        <button type="button" onclick="resetSmartFilter(false)" class="tv-focusable tv-btn tv-btn-lg">
+          🔄 Đặt Lại
+        </button>
+      </div>
+    </aside>
   </div>
 
   <!-- ==================== MODAL 1: MOVIE DETAIL SHEET ==================== -->
-  <div id="tv-detail-modal" class="tv-modal-backdrop hidden">
+  <div id="tv-detail-modal" class="tv-modal-backdrop hidden" onclick="if(event.target===this) closeTvModal('detail')">
     <div class="tv-modal">
       <div class="tv-modal-head">
         <h3 id="detail-title" class="tv-modal-title">Thông Tin Phim</h3>
         <button type="button" onclick="closeTvModal('detail')" class="tv-focusable tv-btn">✕ Đóng</button>
       </div>
       <div class="tv-detail-grid">
-        <img id="detail-poster" class="tv-detail-poster" src="" alt="" />
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          <div id="detail-orig" style="font-size:0.88rem;color:var(--muted);font-weight:700;"></div>
+        <img id="detail-poster" class="tv-detail-poster" src="" alt="" decoding="async" />
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <div id="detail-orig" style="font-size:0.86rem;color:var(--muted);font-weight:700;"></div>
           <div id="detail-badges" class="tv-meta-row"></div>
           <p id="detail-desc" class="tv-detail-desc">Đang nạp nội dung phim...</p>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">
-            <button type="button" id="detail-play-btn" onclick="startDetailPlayback()" class="tv-focusable tv-btn tv-btn-primary tv-btn-lg">▶ Xem Ngay</button>
+          <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:6px;">
+            <button type="button" id="detail-play-btn" onclick="startDetailPlayback(false)" class="tv-focusable tv-btn tv-btn-primary tv-btn-lg">▶ Xem Ngay</button>
             <button type="button" id="detail-eps-btn" onclick="startDetailPlayback(true)" class="tv-focusable tv-btn tv-btn-sky tv-btn-lg">📋 Chọn Tập / Server</button>
-            <button type="button" id="detail-fav-btn" onclick="toggleDetailFav()" class="tv-focusable tv-btn tv-btn-lg">❤️ Yêu Thích</button>
+            <button type="button" id="detail-fav-btn" onclick="toggleDetailFav()" class="tv-focusable tv-btn tv-btn-lg">🤍 Lưu Yêu Thích</button>
           </div>
           <div id="detail-ep-preview" style="font-size:0.82rem;color:var(--green);font-weight:700;"></div>
         </div>
@@ -1014,135 +1149,133 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 2: TV SEARCH & QUICK FILTERS ==================== -->
-  <div id="tv-search-modal" class="tv-modal-backdrop hidden">
+  <!-- ==================== MODAL 2: TV SEARCH ==================== -->
+  <div id="tv-search-modal" class="tv-modal-backdrop hidden" onclick="if(event.target===this) closeTvModal('search')">
     <div class="tv-modal">
       <div class="tv-modal-head">
-        <h3 class="tv-modal-title">🔍 Tìm Kiếm Phim Trên Smart TV</h3>
+        <h3 class="tv-modal-title">🔍 Tìm Kiếm Đa Nguồn (KKPhim + NguonC)</h3>
         <button type="button" onclick="closeTvModal('search')" class="tv-focusable tv-btn">✕ Đóng</button>
       </div>
       <form onsubmit="submitTvSearch(event)" class="tv-search-row">
-        <input id="tv-search-input" type="search" placeholder="Nhập tên phim, diễn viên... (Nhấn mũi tên Xuống để chọn gợi ý)" class="tv-focusable tv-input" />
+        <input id="tv-search-input" type="search" maxlength="80" placeholder="Nhập tên phim, diễn viên... (Nhấn Xuống để chọn từ khóa nhanh)" class="tv-focusable tv-input" />
         <button type="submit" class="tv-focusable tv-btn tv-btn-primary tv-btn-lg">🔍 Tìm Ngay</button>
       </form>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <div style="font-size:0.82rem;color:var(--muted);font-weight:700;">⚡ Từ Khóa Nhanh (Không cần gõ phím trên Remote):</div>
-        <div class="tv-chips" id="tv-quick-chips">
-          <button type="button" onclick="runQuickSearch('Hành Động')" class="tv-focusable tv-chip">💥 Hành Động</button>
-          <button type="button" onclick="runQuickSearch('Kinh Dị')" class="tv-focusable tv-chip">👻 Kinh Dị</button>
-          <button type="button" onclick="runQuickSearch('Cổ Trang')" class="tv-focusable tv-chip">⚔️ Cổ Trang</button>
-          <button type="button" onclick="runQuickSearch('Tình Cảm')" class="tv-focusable tv-chip">💕 Tình Cảm</button>
-          <button type="button" onclick="runQuickSearch('Viễn Tưởng')" class="tv-focusable tv-chip">🚀 Viễn Tưởng</button>
-          <button type="button" onclick="runQuickSearch('Anime')" class="tv-focusable tv-chip">🎌 Anime Hot</button>
-          <button type="button" onclick="runQuickSearch('Hài Hước')" class="tv-focusable tv-chip">😂 Hài Hước</button>
-          <button type="button" onclick="runQuickSearch('Việt Nam')" class="tv-focusable tv-chip">🇻🇳 Phim Việt</button>
-          <button type="button" onclick="runQuickSearch('Hàn Quốc')" class="tv-focusable tv-chip">🇰🇷 Hàn Quốc</button>
-          <button type="button" onclick="runQuickSearch('Trung Quốc')" class="tv-focusable tv-chip">🇨🇳 Trung Quốc</button>
-          <button type="button" onclick="runQuickSearch('Marvel')" class="tv-focusable tv-chip">🦸 Siêu Anh Hùng</button>
-          <button type="button" onclick="runQuickSearch('Thuyết Minh')" class="tv-focusable tv-chip">🎙️ Thuyết Minh</button>
-        </div>
+        <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">⚡ Từ Khóa Phổ Biến (1 bấm không cần gõ phím):</div>
+        <div class="tv-chips" id="tv-quick-chips"></div>
       </div>
       <div id="tv-recent-search-wrap" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-        <div style="font-size:0.82rem;color:var(--muted);font-weight:700;">🕒 Tìm Kiếm Gần Đây:</div>
+        <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">🕒 Tìm Kiếm Gần Đây Trên TV:</div>
         <div class="tv-chips" id="tv-recent-search-list"></div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL 3: PHONE-TO-TV QR PAIRING ==================== -->
-  <div id="tv-qr-modal" class="tv-modal-backdrop hidden">
+  <!-- ==================== MODAL 3: ON-DEMAND PHONE-TO-TV QR PAIRING ==================== -->
+  <div id="tv-qr-modal" class="tv-modal-backdrop hidden" onclick="if(event.target===this) closeTvModal('qr')">
     <div class="tv-modal">
       <div class="tv-modal-head">
         <h3 class="tv-modal-title">📱 Chiếu Phim &amp; Điều Khiển Từ Điện Thoại</h3>
         <button type="button" onclick="closeTvModal('qr')" class="tv-focusable tv-btn">✕ Đóng</button>
       </div>
       <div class="tv-qr-layout">
-        <div style="display:flex;flex-direction:column;gap:12px;">
-          <div style="font-size:0.9rem;color:#c8cde0;">
-            Quét mã QR bên cạnh bằng Camera điện thoại hoặc nhập mã TV trên web <strong>vnpunchflix-cinema.pages.dev</strong> để tìm phim bằng điện thoại và chiếu thẳng lên TV (chạy được cả khi khác WiFi/4G).
+        <div style="display:flex;flex-direction:column;gap:11px;">
+          <div style="font-size:0.88rem;color:#c8cde0;">
+            Kết nối thông minh theo yêu cầu (chỉ bật kênh đồng bộ khi bạn mở mục này để tiết kiệm RAM TV &amp; băng thông máy chủ). Quét mã QR bên cạnh bằng điện thoại để điều khiển từ xa.
           </div>
           <div>
-            <div style="font-size:0.75rem;color:var(--muted);font-weight:800;margin-bottom:6px;">MÃ KẾT NỐI SMART TV HIỆN TẠI:</div>
+            <div style="font-size:0.74rem;color:var(--muted);font-weight:800;margin-bottom:5px;">MÃ KẾT NỐI SMART TV:</div>
             <div id="tv-pair-code" class="tv-code-box">TV----</div>
           </div>
-          <div id="tv-controllers-badge" class="pill pill-sky" style="align-self:flex-start;padding:8px 12px;font-size:0.84rem;">
-            📱 Đang chờ điện thoại ghép đôi...
+          <div id="tv-controllers-badge" class="pill pill-sky" style="align-self:flex-start;padding:7px 12px;font-size:0.82rem;">
+            📱 Đang kích hoạt kết nối điện thoại...
           </div>
-          <div id="tv-pair-url" style="font-size:0.78rem;font-family:monospace;color:var(--sky);word-break:break-all;"></div>
-          <div style="display:flex;gap:10px;margin-top:4px;">
-            <button type="button" onclick="regenTvCode()" class="tv-focusable tv-btn">🔄 Tạo Mã Mới</button>
+          <div id="tv-pair-url" style="font-size:0.76rem;font-family:monospace;color:var(--sky);word-break:break-all;"></div>
+          <div>
+            <button type="button" onclick="regenTvCode()" class="tv-focusable tv-btn">🔄 Đổi Mã TV Khác</button>
           </div>
         </div>
         <div class="tv-qr-card">
           <img id="tv-qr-img" src="" alt="Quét QR kết nối Smart TV" />
-          <div style="color:#111;font-size:0.76rem;font-weight:800;margin-top:6px;">Quét QR bằng Điện Thoại</div>
+          <div style="color:#111;font-size:0.75rem;font-weight:800;margin-top:6px;">Quét QR bằng Điện Thoại</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL 4: SETTINGS & AUTO-UPDATE CENTER ==================== -->
-  <div id="tv-settings-modal" class="tv-modal-backdrop hidden">
+  <!-- ==================== MODAL 4: SETTINGS, LITE MODE & LOCAL TV CACHE ==================== -->
+  <div id="tv-settings-modal" class="tv-modal-backdrop hidden" onclick="if(event.target===this) closeTvModal('settings')">
     <div class="tv-modal">
       <div class="tv-modal-head">
-        <h3 class="tv-modal-title">⚙️ Cài Đặt Smart TV &amp; Cập Nhật Tự Động</h3>
+        <h3 class="tv-modal-title">⚙️ Tối Ưu Hiệu Năng, Bộ Đệm TV &amp; Cập Nhật</h3>
         <button type="button" onclick="closeTvModal('settings')" class="tv-focusable tv-btn">✕ Đóng</button>
       </div>
 
       <div class="tv-setting-row">
         <div>
-          <div style="font-weight:800;">🚀 Phiên Bản Ứng Dụng &amp; Cập Nhật</div>
-          <div id="tv-version-info" style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Giao diện OTA: v2.0.0 · Đang kiểm tra bản APK...</div>
+          <div style="font-weight:800;">⚡ Chế Độ Siêu Mượt (Dành Cho TV &amp; Máy Chiếu Cấu Hình Yếu)</div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Tắt hiệu ứng chuyển cảnh, giảm bộ đệm video RAM xuống mức nhẹ nhất để không giật lag</div>
+        </div>
+        <button type="button" id="btn-toggle-lite" onclick="toggleLiteMode()" class="tv-focusable tv-btn tv-btn-emerald">Đang Bật</button>
+      </div>
+
+      <div class="tv-setting-row">
+        <div>
+          <div style="font-weight:800;">💾 Dữ Liệu Lưu Đệm Trực Tiếp Trên TV (Giảm Tải Server)</div>
+          <div id="tv-local-cache-info" style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Đang lưu danh mục, bộ lọc &amp; lịch sử ngay trên bộ nhớ TV</div>
+        </div>
+        <button type="button" onclick="purgeLocalApiCache()" class="tv-focusable tv-btn">🧹 Làm Sạch Đệm Phim</button>
+      </div>
+
+      <div class="tv-setting-row">
+        <div>
+          <div style="font-weight:800;">🚀 Phiên Bản &amp; Tự Động Cập Nhật Trong App</div>
+          <div id="tv-version-info" style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Giao diện OTA: v2.1.0 · Đang kiểm tra bản APK...</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="btn-check-update" onclick="checkForUpdates(true)" class="tv-focusable tv-btn tv-btn-primary">🔍 Kiểm Tra Cập Nhật</button>
-          <button type="button" onclick="forceOtaRefresh()" class="tv-focusable tv-btn">🔄 Làm Mới OTA</button>
+          <button type="button" onclick="forceOtaRefresh()" class="tv-focusable tv-btn">🔄 Nạp Lại OTA</button>
         </div>
       </div>
 
       <div class="tv-setting-row">
         <div>
-          <div style="font-weight:800;">🔠 Kích Thước Chữ Cho Màn Hình Xa (3–4m)</div>
-          <div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Tăng kích thước chữ &amp; nút bấm cho TV nhỏ hoặc người lớn tuổi</div>
+          <div style="font-weight:800;">🔠 Cỡ Chữ Màn Hình Xa &amp; Tự Chuyển Tập</div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Tùy chỉnh hiển thị cho màn chiếu rộng hoặc phòng khách lớn</div>
         </div>
-        <button type="button" id="btn-toggle-scale" onclick="toggleLargeText()" class="tv-focusable tv-btn">Chuẩn (100%)</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btn-toggle-scale" onclick="toggleLargeText()" class="tv-focusable tv-btn">Chuẩn (100%)</button>
+          <button type="button" id="btn-toggle-autonext" onclick="toggleAutoNextSetting()" class="tv-focusable tv-btn tv-btn-sky">Tự Chuyển Tập: Bật</button>
+        </div>
       </div>
 
       <div class="tv-setting-row">
         <div>
-          <div style="font-weight:800;">⏭️ Tự Động Chuyển Tập Tiếp Theo</div>
-          <div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Hiện đếm ngược 8 giây khi hết tập phim bộ để tự chuyển tập</div>
+          <div style="font-weight:800;">📥 Mã Cài Đặt Nhanh Qua App Downloader</div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Nhập mã <strong style="color:#fde68a;">2385583</strong> trên Downloader để cài cho TV hoặc Máy Chiếu khác</div>
         </div>
-        <button type="button" id="btn-toggle-autonext" onclick="toggleAutoNextSetting()" class="tv-focusable tv-btn tv-btn-sky">Đang Bật</button>
-      </div>
-
-      <div class="tv-setting-row">
-        <div>
-          <div style="font-weight:800;">📥 Cài Lên Smart TV Khác Qua App Downloader</div>
-          <div style="font-size:0.82rem;color:var(--muted);margin-top:3px;">Nhập mã số <strong style="color:#fde68a;">2385583</strong> trong ứng dụng Downloader (AFTVnews) — luôn tự tải bản mới nhất!</div>
-        </div>
-        <span class="pill" style="background:rgba(251,191,36,0.18);color:#fde68a;font-family:monospace;font-size:1.1rem;padding:8px 14px;">2385583</span>
+        <span class="pill" style="background:rgba(251,191,36,0.18);color:#fde68a;font-family:monospace;font-size:1.05rem;padding:7px 13px;">2385583</span>
       </div>
     </div>
   </div>
 
   <!-- ==================== MODAL 5: IN-APP AUTO-UPDATE DIALOG ==================== -->
   <div id="tv-update-modal" class="tv-modal-backdrop hidden">
-    <div class="tv-modal" style="max-width:680px;border-color:rgba(52,211,153,0.55);">
+    <div class="tv-modal" style="max-width:660px;border-color:rgba(52,211,153,0.55);">
       <div class="tv-modal-head">
         <h3 class="tv-modal-title" style="color:var(--green);">🎉 Có Bản Cập Nhật Mới!</h3>
         <button type="button" onclick="closeTvModal('update')" class="tv-focusable tv-btn">Để Sau</button>
       </div>
-      <div id="update-ver-banner" style="font-size:1rem;font-weight:800;color:#fff;">VNPunchFlix TV v2.0.0</div>
-      <ul id="update-changelog" style="margin:0;padding-left:20px;color:#d0d6e8;font-size:0.9rem;line-height:1.6;"></ul>
+      <div id="update-ver-banner" style="font-size:1rem;font-weight:800;color:#fff;">VNPunchFlix TV v2.1.0</div>
+      <ul id="update-changelog" style="margin:0;padding-left:20px;color:#d0d6e8;font-size:0.88rem;line-height:1.55;"></ul>
       <div id="update-progress-wrap" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-        <div id="update-progress-text" style="font-size:0.88rem;font-weight:700;color:var(--sky);">Đang tải bản cập nhật... 0%</div>
+        <div id="update-progress-text" style="font-size:0.86rem;font-weight:700;color:var(--sky);">Đang tải bản cập nhật... 0%</div>
         <div class="tv-update-bar"><div id="update-progress-fill" class="tv-update-bar-fill"></div></div>
       </div>
-      <div id="update-hint-note" style="font-size:0.82rem;color:var(--muted);">
-        Cập nhật trực tiếp giữ nguyên toàn bộ Lịch sử xem &amp; Danh sách yêu thích — không cần gỡ app cũ!
+      <div id="update-hint-note" style="font-size:0.8rem;color:var(--muted);">
+        Cập nhật trực tiếp giữ nguyên Lịch sử xem, Bộ lọc &amp; Phim Yêu Thích!
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
         <button type="button" id="btn-start-update" onclick="triggerDirectUpdate()" class="tv-focusable tv-btn tv-btn-primary tv-btn-lg">⬇️ Cập Nhật Trực Tiếp Ngay</button>
         <button type="button" onclick="closeTvModal('update')" class="tv-focusable tv-btn tv-btn-lg">Để Sau</button>
       </div>
@@ -1151,32 +1284,30 @@
 
   <!-- ==================== FULLSCREEN 10-FOOT CINEMA VIDEO PLAYER ==================== -->
   <div id="tv-player-screen" class="hidden">
-    <video id="tv-video" class="fit-contain" autoplay playsinline x-webkit-airplay="allow" airplay="allow" crossorigin="anonymous"></video>
-    <iframe id="tv-iframe" class="hidden" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+    <video id="tv-video" class="fit-contain" autoplay playsinline x-webkit-airplay="allow" airplay="allow"></video>
+    <!-- Strict Security Sandbox blocks popup ads & top-navigation phishing from 3rd-party embed streams -->
+    <iframe id="tv-iframe" class="hidden" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" referrerpolicy="no-referrer" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
 
-    <div id="tv-buffer-spinner" class="hidden"></div>
+    <div id="tv-buffer-spinner" class="hidden">⏳ Đang nạp luồng phim...</div>
 
     <button id="tv-unmute-btn" type="button" onclick="tvForcePlayWithSound()" class="hidden tv-focusable">
       🔊 Bấm OK Để Bật Tiếng Full HD
     </button>
 
-    <!-- Cinema Auto-Hiding OSD Overlay -->
     <div id="tv-osd">
       <div class="tv-osd-top">
         <div style="min-width:0;">
           <div class="tv-meta-row">
-            <span class="pill pill-red">TV FULL HD</span>
+            <span class="pill pill-red">TV SIÊU MƯỢT</span>
             <span id="tv-hud-ep" class="pill pill-green"></span>
             <span id="tv-hud-server" class="pill pill-sky"></span>
-            <span style="color:#cbd5e1;font-size:0.8rem;">Mã TV: <code id="tv-hud-code" style="color:#fff;"></code></span>
           </div>
-          <h2 id="tv-hud-title" style="margin:6px 0 0;font-size:1.5rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:75vw;">Đang nạp phim...</h2>
+          <h2 id="tv-hud-title" style="margin:6px 0 0;font-size:1.4rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:75vw;">Đang nạp phim...</h2>
         </div>
         <button type="button" onclick="tvExitPlayer()" class="tv-focusable tv-btn tv-btn-primary">← Thoát Phim</button>
       </div>
 
       <div class="tv-osd-bottom">
-        <!-- Big Cinema Timeline Bar -->
         <div class="tv-seek-wrap">
           <span id="tv-time-cur" class="tv-time">00:00</span>
           <div id="tv-seek-track" class="tv-seek-track" onclick="onSeekTrackClick(event)">
@@ -1186,7 +1317,6 @@
           <span id="tv-time-dur" class="tv-time" style="text-align:right;">00:00</span>
         </div>
 
-        <!-- Big D-Pad Player Controls -->
         <div class="tv-osd-controls">
           <div class="tv-osd-group">
             <button type="button" onclick="handleTvRemoteCmd('seek_rel', -15)" class="tv-focusable tv-btn">⏪ -15s</button>
@@ -1196,7 +1326,7 @@
             <button type="button" onclick="handleTvRemoteCmd('ep_next')" class="tv-focusable tv-btn">⏭ Tập Sau</button>
           </div>
           <div class="tv-osd-group">
-            <button type="button" onclick="toggleTvEpDrawer(true)" class="tv-focusable tv-btn tv-btn-sky">📋 Chọn Tập / Server</button>
+            <button type="button" onclick="toggleTvEpDrawer(true)" class="tv-focusable tv-btn tv-btn-sky">📋 Chọn Tập / Đổi Server</button>
             <button type="button" id="tv-btn-aspect" onclick="toggleVideoAspect()" class="tv-focusable tv-btn">📐 Vừa Màn</button>
             <button type="button" id="tv-btn-speed" onclick="cyclePlaybackSpeed()" class="tv-focusable tv-btn">⚡ 1.0x</button>
             <button type="button" onclick="tvToggleFullscreen()" class="tv-focusable tv-btn">⛶ Full</button>
@@ -1205,22 +1335,20 @@
       </div>
     </div>
 
-    <!-- Auto-Next Episode Countdown Card -->
     <div id="tv-autonext-card" class="hidden">
-      <div style="font-size:0.8rem;color:var(--amber);font-weight:800;">⏭ TỰ ĐỘNG CHUYỂN TẬP</div>
-      <div id="tv-autonext-title" style="font-size:1.05rem;font-weight:800;color:#fff;">Tập tiếp theo sau 8 giây...</div>
-      <div style="display:flex;gap:10px;margin-top:4px;">
+      <div style="font-size:0.78rem;color:var(--amber);font-weight:800;">⏭ TỰ ĐỘNG CHUYỂN TẬP</div>
+      <div id="tv-autonext-title" style="font-size:1rem;font-weight:800;color:#fff;">Tập tiếp theo sau 8 giây...</div>
+      <div style="display:flex;gap:9px;margin-top:4px;">
         <button type="button" id="btn-autonext-now" onclick="confirmAutoNextNow()" class="tv-focusable tv-btn tv-btn-primary" style="flex:1;">▶ Xem Ngay</button>
         <button type="button" onclick="cancelAutoNext()" class="tv-focusable tv-btn">✕ Hủy</button>
       </div>
     </div>
 
-    <!-- On-Screen Remote Episode & Server Picker Drawer -->
     <div id="tv-ep-drawer" class="hidden">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-          <span style="font-size:1rem;font-weight:800;">Chọn Server &amp; Tập Phim:</span>
-          <div id="tv-drawer-servers" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <span style="font-size:0.95rem;font-weight:800;">Nguồn Phát &amp; Tập Phim:</span>
+          <div id="tv-drawer-servers" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
         </div>
         <button type="button" onclick="toggleTvEpDrawer(false)" class="tv-focusable tv-btn">✕ Đóng</button>
       </div>
@@ -1228,22 +1356,99 @@
     </div>
   </div>
 
-  <!-- Center Floating HUD Toast -->
   <div id="tv-hud-toast"></div>
 
   <script>
     (function () {
       "use strict";
 
-      var TV_UI_VERSION = "2.0.0";
+      var TV_UI_VERSION = "2.1.0";
+      var ITEMS_PER_PAGE = 18;
       var STORAGE_HISTORY = "vnpf_tv_history_v2";
       var STORAGE_FAVS = "vnpf_tv_favs_v2";
-      var STORAGE_PREFS = "vnpf_tv_prefs_v2";
+      var STORAGE_PREFS = "vnpf_tv_prefs_v3";
       var STORAGE_SEARCH = "vnpf_tv_recent_search_v2";
+      var STORAGE_API_CACHE = "vnpf_tv_api_cache_v3";
+      var STORAGE_META_CACHE = "vnpf_tv_meta_cache_v3";
+
+      /* Built-in Instant Filter Metadata (0 network wait, synced dynamically with upstream API) */
+      var LIST_TYPES = [
+        { slug: "phim-moi-cap-nhat", name: "🔥 Tất Cả Mới" },
+        { slug: "phim-bo", name: "📺 Phim Bộ" },
+        { slug: "phim-le", name: "🎬 Phim Lẻ" },
+        { slug: "hoat-hinh", name: "🎌 Hoạt Hình" },
+        { slug: "tv-shows", name: "🌟 TV Shows" },
+        { slug: "phim-thuyet-minh", name: "🎙️ Thuyết Minh" },
+        { slug: "phim-long-tieng", name: "🔊 Lồng Tiếng" }
+      ];
+
+      var DEFAULT_GENRES = [
+        { slug: "", name: "Tất Cả" },
+        { slug: "hanh-dong", name: "Hành Động" },
+        { slug: "tinh-cam", name: "Tình Cảm" },
+        { slug: "hai-huoc", name: "Hài Hước" },
+        { slug: "co-trang", name: "Cổ Trang" },
+        { slug: "tam-ly", name: "Tâm Lý" },
+        { slug: "hinh-su", name: "Hình Sự" },
+        { slug: "kinh-di", name: "Kinh Dị" },
+        { slug: "vien-tuong", name: "Viễn Tưởng" },
+        { slug: "vo-thuat", name: "Võ Thuật" },
+        { slug: "phieu-luu", name: "Phiêu Lưu" },
+        { slug: "bi-an", name: "Bí Ẩn" },
+        { slug: "chinh-kich", name: "Chính Kịch" },
+        { slug: "gia-dinh", name: "Gia Đình" },
+        { slug: "hoc-duong", name: "Học Đường" },
+        { slug: "khoa-hoc", name: "Khoa Học" },
+        { slug: "than-thoai", name: "Thần Thoại" },
+        { slug: "chien-tranh", name: "Chiến Tranh" },
+        { slug: "the-thao", name: "Thể Thao" },
+        { slug: "am-nhac", name: "Âm Nhạc" },
+        { slug: "tai-lieu", name: "Tài Liệu" }
+      ];
+
+      var DEFAULT_COUNTRIES = [
+        { slug: "", name: "Tất Cả" },
+        { slug: "han-quoc", name: "Hàn Quốc" },
+        { slug: "trung-quoc", name: "Trung Quốc" },
+        { slug: "au-my", name: "Âu Mỹ" },
+        { slug: "viet-nam", name: "Việt Nam" },
+        { slug: "nhat-ban", name: "Nhật Bản" },
+        { slug: "thai-lan", name: "Thái Lan" },
+        { slug: "dai-loan", name: "Đài Loan" },
+        { slug: "hong-kong", name: "Hồng Kông" },
+        { slug: "an-do", name: "Ấn Độ" },
+        { slug: "anh", name: "Anh" },
+        { slug: "phap", name: "Pháp" },
+        { slug: "canada", name: "Canada" },
+        { slug: "duc", name: "Đức" },
+        { slug: "quoc-gia-khac", name: "Khác" }
+      ];
+
+      var YEARS_LIST = ["", "2026", "2025", "2024", "2023", "2022", "2021", "2020"];
+      var LANG_LIST = [
+        { slug: "", name: "Tất Cả" },
+        { slug: "vietsub", name: "Vietsub" },
+        { slug: "thuyet-minh", name: "Thuyết Minh" },
+        { slug: "long-tieng", name: "Lồng Tiếng" }
+      ];
+      var SORT_LIST = [
+        { slug: "modified.time", name: "Mới Cập Nhật" },
+        { slug: "year", name: "Năm Phát Hành" },
+        { slug: "_id", name: "Phim Đề Xuất" }
+      ];
+      var QUICK_KEYWORDS = [
+        "Hành Động", "Kinh Dị", "Cổ Trang", "Tình Cảm", "Viễn Tưởng",
+        "Anime", "Hài Hước", "Việt Nam", "Hàn Quốc", "Trung Quốc", "Marvel", "Thuyết Minh"
+      ];
+
+      var memCache = {};
+      var bridgeToken = "";
+      var lastDpadMs = 0;
 
       var tv = {
         code: "",
         ws: null,
+        wsIdleTimer: null,
         reconnectTimer: null,
         statusTimer: null,
         hudTimer: null,
@@ -1258,10 +1463,16 @@
         episodes: [],
         epIdx: 0,
         controllers: 0,
+        wsWanted: false,
         cat: "home",
         page: 1,
         searchQuery: "",
+        filter: { list: "phim-moi-cap-nhat", genre: "", country: "", year: "", lang: "", sort: "modified.time", provider: "auto" },
+        draftFilter: null,
+        genres: DEFAULT_GENRES.slice(),
+        countries: DEFAULT_COUNTRIES.slice(),
         items: [],
+        historyItems: [],
         spotlight: null,
         detailMovie: null,
         detailData: null,
@@ -1272,27 +1483,45 @@
         modalReturnFocus: {},
         nativeInfo: null,
         latestUpdate: null,
-        prefs: { largeText: false, autoNext: true }
+        prefs: { largeText: false, autoNext: true, liteMode: false }
       };
 
       var CAT_LABELS = {
         "home": "🔥 Phim Mới Cập Nhật (Full HD)",
-        "phim-moi-cap-nhat": "🔥 Phim Mới Cập Nhật (Full HD)",
+        "phim-moi-cap-nhat": "🔥 Phim Mới Cập Nhật",
         "phim-bo": "📺 Phim Bộ Đặc Sắc",
         "phim-le": "🎬 Phim Lẻ & Chiếu Rạp",
         "hoat-hinh": "🎌 Anime & Hoạt Hình",
-        "phim-thuyet-minh": "🎙️ Phim Thuyết Minh",
         "tv-shows": "🌟 TV Shows & Giải Trí",
+        "phim-thuyet-minh": "🎙️ Phim Thuyết Minh",
+        "phim-long-tieng": "🔊 Phim Lồng Tiếng",
         "favorites": "❤️ Phim Yêu Thích Đã Lưu"
       };
 
+      /* ---------- SECURITY & SANITIZATION HELPERS ---------- */
       function byId(id) { return document.getElementById(id); }
       function esc(s) {
         return String(s === null || s === undefined ? "" : s)
-          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
       }
       function stripHtml(s) {
         return String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      }
+      function safeSlug(s) {
+        return String(s || "").replace(/[^a-zA-Z0-9\-_]/g, "").slice(0, 120);
+      }
+      function safeHttpUrl(u) {
+        var str = String(u || "").trim();
+        if (!str) return "";
+        if (/^https?:\/\/[^\s"'<>]+$/i.test(str)) return str;
+        return "";
+      }
+      function normPoster(url) {
+        if (!url) return "";
+        var clean = String(url).trim();
+        if (/^https?:\/\//i.test(clean)) return safeHttpUrl(clean);
+        return safeHttpUrl("https://phimimg.com/" + clean.replace(/^\//, ""));
       }
       function fmtTime(sec) {
         sec = Math.max(0, Math.floor(Number(sec) || 0));
@@ -1303,11 +1532,13 @@
         var ss = s < 10 ? "0" + s : "" + s;
         return h > 0 ? (h + ":" + mm + ":" + ss) : (mm + ":" + ss);
       }
-      function normPoster(url) {
-        if (!url) return "";
-        if (url.indexOf("http") === 0) return url;
-        return "https://phimimg.com/" + url.replace(/^\//, "");
-      }
+
+      /* Receive cryptographic per-boot token from MainActivity v2.1+ (blocks iframe bridge abuse) */
+      window.__vnpfSetToken = function (tok) {
+        if (typeof tok === "string" && tok.length >= 16) bridgeToken = tok;
+      };
+
+      /* ---------- TV LOCAL STORAGE CACHE ENGINE (ZERO SERVER DRAIN) ---------- */
       function safeReadJson(key, fallback) {
         try {
           var raw = localStorage.getItem(key);
@@ -1315,22 +1546,140 @@
         } catch (e) { return fallback; }
       }
       function safeWriteJson(key, val) {
-        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+          return true;
+        } catch (e) {
+          // Quota full on low-storage TV -> evict oldest API cache entries automatically
+          try {
+            localStorage.removeItem(STORAGE_API_CACHE);
+            localStorage.setItem(key, JSON.stringify(val));
+            return true;
+          } catch (e2) { return false; }
+        }
+      }
+
+      function readApiCache(cacheKey, maxAgeMs, allowStale) {
+        var now = Date.now();
+        if (memCache[cacheKey]) {
+          var mc = memCache[cacheKey];
+          if (allowStale || (now - mc.t <= maxAgeMs)) return mc.v;
+        }
+        var store = safeReadJson(STORAGE_API_CACHE, {});
+        var entry = store[cacheKey];
+        if (!entry) return null;
+        if (allowStale || (now - entry.t <= maxAgeMs)) {
+          memCache[cacheKey] = entry;
+          return entry.v;
+        }
+        return null;
+      }
+
+      function writeApiCache(cacheKey, value) {
+        var entry = { t: Date.now(), v: value };
+        memCache[cacheKey] = entry;
+        var store = safeReadJson(STORAGE_API_CACHE, {});
+        store[cacheKey] = entry;
+        var keys = Object.keys(store);
+        if (keys.length > 42) {
+          keys.sort(function (a, b) { return (store[a].t || 0) - (store[b].t || 0); });
+          for (var i = 0; i < keys.length - 36; i++) {
+            delete store[keys[i]];
+          }
+        }
+        safeWriteJson(STORAGE_API_CACHE, store);
+        updateCacheStatUi();
+      }
+
+      function updateCacheStatUi() {
+        var store = safeReadJson(STORAGE_API_CACHE, {});
+        var count = Object.keys(store).length;
+        var statEl = byId("tv-cache-stat");
+        if (statEl) statEl.textContent = "💾 Đệm TV: " + count + " trang";
+        var infoEl = byId("tv-local-cache-info");
+        if (infoEl) {
+          infoEl.textContent = "Đang lưu " + count + " trang danh mục/tập phim + " + getHistory().length + " lịch sử xem ngay trên bộ nhớ TV (giảm 99% tải server)";
+        }
+      }
+
+      window.purgeLocalApiCache = function () {
+        memCache = {};
+        try { localStorage.removeItem(STORAGE_API_CACHE); } catch (e) {}
+        updateCacheStatUi();
+        showHud("🧹 Đã dọn sạch bộ đệm phim trên TV!");
+      };
+
+      /* ---------- HARDWARE DETECTION & WEAK TV / PROJECTOR LITE MODE ---------- */
+      function detectLowEndDevice() {
+        var ua = navigator.userAgent || "";
+        var cores = Number(navigator.hardwareConcurrency || 4);
+        var mem = Number(navigator.deviceMemory || 4);
+        if (mem <= 2 || cores <= 4) return true;
+        if (/Projector|HY300|HY320|Wanbo|Beecube|Allwinner|Rockchip|RK322|RK3318|Amlogic|Mali-4|AFTM|AFTB|AFTS|Tizen 3|Tizen 4|Web0S/i.test(ua)) {
+          return true;
+        }
+        return false;
       }
 
       function detectTvName() {
         var ua = navigator.userAgent || "";
+        if (/Projector|HY300|HY320|Wanbo|Beecube/i.test(ua)) return "Máy Chiếu Thông Minh Android";
         if (/VNPunchFlixTV/i.test(ua)) return "VNPunchFlix Smart TV App";
         if (/Tizen/i.test(ua)) return "Samsung Smart TV (Tizen)";
         if (/Web0S|webOS/i.test(ua)) return "LG Smart TV (webOS)";
         if (/AFT/i.test(ua)) return "Amazon Fire TV";
         if (/Android TV|BRAVIA|MIBOX|Casper|TCL|Hisense/i.test(ua)) return "Android / Google TV";
-        if (/VIDAA/i.test(ua)) return "Hisense Smart TV (VIDAA)";
-        if (/AppleTV/i.test(ua)) return "Apple TV";
-        return "Smart TV / Màn Hình Lớn";
+        return "Smart TV / Máy Chiếu";
       }
 
-      /* ---------- CLOCK & PREFERENCES ---------- */
+      function loadPrefs() {
+        var saved = safeReadJson(STORAGE_PREFS, null);
+        if (saved && typeof saved === "object") {
+          tv.prefs.largeText = Boolean(saved.largeText);
+          tv.prefs.autoNext = saved.autoNext !== false;
+          tv.prefs.liteMode = typeof saved.liteMode === "boolean" ? saved.liteMode : detectLowEndDevice();
+        } else {
+          tv.prefs.liteMode = detectLowEndDevice();
+        }
+        applyPrefsUi();
+      }
+
+      function applyPrefsUi() {
+        document.body.classList.toggle("large-text", tv.prefs.largeText);
+        document.body.classList.toggle("lite-mode", tv.prefs.liteMode);
+        var bLite = byId("btn-toggle-lite");
+        if (bLite) {
+          bLite.textContent = tv.prefs.liteMode ? "⚡ Đang Bật (Siêu Mượt)" : "Tiêu Chuẩn";
+          bLite.className = tv.prefs.liteMode ? "tv-focusable tv-btn tv-btn-emerald" : "tv-focusable tv-btn";
+        }
+        var bScale = byId("btn-toggle-scale");
+        if (bScale) bScale.textContent = tv.prefs.largeText ? "Chữ Lớn (114%)" : "Cỡ Chuẩn (100%)";
+        var bNext = byId("btn-toggle-autonext");
+        if (bNext) {
+          bNext.textContent = tv.prefs.autoNext ? "Tự Chuyển Tập: Bật" : "Tự Chuyển Tập: Tắt";
+          bNext.className = tv.prefs.autoNext ? "tv-focusable tv-btn tv-btn-sky" : "tv-focusable tv-btn";
+        }
+      }
+
+      window.toggleLiteMode = function () {
+        tv.prefs.liteMode = !tv.prefs.liteMode;
+        safeWriteJson(STORAGE_PREFS, tv.prefs);
+        applyPrefsUi();
+        showHud(tv.prefs.liteMode ? "⚡ Đã bật Chế Độ Siêu Mượt cho TV / Máy Chiếu yếu!" : "✨ Đã chuyển về giao diện Tiêu Chuẩn");
+      };
+      window.toggleLargeText = function () {
+        tv.prefs.largeText = !tv.prefs.largeText;
+        safeWriteJson(STORAGE_PREFS, tv.prefs);
+        applyPrefsUi();
+        showHud(tv.prefs.largeText ? "🔠 Đã bật Chữ Lớn 114%" : "🔠 Đã về cỡ chữ Chuẩn");
+      };
+      window.toggleAutoNextSetting = function () {
+        tv.prefs.autoNext = !tv.prefs.autoNext;
+        safeWriteJson(STORAGE_PREFS, tv.prefs);
+        applyPrefsUi();
+        showHud(tv.prefs.autoNext ? "⏭ Tự động chuyển tập: BẬT" : "⏭ Tự động chuyển tập: TẮT");
+      };
+
       function updateClock() {
         var el = byId("tv-clock");
         if (!el) return;
@@ -1340,64 +1689,285 @@
         el.textContent = hh + ":" + mm;
       }
 
-      function loadPrefs() {
-        var p = safeReadJson(STORAGE_PREFS, {});
-        tv.prefs.largeText = Boolean(p.largeText);
-        tv.prefs.autoNext = p.autoNext !== false;
-        applyPrefsUi();
-      }
-      function applyPrefsUi() {
-        document.body.classList.toggle("large-text", tv.prefs.largeText);
-        var bScale = byId("btn-toggle-scale");
-        if (bScale) bScale.textContent = tv.prefs.largeText ? "Chữ Lớn (114%)" : "Chuẩn (100%)";
-        var bNext = byId("btn-toggle-autonext");
-        if (bNext) {
-          bNext.textContent = tv.prefs.autoNext ? "Đang Bật" : "Đang Tắt";
-          bNext.className = tv.prefs.autoNext ? "tv-focusable tv-btn tv-btn-sky" : "tv-focusable tv-btn";
-        }
-      }
-      window.toggleLargeText = function () {
-        tv.prefs.largeText = !tv.prefs.largeText;
-        safeWriteJson(STORAGE_PREFS, tv.prefs);
-        applyPrefsUi();
-        showHud(tv.prefs.largeText ? "🔠 Đã bật chế độ Chữ Lớn cho TV" : "🔠 Đã về cỡ chữ Chuẩn");
-      };
-      window.toggleAutoNextSetting = function () {
-        tv.prefs.autoNext = !tv.prefs.autoNext;
-        safeWriteJson(STORAGE_PREFS, tv.prefs);
-        applyPrefsUi();
-        showHud(tv.prefs.autoNext ? "⏭ Đã bật Tự Động Chuyển Tập" : "⏭ Đã tắt Tự Động Chuyển Tập");
-      };
-
-      /* ---------- HUD TOAST & OSD VISIBILITY ---------- */
+      /* ---------- HUD TOAST & OSD ---------- */
       function showHud(msg) {
         var el = byId("tv-hud-toast");
         if (!el) return;
         el.textContent = msg;
         el.classList.add("visible");
         clearTimeout(tv.hudTimer);
-        tv.hudTimer = setTimeout(function () { el.classList.remove("visible"); }, 2200);
-        if (!byId("tv-player-screen").classList.contains("hidden")) showPlayerOsd();
+        tv.hudTimer = setTimeout(function () { el.classList.remove("visible"); }, 2000);
+        if (!byId("tv-player-screen").classList.contains("hidden")) showPlayerOsd(false);
       }
       window.showHud = showHud;
 
       function showPlayerOsd(sticky) {
         var osd = byId("tv-osd");
         if (!osd) return;
+        if (!byId("tv-ep-drawer").classList.contains("hidden")) return;
         osd.classList.remove("osd-hidden");
         clearTimeout(tv.osdTimer);
         if (!sticky) {
           tv.osdTimer = setTimeout(function () {
             var vid = byId("tv-video");
-            var drawerOpen = !byId("tv-ep-drawer").classList.contains("hidden");
-            if (!drawerOpen && vid && !vid.paused) {
+            if (byId("tv-ep-drawer").classList.contains("hidden") && vid && !vid.paused) {
               osd.classList.add("osd-hidden");
             }
-          }, 5000);
+          }, 4500);
         }
       }
 
-      /* ---------- WATCH HISTORY & FAVORITES ---------- */
+      /* ---------- CLIENT-FIRST DIRECT API + MULTI-SOURCE RESILIENCE ---------- */
+      function fetchWithTimeout(url, timeoutMs) {
+        return new Promise(function (resolve, reject) {
+          var done = false;
+          var timer = setTimeout(function () {
+            if (!done) { done = true; reject(new Error("Timeout")); }
+          }, timeoutMs || 6500);
+          fetch(url).then(function (r) {
+            clearTimeout(timer);
+            if (done) return;
+            done = true;
+            if (!r.ok) { reject(new Error("HTTP " + r.status)); return; }
+            r.json().then(resolve).catch(reject);
+          }).catch(function (err) {
+            clearTimeout(timer);
+            if (!done) { done = true; reject(err); }
+          });
+        });
+      }
+
+      /* Tier 1: TV Local Cache -> Tier 2: Direct TV-to-CDN (0 server load) -> Tier 3: Cloudflare Edge Proxy */
+      function fetchCatalogCached(provider, relPath, ttlMs) {
+        var cacheKey = provider + ":" + relPath;
+        var fresh = readApiCache(cacheKey, ttlMs || 900000, false);
+        if (fresh) return Promise.resolve(fresh);
+
+        var directBase = provider === "nguonc" ? "https://phim.nguonc.com" : "https://phimapi.com";
+        return fetchWithTimeout(directBase + relPath, 6000)
+          .catch(function () {
+            return fetchWithTimeout("/api/v1/edge-catalog?provider=" + provider + "&path=" + encodeURIComponent(relPath), 7000);
+          })
+          .then(function (json) {
+            writeApiCache(cacheKey, json);
+            return json;
+          })
+          .catch(function (err) {
+            var stale = readApiCache(cacheKey, 86400000, true);
+            if (stale) return stale;
+            throw err;
+          });
+      }
+
+      /* Sync complete Genre & Country lists once per 7 days into TV storage */
+      function syncFilterMetadataInBackground() {
+        var meta = safeReadJson(STORAGE_META_CACHE, null);
+        if (meta && meta.t && (Date.now() - meta.t < 604800000)) {
+          if (Array.isArray(meta.genres) && meta.genres.length > 5) tv.genres = [{ slug: "", name: "Tất Cả" }].concat(meta.genres);
+          if (Array.isArray(meta.countries) && meta.countries.length > 5) tv.countries = [{ slug: "", name: "Tất Cả" }].concat(meta.countries);
+          return;
+        }
+        Promise.all([
+          fetchCatalogCached("kkphim", "/the-loai", 604800000).catch(function () { return null; }),
+          fetchCatalogCached("kkphim", "/quoc-gia", 604800000).catch(function () { return null; })
+        ]).then(function (res) {
+          var gRaw = res[0] && (Array.isArray(res[0]) ? res[0] : (res[0].data && res[0].data.items));
+          var cRaw = res[1] && (Array.isArray(res[1]) ? res[1] : (res[1].data && res[1].data.items));
+          var gClean = Array.isArray(gRaw) ? gRaw.map(function (x) { return { slug: safeSlug(x.slug), name: String(x.name || "") }; }).filter(function (x) { return x.slug && x.name; }) : [];
+          var cClean = Array.isArray(cRaw) ? cRaw.map(function (x) { return { slug: safeSlug(x.slug), name: String(x.name || "") }; }).filter(function (x) { return x.slug && x.name; }) : [];
+          if (gClean.length > 5) tv.genres = [{ slug: "", name: "Tất Cả" }].concat(gClean);
+          if (cClean.length > 5) tv.countries = [{ slug: "", name: "Tất Cả" }].concat(cClean.slice(0, 28));
+          if (gClean.length || cClean.length) {
+            safeWriteJson(STORAGE_META_CACHE, { t: Date.now(), genres: gClean, countries: cClean.slice(0, 28) });
+          }
+        });
+      }
+
+      /* ---------- 3-LINE HAMBURGER SMART FILTER DRAWER ---------- */
+      function countActiveFilters(f) {
+        var c = 0;
+        if (f.genre) c++;
+        if (f.country) c++;
+        if (f.year) c++;
+        if (f.lang) c++;
+        if (f.sort && f.sort !== "modified.time") c++;
+        if (f.provider && f.provider !== "auto") c++;
+        return c;
+      }
+
+      function findNameBySlug(arr, slug) {
+        for (var i = 0; i < arr.length; i++) {
+          if (arr[i].slug === slug) return arr[i].name;
+        }
+        return slug;
+      }
+
+      function updateFilterSummaryUi() {
+        var cnt = countActiveFilters(tv.filter);
+        var hBtn = byId("btn-hamburger-filter");
+        var hLbl = byId("tv-hamburger-label");
+        hBtn.classList.toggle("has-filter", cnt > 0);
+        hLbl.textContent = cnt > 0 ? ("Bộ Lọc (" + cnt + ")") : "Bộ Lọc";
+
+        var bar = byId("tv-active-filter-bar");
+        var txt = byId("tv-active-filter-text");
+        if (cnt === 0 || tv.cat === "favorites" || tv.searchQuery) {
+          bar.classList.add("hidden");
+          return;
+        }
+        var parts = [findNameBySlug(LIST_TYPES, tv.filter.list)];
+        if (tv.filter.genre) parts.push("Thể loại: " + findNameBySlug(tv.genres, tv.filter.genre));
+        if (tv.filter.country) parts.push("Quốc gia: " + findNameBySlug(tv.countries, tv.filter.country));
+        if (tv.filter.year) parts.push("Năm " + tv.filter.year);
+        if (tv.filter.lang) parts.push(findNameBySlug(LANG_LIST, tv.filter.lang));
+        if (tv.filter.provider === "nguonc") parts.push("Nguồn: NguonC");
+        txt.textContent = "🎯 " + parts.join(" · ");
+        bar.classList.remove("hidden");
+      }
+
+      function renderFilterDrawerChips() {
+        var d = tv.draftFilter;
+        byId("flt-list-chips").innerHTML = LIST_TYPES.map(function (it, i) {
+          return '<button type="button" onclick="pickDraftFilter(\'list\',' + i + ')" class="tv-focusable tv-fchip ' + (d.list === it.slug ? 'selected' : '') + '">' + esc(it.name) + '</button>';
+        }).join("");
+
+        byId("flt-genre-chips").innerHTML = tv.genres.map(function (it, i) {
+          return '<button type="button" onclick="pickDraftFilter(\'genre\',' + i + ')" class="tv-focusable tv-fchip ' + (d.genre === it.slug ? 'selected' : '') + '">' + esc(it.name) + '</button>';
+        }).join("");
+
+        byId("flt-country-chips").innerHTML = tv.countries.map(function (it, i) {
+          return '<button type="button" onclick="pickDraftFilter(\'country\',' + i + ')" class="tv-focusable tv-fchip ' + (d.country === it.slug ? 'selected' : '') + '">' + esc(it.name) + '</button>';
+        }).join("");
+
+        byId("flt-year-chips").innerHTML = YEARS_LIST.map(function (yr, i) {
+          return '<button type="button" onclick="pickDraftFilter(\'year\',' + i + ')" class="tv-focusable tv-fchip ' + (d.year === yr ? 'selected' : '') + '">' + (yr || "Tất Cả") + '</button>';
+        }).join("");
+
+        byId("flt-lang-chips").innerHTML = LANG_LIST.map(function (it, i) {
+          return '<button type="button" onclick="pickDraftFilter(\'lang\',' + i + ')" class="tv-focusable tv-fchip ' + (d.lang === it.slug ? 'selected' : '') + '">' + esc(it.name) + '</button>';
+        }).join("");
+
+        var sortHtml = SORT_LIST.map(function (it, i) {
+          return '<button type="button" onclick="pickDraftFilter(\'sort\',' + i + ')" class="tv-focusable tv-fchip ' + (d.sort === it.slug ? 'selected' : '') + '">' + esc(it.name) + '</button>';
+        }).join("");
+        sortHtml += '<button type="button" onclick="toggleDraftProvider()" class="tv-focusable tv-fchip ' + (d.provider === "nguonc" ? 'selected' : '') + '">📡 ' + (d.provider === "nguonc" ? "Nguồn: Chỉ NguonC" : "Nguồn: Tự Động Đa Server") + '</button>';
+        byId("flt-sort-chips").innerHTML = sortHtml;
+      }
+
+      window.pickDraftFilter = function (field, idx) {
+        var d = tv.draftFilter;
+        if (!d) return;
+        if (field === "list" && LIST_TYPES[idx]) d.list = LIST_TYPES[idx].slug;
+        else if (field === "genre" && tv.genres[idx]) d.genre = tv.genres[idx].slug;
+        else if (field === "country" && tv.countries[idx]) d.country = tv.countries[idx].slug;
+        else if (field === "year") d.year = YEARS_LIST[idx] || "";
+        else if (field === "lang" && LANG_LIST[idx]) d.lang = LANG_LIST[idx].slug;
+        else if (field === "sort" && SORT_LIST[idx]) d.sort = SORT_LIST[idx].slug;
+        renderFilterDrawerChips();
+      };
+
+      window.toggleDraftProvider = function () {
+        if (!tv.draftFilter) return;
+        tv.draftFilter.provider = tv.draftFilter.provider === "nguonc" ? "auto" : "nguonc";
+        renderFilterDrawerChips();
+      };
+
+      window.openFilterDrawer = function () {
+        tv.modalReturnFocus.filter = document.activeElement;
+        tv.draftFilter = {
+          list: tv.cat === "home" || tv.cat === "favorites" ? tv.filter.list : tv.cat,
+          genre: tv.filter.genre,
+          country: tv.filter.country,
+          year: tv.filter.year,
+          lang: tv.filter.lang,
+          sort: tv.filter.sort,
+          provider: tv.filter.provider
+        };
+        renderFilterDrawerChips();
+        byId("tv-filter-backdrop").classList.remove("hidden");
+        setTimeout(function () {
+          var first = byId("tv-filter-backdrop").querySelector(".tv-fchip.selected") || byId("btn-apply-filter");
+          if (first) first.focus();
+        }, 30);
+      };
+
+      function closeFilterDrawer() {
+        byId("tv-filter-backdrop").classList.add("hidden");
+        var prev = tv.modalReturnFocus.filter;
+        if (prev && prev.offsetParent !== null) {
+          try { prev.focus(); } catch (e) {}
+        } else {
+          byId("btn-hamburger-filter").focus();
+        }
+      }
+      window.closeFilterDrawer = closeFilterDrawer;
+
+      window.applySmartFilter = function () {
+        if (!tv.draftFilter) return;
+        tv.filter = {
+          list: tv.draftFilter.list || "phim-moi-cap-nhat",
+          genre: tv.draftFilter.genre || "",
+          country: tv.draftFilter.country || "",
+          year: tv.draftFilter.year || "",
+          lang: tv.draftFilter.lang || "",
+          sort: tv.draftFilter.sort || "modified.time",
+          provider: tv.draftFilter.provider || "auto"
+        };
+        tv.searchQuery = "";
+        tv.page = 1;
+        tv.cat = countActiveFilters(tv.filter) > 0 ? tv.filter.list : (tv.filter.list === "phim-moi-cap-nhat" ? "home" : tv.filter.list);
+        syncTopNavActivePill();
+        updateFilterSummaryUi();
+        closeFilterDrawer();
+        loadTvCatalogGrid();
+      };
+
+      window.resetSmartFilter = function (reloadNow) {
+        tv.filter = { list: "phim-moi-cap-nhat", genre: "", country: "", year: "", lang: "", sort: "modified.time", provider: "auto" };
+        tv.draftFilter = { list: "phim-moi-cap-nhat", genre: "", country: "", year: "", lang: "", sort: "modified.time", provider: "auto" };
+        if (reloadNow) {
+          tv.cat = "home";
+          tv.page = 1;
+          tv.searchQuery = "";
+          syncTopNavActivePill();
+          updateFilterSummaryUi();
+          loadTvCatalogGrid();
+        } else {
+          renderFilterDrawerChips();
+          showHud("🔄 Đã đặt lại lựa chọn lọc");
+        }
+      };
+
+      function syncTopNavActivePill() {
+        var btns = document.querySelectorAll(".tv-cat-btn");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle("active", btns[i].getAttribute("data-cat") === tv.cat);
+        }
+      }
+
+      window.quickSwitchTab = function (cat) {
+        tv.cat = cat;
+        tv.page = 1;
+        tv.searchQuery = "";
+        if (cat !== "favorites") {
+          tv.filter.list = cat === "home" ? "phim-moi-cap-nhat" : cat;
+          tv.filter.genre = "";
+          tv.filter.country = "";
+          tv.filter.year = "";
+          tv.filter.lang = "";
+        }
+        syncTopNavActivePill();
+        updateFilterSummaryUi();
+        renderHistoryRail();
+        if (cat === "favorites") {
+          setSpotlight(null);
+          renderFavoritesGrid();
+          return;
+        }
+        loadTvCatalogGrid();
+      };
+
+      /* ---------- WATCH HISTORY & FAVORITES (INDEX-BASED SAFE HANDLERS) ---------- */
       function getHistory() { return safeReadJson(STORAGE_HISTORY, []); }
       function saveWatchProgress() {
         var vid = byId("tv-video");
@@ -1420,6 +1990,7 @@
         });
         safeWriteJson(STORAGE_HISTORY, list.slice(0, 12));
       }
+
       function findHistoryForSlug(slug) {
         var list = getHistory();
         for (var i = 0; i < list.length; i++) {
@@ -1427,20 +1998,22 @@
         }
         return null;
       }
+
       function renderHistoryRail() {
         var sec = byId("tv-history-section");
         var grid = byId("tv-history-grid");
-        var list = getHistory();
+        var list = getHistory().slice(0, 6);
+        tv.historyItems = list;
         if (!sec || !grid) return;
-        if (!list.length || tv.cat !== "home" || tv.searchQuery) {
+        if (!list.length || tv.cat !== "home" || tv.searchQuery || countActiveFilters(tv.filter) > 0) {
           sec.classList.add("hidden");
           return;
         }
         sec.classList.remove("hidden");
-        grid.innerHTML = list.slice(0, 6).map(function (item) {
+        grid.innerHTML = list.map(function (item, idx) {
           var pct = Math.min(100, Math.max(4, Math.round((item.time / Math.max(1, item.duration)) * 100)));
-          return '<button type="button" onclick="resumeHistoryItem(\'' + esc(item.slug) + '\')" class="tv-focusable tv-history-card">' +
-            '<img class="tv-history-thumb" src="' + esc(item.poster) + '" alt="" loading="lazy" decoding="async" />' +
+          return '<button type="button" onclick="resumeHistoryByIndex(' + idx + ')" class="tv-focusable tv-history-card">' +
+            '<img class="tv-history-thumb" src="' + esc(normPoster(item.poster)) + '" width="56" height="80" alt="" loading="lazy" decoding="async" />' +
             '<div class="tv-history-info">' +
               '<div class="tv-history-name">' + esc(item.title) + '</div>' +
               '<div class="tv-history-ep">▶ ' + esc(item.epName) + ' · ' + fmtTime(item.time) + ' / ' + fmtTime(item.duration) + '</div>' +
@@ -1449,15 +2022,18 @@
           '</button>';
         }).join("");
       }
-      window.resumeHistoryItem = function (slug) {
-        var h = findHistoryForSlug(slug);
-        if (!h) return;
+
+      window.resumeHistoryByIndex = function (idx) {
+        var h = tv.historyItems[idx];
+        if (!h || !h.slug) return;
         tv.lastLobbyFocus = document.activeElement;
-        loadMovieBySlugOnTv(slug, h.serverIdx || 0, h.epIdx || 0, h.time || 0, false, h.poster || "");
+        loadMovieBySlugOnTv(h.slug, h.serverIdx || 0, h.epIdx || 0, h.time || 0, false, h.poster || "", false);
       };
+
       window.clearTvHistory = function () {
         safeWriteJson(STORAGE_HISTORY, []);
         renderHistoryRail();
+        updateCacheStatUi();
         showHud("🗑️ Đã xóa lịch sử xem trên TV");
       };
 
@@ -1478,7 +2054,7 @@
           favs.unshift({
             slug: item.slug,
             name: item.name || item.title || item.slug,
-            poster: item.poster || "",
+            poster: normPoster(item.poster),
             quality: item.quality || "FHD",
             episode_current: item.episode_current || "",
             year: item.year || 2026,
@@ -1501,7 +2077,10 @@
         }
       }
 
-      /* ---------- MODAL MANAGEMENT + FOCUS RESTORATION ---------- */
+      /* ---------- MODALS & LAZY ON-DEMAND PAIRING WEBSOCKET ---------- */
+      function isFilterOpen() {
+        return !byId("tv-filter-backdrop").classList.contains("hidden");
+      }
       function getActiveModalId() {
         var ids = ["update", "settings", "qr", "search", "detail"];
         for (var i = 0; i < ids.length; i++) {
@@ -1510,19 +2089,20 @@
         }
         return "";
       }
+
       function openTvModal(name) {
         var el = byId("tv-" + name + "-modal");
         if (!el) return;
         tv.modalReturnFocus[name] = document.activeElement;
         el.classList.remove("hidden");
         if (name === "search") renderRecentSearches();
-        if (name === "settings") refreshVersionInfoUi();
+        if (name === "settings") { refreshVersionInfoUi(); updateCacheStatUi(); }
         setTimeout(function () {
           var target = name === "detail" ? byId("detail-play-btn")
             : (name === "update" ? byId("btn-start-update")
             : (name === "search" ? byId("tv-search-input") : el.querySelector(".tv-focusable")));
           if (target) target.focus();
-        }, 40);
+        }, 30);
       }
       window.openTvModal = openTvModal;
 
@@ -1530,6 +2110,7 @@
         var el = byId("tv-" + name + "-modal");
         if (!el) return;
         el.classList.add("hidden");
+        if (name === "qr") scheduleIdleWsDisconnect();
         var prev = tv.modalReturnFocus[name];
         if (prev && prev.offsetParent !== null) {
           try { prev.focus(); } catch (e) {}
@@ -1539,7 +2120,25 @@
       }
       window.closeTvModal = closeTvModal;
 
-      /* ---------- PAIRING WEBSOCKET (PHONE -> TV) ---------- */
+      window.openQrPairingModal = function () {
+        tv.wsWanted = true;
+        clearTimeout(tv.wsIdleTimer);
+        if (!tv.ws || tv.ws.readyState > 1) connectTvWs();
+        openTvModal("qr");
+      };
+
+      function scheduleIdleWsDisconnect() {
+        clearTimeout(tv.wsIdleTimer);
+        tv.wsIdleTimer = setTimeout(function () {
+          if (tv.controllers <= 0 && byId("tv-qr-modal").classList.contains("hidden")) {
+            tv.wsWanted = false;
+            clearTimeout(tv.reconnectTimer);
+            if (tv.ws) { try { tv.ws.onclose = null; tv.ws.close(); } catch (e) {} tv.ws = null; }
+            byId("tv-conn-dot").className = "status-dot";
+          }
+        }, 600000); // Disconnect idle pairing socket after 10 mins if no phone paired
+      }
+
       function getOrInitCode(forceNew) {
         var code = "";
         if (!forceNew) {
@@ -1558,15 +2157,15 @@
       function renderPairingHeader() {
         byId("tv-pair-code").textContent = tv.code;
         byId("tv-hdr-code").textContent = tv.code;
-        byId("tv-hud-code").textContent = tv.code;
         var pairUrl = location.origin + "/?tv=" + encodeURIComponent(tv.code);
         byId("tv-pair-url").textContent = pairUrl;
-        byId("tv-qr-img").src = "https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=" + encodeURIComponent(pairUrl);
+        byId("tv-qr-img").src = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=" + encodeURIComponent(pairUrl);
       }
 
       window.regenTvCode = function () {
         tv.code = getOrInitCode(true);
         renderPairingHeader();
+        tv.wsWanted = true;
         connectTvWs();
         showHud("🔄 Mã TV mới: " + tv.code);
       };
@@ -1577,8 +2176,8 @@
         var b = byId("tv-controllers-badge");
         if (b) {
           b.textContent = others > 0
-            ? "✅ Đã kết nối " + others + " điện thoại (Sẵn sàng nhận phim!)"
-            : "📱 Đang chờ điện thoại quét QR hoặc nhập mã " + tv.code;
+            ? "✅ Đã ghép đôi " + others + " điện thoại (Sẵn sàng chiếu phim!)"
+            : "📱 Sẵn sàng ghép đôi — Quét QR hoặc nhập mã " + tv.code;
         }
       }
 
@@ -1588,13 +2187,13 @@
         var wsProto = location.protocol === "https:" ? "wss:" : "ws:";
         var wsUrl = wsProto + "//" + location.host + "/ws/party?room=" + encodeURIComponent(tv.code) + "&user=" + encodeURIComponent(detectTvName()) + "&host=1";
         var dot = byId("tv-conn-dot");
-        if (dot) dot.className = "status-dot";
         var ws;
         try { ws = new WebSocket(wsUrl); } catch (e) { return; }
         tv.ws = ws;
 
         ws.onopen = function () {
           if (dot) dot.className = "status-dot online";
+          updateControllersUI(1);
         };
         ws.onmessage = function (ev) {
           var msg;
@@ -1603,13 +2202,13 @@
             updateControllersUI(msg.members);
           } else if (msg.type === "member_joined") {
             updateControllersUI(msg.members);
-            showHud("📱 " + (msg.user || "Điện thoại") + " đã kết nối TV!");
-            sendTvStatus();
+            showHud("📱 " + String(msg.user || "Điện thoại").slice(0, 32) + " đã kết nối TV!");
+            sendTvStatus(true);
           } else if (msg.type === "member_left") {
             updateControllersUI(msg.members);
           } else if (msg.type === "tv_cast" && msg.state) {
-            closeAllModalsSilently();
-            showHud("📺 Đang nhận phim: " + (msg.state.title || "Full HD") + "...");
+            closeAllOverlaysSilently();
+            showHud("📺 Đang nhận phim chiếu lên TV...");
             handleIncomingCast(msg.state);
           } else if (msg.type === "tv_cmd") {
             handleTvRemoteCmd(msg.cmd, msg.value);
@@ -1617,19 +2216,23 @@
         };
         ws.onclose = function () {
           if (dot) dot.className = "status-dot";
-          tv.reconnectTimer = setTimeout(connectTvWs, 3500);
+          if (tv.wsWanted || tv.controllers > 0) {
+            tv.reconnectTimer = setTimeout(connectTvWs, 4000);
+          }
         };
       }
 
-      function closeAllModalsSilently() {
+      function closeAllOverlaysSilently() {
+        byId("tv-filter-backdrop").classList.add("hidden");
         ["update", "settings", "qr", "search", "detail"].forEach(function (n) {
           var el = byId("tv-" + n + "-modal");
           if (el) el.classList.add("hidden");
         });
       }
 
-      function sendTvStatus() {
+      function sendTvStatus(force) {
         if (!tv.ws || tv.ws.readyState !== 1) return;
+        if (!force && tv.controllers <= 0) return; // Zero idle traffic to VPS when no phone is connected!
         var v = byId("tv-video");
         var inPlayer = !byId("tv-player-screen").classList.contains("hidden");
         var ep = tv.episodes[tv.epIdx];
@@ -1651,60 +2254,100 @@
         } catch (e) {}
       }
 
-      /* ---------- CATALOG & SPOTLIGHT & DETAIL SHEET ---------- */
-      function fetchCatalogJson(provider, relPath) {
-        return fetch("/api/v1/edge-catalog?provider=" + provider + "&path=" + encodeURIComponent(relPath))
-          .then(function (r) {
-            if (r.ok) return r.json();
-            var directBase = provider === "nguonc" ? "https://phim.nguonc.com" : "https://phimapi.com";
-            return fetch(directBase + relPath).then(function (r2) {
-              if (!r2.ok) throw new Error("Catalog HTTP " + r2.status);
-              return r2.json();
-            });
-          });
+      /* ---------- MULTI-SOURCE MOVIE DETAILS (AUTO MERGES KKPHIM + NGUONC BACKUP SERVERS!) ---------- */
+      function parseKkServers(episodesArr) {
+        return (episodesArr || []).map(function (sv, i) {
+          return {
+            name: String(sv.server_name || ("Server " + (i + 1))),
+            episodes: (sv.server_data || []).map(function (ep, j) {
+              return {
+                title: String(ep.name || ("Tập " + (j + 1))),
+                videoUrl: safeHttpUrl(ep.link_m3u8),
+                embedUrl: safeHttpUrl(ep.link_embed)
+              };
+            }).filter(function (x) { return x.videoUrl || x.embedUrl; })
+          };
+        }).filter(function (s) { return s.episodes.length > 0; });
+      }
+
+      function parseNcServers(episodesArr, prefix) {
+        return (episodesArr || []).map(function (sv, i) {
+          return {
+            name: (prefix || "Dự Phòng · ") + String(sv.server_name || ("Server " + (i + 1))),
+            episodes: (sv.items || []).map(function (it, j) {
+              return {
+                title: String(it.name || ("Tập " + (j + 1))),
+                videoUrl: safeHttpUrl(it.m3u8),
+                embedUrl: safeHttpUrl(it.embed)
+              };
+            }).filter(function (x) { return x.videoUrl || x.embedUrl; })
+          };
+        }).filter(function (s) { return s.episodes.length > 0; });
       }
 
       function fetchMovieDetails(slug) {
+        var rawSlug = safeSlug(slug.replace(/^(kk-|nc-)/, ""));
         if (slug.indexOf("kk-") === 0) {
-          return fetchCatalogJson("kkphim", "/phim/" + encodeURIComponent(slug.slice(3))).then(function (d) {
-            var m = d.movie || {};
-            var servers = (d.episodes || []).map(function (sv, i) {
+          return Promise.all([
+            fetchCatalogCached("kkphim", "/phim/" + encodeURIComponent(rawSlug), 1800000).catch(function () { return null; }),
+            fetchCatalogCached("nguonc", "/api/film/" + encodeURIComponent(rawSlug), 1800000).catch(function () { return null; })
+          ]).then(function (pair) {
+            var dKk = pair[0];
+            var dNc = pair[1];
+            if (dKk && dKk.movie) {
+              var m = dKk.movie;
+              var servers = parseKkServers(dKk.episodes);
+              if (dNc && dNc.movie && dNc.movie.episodes) {
+                servers = servers.concat(parseNcServers(dNc.movie.episodes, "NguonC · "));
+              }
               return {
-                name: sv.server_name || ("Server " + (i + 1)),
-                episodes: (sv.server_data || []).map(function (ep, j) {
-                  return { title: ep.name || ("Tập " + (j + 1)), videoUrl: ep.link_m3u8 || "", embedUrl: ep.link_embed || "" };
-                })
+                slug: slug,
+                title: m.name || rawSlug,
+                origin: m.origin_name || "",
+                desc: stripHtml(m.content || ""),
+                poster: normPoster(m.poster_url || m.thumb_url),
+                backdrop: normPoster(m.thumb_url || m.poster_url),
+                year: m.year || "",
+                quality: m.quality || "Full HD",
+                lang: m.lang || "Vietsub",
+                servers: servers
               };
-            });
-            return {
-              slug: slug,
-              title: m.name || slug,
-              origin: m.origin_name || "",
-              desc: stripHtml(m.content || ""),
-              poster: normPoster(m.poster_url || m.thumb_url),
-              backdrop: normPoster(m.thumb_url || m.poster_url),
-              year: m.year || "",
-              quality: m.quality || "Full HD",
-              lang: m.lang || "Vietsub",
-              episodeCurrent: m.episode_current || "",
-              servers: servers
-            };
+            }
+            if (dNc && dNc.movie) {
+              var mn = dNc.movie;
+              return {
+                slug: "nc-" + rawSlug,
+                title: mn.name || rawSlug,
+                origin: mn.original_name || "",
+                desc: stripHtml(mn.description || ""),
+                poster: normPoster(mn.poster_url || mn.thumb_url),
+                backdrop: normPoster(mn.thumb_url || mn.poster_url),
+                year: "",
+                quality: mn.quality || "Full HD",
+                lang: mn.language || "Vietsub",
+                servers: parseNcServers(mn.episodes, "")
+              };
+            }
+            throw new Error("Movie unavailable");
           });
         }
+
         if (slug.indexOf("nc-") === 0) {
-          return fetchCatalogJson("nguonc", "/api/film/" + encodeURIComponent(slug.slice(3))).then(function (d) {
-            var m = d.movie || {};
-            var servers = (m.episodes || []).map(function (sv, i) {
-              return {
-                name: sv.server_name || ("Server " + (i + 1)),
-                episodes: (sv.items || []).map(function (it, j) {
-                  return { title: it.name || ("Tập " + (j + 1)), videoUrl: it.m3u8 || "", embedUrl: it.embed || "" };
-                })
-              };
-            });
+          return Promise.all([
+            fetchCatalogCached("nguonc", "/api/film/" + encodeURIComponent(rawSlug), 1800000).catch(function () { return null; }),
+            fetchCatalogCached("kkphim", "/phim/" + encodeURIComponent(rawSlug), 1800000).catch(function () { return null; })
+          ]).then(function (pair) {
+            var dNc = pair[0];
+            var dKk = pair[1];
+            if (!dNc || !dNc.movie) throw new Error("NguonC unavailable");
+            var m = dNc.movie;
+            var servers = parseNcServers(m.episodes, "");
+            if (dKk && dKk.episodes) {
+              servers = parseKkServers(dKk.episodes).concat(servers);
+            }
             return {
               slug: slug,
-              title: m.name || slug,
+              title: m.name || rawSlug,
               origin: m.original_name || "",
               desc: stripHtml(m.description || ""),
               poster: normPoster(m.poster_url || m.thumb_url),
@@ -1712,49 +2355,51 @@
               year: "",
               quality: m.quality || "Full HD",
               lang: m.language || "Vietsub",
-              episodeCurrent: m.current_episode || "",
               servers: servers
             };
           });
         }
-        return fetch("/api/v1/movies/" + encodeURIComponent(slug)).then(function (r) { return r.json(); }).then(function (d) {
+
+        return fetchWithTimeout("/api/v1/movies/" + encodeURIComponent(rawSlug), 6500).then(function (d) {
           var m = d.movie || {};
           return {
-            slug: slug,
-            title: m.title || slug,
+            slug: rawSlug,
+            title: m.title || rawSlug,
             origin: "",
             desc: stripHtml(m.description || ""),
-            poster: m.poster || "",
-            backdrop: m.backdrop || m.poster || "",
+            poster: normPoster(m.poster),
+            backdrop: normPoster(m.backdrop || m.poster),
             year: m.releaseYear || "",
             quality: "Full HD",
             lang: "Vietsub",
-            episodeCurrent: "",
             servers: [{
-              name: "Server Full HD",
+              name: "Server Chính",
               episodes: (d.episodes || []).map(function (e) {
-                return { title: e.title, videoUrl: e.videoUrl, embedUrl: "" };
-              })
+                return { title: String(e.title || "Full"), videoUrl: safeHttpUrl(e.videoUrl), embedUrl: "" };
+              }).filter(function (x) { return x.videoUrl; })
             }]
           };
         });
       }
 
+      /* ---------- SPOTLIGHT & DETAIL SHEET ---------- */
       function setSpotlight(item) {
         tv.spotlight = item;
         var spot = byId("tv-spotlight");
-        if (!item || tv.cat !== "home" || tv.searchQuery) {
+        if (!item || tv.cat !== "home" || tv.searchQuery || countActiveFilters(tv.filter) > 0) {
           spot.classList.add("hidden");
           return;
         }
         spot.classList.remove("hidden");
-        byId("tv-spot-bg").src = item.backdrop || item.poster || "";
+        if (!tv.prefs.liteMode) {
+          byId("tv-spot-bg").src = normPoster(item.backdrop || item.poster);
+        }
         byId("tv-spot-title").textContent = item.name || "Phim Đặc Sắc";
         byId("tv-spot-sub").textContent = (item.origin_name ? item.origin_name + " · " : "") +
           (item.year || 2026) + " · " + (item.lang || "Vietsub") + " · " + (item.episode_current || "Full HD") +
-          " — Bấm OK để xem toàn màn hình trên Smart TV.";
+          " — Bấm OK xem ngay hoặc nhấn ☰ Bộ Lọc để chọn Thể loại & Quốc gia.";
         byId("tv-spot-badges").innerHTML =
-          '<span class="pill pill-red">🔥 NỔI BẬT TRÊN TV</span>' +
+          '<span class="pill pill-red">🔥 ĐỀ XUẤT TRÊN TV</span>' +
           '<span class="pill pill-green">' + esc(item.quality || "Full HD") + '</span>' +
           '<span class="pill pill-sky">' + esc(item.episode_current || "Full") + '</span>' +
           '<span class="pill">' + esc(item.year || 2026) + '</span>';
@@ -1765,7 +2410,7 @@
         if (!tv.spotlight) return;
         tv.lastLobbyFocus = document.activeElement;
         var hist = findHistoryForSlug(tv.spotlight.slug);
-        loadMovieBySlugOnTv(tv.spotlight.slug, hist ? hist.serverIdx : 0, hist ? hist.epIdx : 0, hist ? hist.time : 0, false, tv.spotlight.poster);
+        loadMovieBySlugOnTv(tv.spotlight.slug, hist ? hist.serverIdx : 0, hist ? hist.epIdx : 0, hist ? hist.time : 0, false, tv.spotlight.poster, false);
       };
       window.openSpotlightDetail = function () {
         if (tv.spotlight) openMovieDetailByIndex(-1);
@@ -1783,13 +2428,13 @@
 
         byId("detail-title").textContent = item.name || item.title || "Phim Full HD";
         byId("detail-orig").textContent = item.origin_name || "";
-        byId("detail-poster").src = item.poster || "";
+        byId("detail-poster").src = normPoster(item.poster);
         byId("detail-badges").innerHTML =
           '<span class="pill pill-red">' + esc(item.quality || "Full HD") + '</span>' +
           '<span class="pill pill-green">' + esc(item.lang || "Vietsub") + '</span>' +
           '<span class="pill">' + esc(item.year || 2026) + '</span>' +
           (item.episode_current ? '<span class="pill pill-sky">' + esc(item.episode_current) + '</span>' : '');
-        byId("detail-desc").textContent = "Đang tải chi tiết và danh sách tập phim...";
+        byId("detail-desc").textContent = "Đang kiểm tra tất cả nguồn phát (KKPhim + NguonC)...";
         byId("detail-ep-preview").textContent = "";
 
         var hist = findHistoryForSlug(item.slug);
@@ -1803,11 +2448,11 @@
         fetchMovieDetails(item.slug).then(function (data) {
           if (!tv.detailMovie || tv.detailMovie.slug !== item.slug) return;
           tv.detailData = data;
-          byId("detail-desc").textContent = data.desc || "Phim tuyển chọn chất lượng cao Full HD dành riêng cho Smart TV.";
+          byId("detail-desc").textContent = data.desc || "Phim tuyển chọn chất lượng cao tối ưu cho Smart TV & Máy Chiếu.";
           var totalEps = data.servers && data.servers[0] ? data.servers[0].episodes.length : 0;
-          byId("detail-ep-preview").textContent = data.servers.length + " Server · " + totalEps + " tập sẵn sàng phát Full HD";
+          byId("detail-ep-preview").textContent = "✅ " + data.servers.length + " Server sẵn sàng · " + totalEps + " tập (Tự động chuyển server dự phòng nếu nghẽn)";
         }).catch(function () {
-          byId("detail-desc").textContent = "Nhấn Xem Phim Ngay để bắt đầu phát trực tiếp trên Smart TV.";
+          byId("detail-desc").textContent = "Nhấn Xem Phim Ngay để kết nối luồng phát.";
         });
       };
 
@@ -1830,42 +2475,48 @@
         byId("detail-fav-btn").textContent = saved ? "❤️ Đã Lưu Yêu Thích" : "🤍 Lưu Yêu Thích";
       };
 
-      /* ---------- PLAYER ENGINE ---------- */
+      /* ---------- LOW-MEMORY ANTI-JANK HLS PLAYER ENGINE ---------- */
       function handleIncomingCast(st) {
-        var slug = st.slug || "";
+        var slug = String(st.slug || "").slice(0, 120);
         var startSec = Number(st.time || 0);
         var wantEp = Math.max(0, Number(st.ep_idx || 0));
         var wantServer = Math.max(0, Number(st.server_idx || 0));
+        var safeVidUrl = safeHttpUrl(st.video_url);
+        var safeEmbUrl = safeHttpUrl(st.embed_url);
 
         byId("tv-lobby").classList.add("hidden");
         byId("tv-player-screen").classList.remove("hidden");
-        byId("tv-hud-title").textContent = st.title || "Đang tải phim lên TV...";
-        byId("tv-hud-ep").textContent = st.ep_name || "";
-        showPlayerOsd();
+        byId("tv-hud-title").textContent = String(st.title || "Đang tải phim lên TV...");
+        byId("tv-hud-ep").textContent = String(st.ep_name || "");
+        showPlayerOsd(false);
 
-        if (st.video_url || st.embed_url) {
-          tv.movie = { slug: slug, title: st.title || "Phim Full HD", poster: "" };
-          tv.servers = [{ name: "Server 1", episodes: [{ title: st.ep_name || "Tập 1", videoUrl: st.video_url || "", embedUrl: st.embed_url || "" }] }];
+        if (safeVidUrl || safeEmbUrl) {
+          tv.movie = { slug: slug, title: String(st.title || "Phim Full HD"), poster: "" };
+          tv.servers = [{ name: "Server Trực Tiếp", episodes: [{ title: String(st.ep_name || "Tập 1"), videoUrl: safeVidUrl, embedUrl: safeEmbUrl }] }];
           tv.serverIdx = 0;
           tv.episodes = tv.servers[0].episodes;
           tv.epIdx = 0;
           playTvEpisode(0, startSec);
         }
         if (slug) {
-          loadMovieBySlugOnTv(slug, wantServer, wantEp, startSec, Boolean(st.video_url || st.embed_url), "", false);
+          loadMovieBySlugOnTv(slug, wantServer, wantEp, startSec, Boolean(safeVidUrl || safeEmbUrl), "", false);
         }
-        sendTvStatus();
+        sendTvStatus(true);
       }
 
       function applyLoadedMovieAndPlay(data, wantServer, wantEp, startSec, alreadyPlayingDirect, openDrawerAfter) {
+        if (!data.servers || !data.servers.length) {
+          showHud("⚠️ Phim này đang cập nhật tập mới, hãy chọn phim khác!");
+          return;
+        }
         tv.movie = { slug: data.slug, title: data.title, poster: data.poster };
-        tv.servers = data.servers || [];
+        tv.servers = data.servers;
         tv.serverIdx = Math.min(wantServer || 0, Math.max(0, tv.servers.length - 1));
-        tv.episodes = (tv.servers[tv.serverIdx] && tv.servers[tv.serverIdx].episodes) ? tv.servers[tv.serverIdx].episodes : [];
+        tv.episodes = tv.servers[tv.serverIdx].episodes || [];
         tv.epIdx = Math.min(wantEp || 0, Math.max(0, tv.episodes.length - 1));
         byId("tv-hud-title").textContent = data.title;
         byId("tv-hud-ep").textContent = (tv.episodes[tv.epIdx] && tv.episodes[tv.epIdx].title) ? tv.episodes[tv.epIdx].title : "";
-        byId("tv-hud-server").textContent = (tv.servers[tv.serverIdx] && tv.servers[tv.serverIdx].name) ? tv.servers[tv.serverIdx].name : "Full HD";
+        byId("tv-hud-server").textContent = tv.servers[tv.serverIdx].name || "Full HD";
         renderTvDrawer();
 
         if (!alreadyPlayingDirect && tv.episodes.length) {
@@ -1875,16 +2526,16 @@
           if (openDrawerAfter) {
             toggleTvEpDrawer(true);
           } else {
-            setTimeout(function () { byId("tv-btn-playpause").focus(); }, 60);
+            setTimeout(function () { byId("tv-btn-playpause").focus(); }, 50);
           }
         }
-        sendTvStatus();
+        sendTvStatus(false);
       }
 
       function loadMovieBySlugOnTv(slug, wantServer, wantEp, startSec, alreadyPlayingDirect, fallbackPoster, openDrawerAfter) {
-        showHud("⏳ Đang nạp phim Full HD...");
+        showHud("⏳ Đang kết nối nguồn phim nhanh nhất...");
         return fetchMovieDetails(slug).then(function (data) {
-          if (!data.poster && fallbackPoster) data.poster = fallbackPoster;
+          if (!data.poster && fallbackPoster) data.poster = normPoster(fallbackPoster);
           applyLoadedMovieAndPlay(data, wantServer, wantEp, startSec, alreadyPlayingDirect, openDrawerAfter);
         }).catch(function () {
           if (!alreadyPlayingDirect) showHud("⚠️ Nguồn phim đang bận, hãy thử lại hoặc chọn phim khác!");
@@ -1907,6 +2558,7 @@
           }).join("");
         }
       }
+
       window.selectEpisodeFromDrawer = function (idx) {
         playTvEpisode(idx, 0);
         toggleTvEpDrawer(false);
@@ -1919,7 +2571,7 @@
         byId("tv-hud-server").textContent = tv.servers[idx].name || ("Server " + (idx + 1));
         playTvEpisode(Math.min(tv.epIdx, Math.max(0, tv.episodes.length - 1)), curSec);
         renderTvDrawer();
-        showHud("🔄 " + tv.servers[idx].name);
+        showHud("🔄 Đã chuyển: " + tv.servers[idx].name);
       };
 
       function toggleTvEpDrawer(force) {
@@ -1934,7 +2586,7 @@
           setTimeout(function () {
             var activeEp = d.querySelector(".tv-ep-btn.active") || d.querySelector(".tv-focusable");
             if (activeEp) activeEp.focus();
-          }, 40);
+          }, 30);
         } else {
           showPlayerOsd(false);
           try { byId("tv-btn-playpause").focus(); } catch (e) {}
@@ -1948,11 +2600,7 @@
         byId("tv-autonext-card").classList.add("hidden");
       }
       window.cancelAutoNext = cancelAutoNext;
-
-      window.confirmAutoNextNow = function () {
-        cancelAutoNext();
-        tvNextEpisode();
-      };
+      window.confirmAutoNextNow = function () { cancelAutoNext(); tvNextEpisode(); };
 
       function triggerAutoNextCountdown() {
         if (!tv.prefs.autoNext || tv.epIdx + 1 >= tv.episodes.length) return;
@@ -1963,7 +2611,7 @@
         var titleEl = byId("tv-autonext-title");
         card.classList.remove("hidden");
         titleEl.textContent = (nextEp.title || ("Tập " + (tv.epIdx + 2))) + " — Tự phát sau " + tv.autoNextSec + "s";
-        setTimeout(function () { try { byId("btn-autonext-now").focus(); } catch (e) {} }, 40);
+        setTimeout(function () { try { byId("btn-autonext-now").focus(); } catch (e) {} }, 30);
         tv.autoNextTimer = setInterval(function () {
           tv.autoNextSec--;
           if (tv.autoNextSec <= 0) {
@@ -1975,32 +2623,78 @@
         }, 1000);
       }
 
+      function releaseVideoMemory() {
+        if (tv.hls) {
+          try { tv.hls.stopLoad(); tv.hls.detachMedia(); tv.hls.destroy(); } catch (e) {}
+          tv.hls = null;
+        }
+        var vid = byId("tv-video");
+        if (vid) {
+          try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (e) {}
+        }
+      }
+
+      function fallbackToNextStreamOrEmbed(ep, curSec) {
+        var vid = byId("tv-video");
+        var ifr = byId("tv-iframe");
+        var spin = byId("tv-buffer-spinner");
+        releaseVideoMemory();
+
+        if (ep.embedUrl) {
+          spin.classList.add("hidden");
+          vid.classList.add("hidden");
+          ifr.classList.remove("hidden");
+          ifr.src = ep.embedUrl;
+          showHud("🔄 Tự chuyển sang trình phát dự phòng ổn định");
+          return;
+        }
+        if (tv.servers.length > 1 && tv.serverIdx + 1 < tv.servers.length) {
+          tv.serverIdx++;
+          tv.episodes = tv.servers[tv.serverIdx].episodes || [];
+          byId("tv-hud-server").textContent = tv.servers[tv.serverIdx].name;
+          showHud("🔄 Đang tự chuyển sang " + tv.servers[tv.serverIdx].name + "...");
+          playTvEpisode(Math.min(tv.epIdx, Math.max(0, tv.episodes.length - 1)), curSec || 0);
+        } else {
+          spin.classList.add("hidden");
+          showHud("⚠️ Luồng phát gặp sự cố, hãy bấm Đổi Server!");
+        }
+      }
+
       function playTvEpisode(idx, startSec) {
         var ep = tv.episodes[idx];
         if (!ep) return;
         cancelAutoNext();
+        releaseVideoMemory();
         tv.epIdx = idx;
         byId("tv-hud-ep").textContent = ep.title || ("Tập " + (idx + 1));
         renderTvDrawer();
+
         var vid = byId("tv-video");
         var ifr = byId("tv-iframe");
         var unmuteBtn = byId("tv-unmute-btn");
         var spin = byId("tv-buffer-spinner");
         unmuteBtn.classList.add("hidden");
-        spin.classList.remove("hidden");
 
-        if (tv.hls) { try { tv.hls.destroy(); } catch (e) {} tv.hls = null; }
+        var vUrl = safeHttpUrl(ep.videoUrl);
+        var eUrl = safeHttpUrl(ep.embedUrl);
 
-        if (!ep.videoUrl && ep.embedUrl) {
+        if (!vUrl && eUrl) {
           spin.classList.add("hidden");
-          vid.pause(); vid.classList.add("hidden");
-          ifr.classList.remove("hidden"); ifr.src = ep.embedUrl;
-          showPlayerOsd();
+          vid.classList.add("hidden");
+          ifr.classList.remove("hidden");
+          ifr.src = eUrl;
+          showPlayerOsd(false);
+          return;
+        }
+        if (!vUrl) {
+          showHud("⚠️ Tập phim chưa có link phát hợp lệ");
           return;
         }
 
-        ifr.src = "about:blank"; ifr.classList.add("hidden");
+        ifr.src = "about:blank";
+        ifr.classList.add("hidden");
         vid.classList.remove("hidden");
+        spin.classList.remove("hidden");
         vid.playbackRate = tv.speeds[tv.speedIdx] || 1.0;
 
         var tryAutoplay = function () {
@@ -2018,32 +2712,54 @@
           }
         };
 
-        var isHls = /\.m3u8(\?|$)/i.test(ep.videoUrl);
-        if (isHls && window.Hls && window.Hls.isSupported()) {
-          var hls = new window.Hls({ enableWorker: true, maxBufferLength: 30, maxMaxBufferLength: 60 });
+        var isHls = /\.m3u8(\?|$)/i.test(vUrl);
+        // Prefer Hardware Native HLS on Safari/Tizen/webOS or when Hls.js is absent (0 JS CPU decode!)
+        var canNativeHls = Boolean(vid.canPlayType && vid.canPlayType("application/vnd.apple.mpegurl"));
+
+        if (isHls && window.Hls && window.Hls.isSupported() && !(/AppleTV|Safari/i.test(navigator.userAgent || "") && !/Chrome/i.test(navigator.userAgent || ""))) {
+          // Strict RAM-bounded HLS config: backBufferLength=10 prevents 1GB+ RAM leak on Smart TVs & Projectors!
+          var isLite = tv.prefs.liteMode;
+          var hls = new window.Hls({
+            enableWorker: true,
+            lowLatencyMode: false,
+            backBufferLength: isLite ? 8 : 12,
+            maxBufferLength: isLite ? 10 : 18,
+            maxMaxBufferLength: isLite ? 18 : 30,
+            maxBufferSize: isLite ? (16 * 1000 * 1000) : (32 * 1000 * 1000),
+            capLevelToPlayerSize: true,
+            startLevel: -1
+          });
           tv.hls = hls;
-          hls.loadSource(ep.videoUrl);
+          hls.loadSource(vUrl);
           hls.attachMedia(vid);
           hls.on(window.Hls.Events.MANIFEST_PARSED, tryAutoplay);
+          var netRetries = 0;
           hls.on(window.Hls.Events.ERROR, function (_, data) {
-            if (data && data.fatal) {
-              hls.destroy(); tv.hls = null;
-              if (ep.embedUrl) {
-                spin.classList.add("hidden");
-                vid.classList.add("hidden"); ifr.classList.remove("hidden"); ifr.src = ep.embedUrl;
-                showHud("🔄 Tự động chuyển sang trình phát dự phòng");
-              } else if (tv.servers.length > 1) {
-                var nextSv = (tv.serverIdx + 1) % tv.servers.length;
-                tvSwitchServer(nextSv);
-              }
+            if (!data || !data.fatal) return;
+            if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && netRetries < 1) {
+              netRetries++;
+              hls.startLoad();
+              return;
             }
+            if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR && netRetries < 1) {
+              netRetries++;
+              hls.recoverMediaError();
+              return;
+            }
+            fallbackToNextStreamOrEmbed({ videoUrl: vUrl, embedUrl: eUrl }, vid.currentTime || startSec || 0);
           });
-        } else {
-          vid.src = ep.videoUrl;
+        } else if (!isHls || canNativeHls) {
+          vid.src = vUrl;
           vid.addEventListener("loadedmetadata", tryAutoplay, { once: true });
+          vid.addEventListener("error", function () {
+            fallbackToNextStreamOrEmbed({ videoUrl: vUrl, embedUrl: eUrl }, startSec || 0);
+          }, { once: true });
+        } else if (eUrl) {
+          fallbackToNextStreamOrEmbed({ videoUrl: "", embedUrl: eUrl }, 0);
         }
-        showPlayerOsd();
-        sendTvStatus();
+
+        showPlayerOsd(false);
+        sendTvStatus(false);
       }
 
       window.tvForcePlayWithSound = function () {
@@ -2051,7 +2767,6 @@
         byId("tv-unmute-btn").classList.add("hidden");
         if (vid) { vid.muted = false; vid.volume = 1.0; vid.play().catch(function () {}); }
         showHud("🔊 Đã bật âm thanh Full HD");
-        sendTvStatus();
       };
 
       window.tvToggleFullscreen = function () {
@@ -2068,7 +2783,7 @@
         tv.aspectMode = tv.aspectMode === "contain" ? "cover" : "contain";
         vid.className = tv.aspectMode === "cover" ? "fit-cover" : "fit-contain";
         byId("tv-btn-aspect").textContent = tv.aspectMode === "cover" ? "📐 Phủ Đầy" : "📐 Vừa Màn";
-        showHud(tv.aspectMode === "cover" ? "📐 Phủ đầy màn hình TV 16:9" : "📐 Giữ nguyên tỷ lệ gốc");
+        showHud(tv.aspectMode === "cover" ? "📐 Phủ đầy màn chiếu 16:9" : "📐 Giữ tỷ lệ gốc");
       };
 
       window.cyclePlaybackSpeed = function () {
@@ -2077,7 +2792,7 @@
         var sp = tv.speeds[tv.speedIdx];
         if (vid) vid.playbackRate = sp;
         byId("tv-btn-speed").textContent = "⚡ " + sp + "x";
-        showHud("⚡ Tốc độ phát: " + sp + "x");
+        showHud("⚡ Tốc độ: " + sp + "x");
       };
 
       window.onSeekTrackClick = function (ev) {
@@ -2106,24 +2821,23 @@
         clearTimeout(tv.hudTimer);
         var toastEl = byId("tv-hud-toast");
         if (toastEl) toastEl.classList.remove("visible");
-        toggleTvEpDrawer(false);
-        if (tv.hls) { try { tv.hls.destroy(); } catch (e) {} tv.hls = null; }
-        var vid = byId("tv-video");
+        byId("tv-ep-drawer").classList.add("hidden");
+        releaseVideoMemory();
         var ifr = byId("tv-iframe");
-        if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); }
         if (ifr) { ifr.src = "about:blank"; ifr.classList.add("hidden"); }
         if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
         byId("tv-player-screen").classList.add("hidden");
         byId("tv-lobby").classList.remove("hidden");
         renderHistoryRail();
-        sendTvStatus();
+        updateCacheStatUi();
+        sendTvStatus(false);
         setTimeout(function () {
           if (tv.lastLobbyFocus && tv.lastLobbyFocus.offsetParent !== null) {
             try { tv.lastLobbyFocus.focus(); } catch (e) {}
           } else {
             focusFirstInLobby();
           }
-        }, 50);
+        }, 40);
       }
       window.tvExitPlayer = tvExitPlayer;
 
@@ -2157,7 +2871,7 @@
             break;
           case "mute_toggle":
             vid.muted = !vid.muted;
-            showHud(vid.muted ? "🔇 Đã tắt tiếng TV" : "🔊 Đã bật tiếng TV");
+            showHud(vid.muted ? "🔇 Đã tắt tiếng" : "🔊 Đã bật tiếng");
             break;
           case "ep_next": tvNextEpisode(); break;
           case "ep_prev":
@@ -2172,16 +2886,16 @@
             if (tv.servers.length > 1) tvSwitchServer((tv.serverIdx + 1) % tv.servers.length);
             break;
           case "fullscreen": tvToggleFullscreen(); break;
-          case "stop": tvExitPlayer(); showHud("⏹ Đã dừng chiếu trên TV"); break;
+          case "stop": tvExitPlayer(); break;
         }
-        sendTvStatus();
+        sendTvStatus(false);
       }
       window.handleTvRemoteCmd = handleTvRemoteCmd;
 
-      /* Wire Video Events -> Cinema OSD + Progress + Auto-Next */
       function bindVideoEvents() {
         var vid = byId("tv-video");
         var spin = byId("tv-buffer-spinner");
+        var lastUiTick = 0;
         if (!vid) return;
         vid.addEventListener("waiting", function () { spin.classList.remove("hidden"); });
         vid.addEventListener("playing", function () {
@@ -2195,6 +2909,10 @@
           saveWatchProgress();
         });
         vid.addEventListener("timeupdate", function () {
+          var now = Date.now();
+          if (now - lastUiTick < 900) return; // Throttle DOM updates to 1Hz -> saves CPU on projectors!
+          lastUiTick = now;
+          if (byId("tv-osd").classList.contains("osd-hidden")) return;
           var cur = vid.currentTime || 0;
           var dur = Number.isFinite(vid.duration) ? vid.duration : 0;
           byId("tv-time-cur").textContent = fmtTime(cur);
@@ -2214,34 +2932,28 @@
         });
       }
 
-      /* ---------- CATALOG GRID, SEARCH & FAVORITES ---------- */
-      function switchTvCategory(cat, page) {
-        tv.cat = cat;
-        tv.page = Math.max(1, page || 1);
-        tv.searchQuery = "";
-        var btns = document.querySelectorAll(".tv-cat-btn");
-        for (var i = 0; i < btns.length; i++) {
-          btns[i].classList.toggle("active", btns[i].getAttribute("data-cat") === cat);
-        }
-        renderHistoryRail();
-        if (cat === "favorites") {
-          setSpotlight(null);
-          renderFavoritesGrid();
-          return;
-        }
-        loadTvCatalogGrid();
-      }
-      window.switchTvCategory = switchTvCategory;
-
+      /* ---------- MULTI-SOURCE SMART CATALOG & PARALLEL SEARCH ---------- */
       window.changeTvPage = function (delta) {
         tv.page = Math.max(1, tv.page + delta);
         loadTvCatalogGrid();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo(0, 0);
+      };
+
+      function initQuickSearchChips() {
+        var box = byId("tv-quick-chips");
+        if (!box) return;
+        box.innerHTML = QUICK_KEYWORDS.map(function (kw, i) {
+          return '<button type="button" onclick="runQuickKeywordByIndex(' + i + ')" class="tv-focusable tv-chip">⚡ ' + esc(kw) + '</button>';
+        }).join("");
+      }
+      window.runQuickKeywordByIndex = function (idx) {
+        var q = QUICK_KEYWORDS[idx];
+        if (q) executeSearchQuery(q);
       };
 
       function saveRecentSearch(q) {
         var list = safeReadJson(STORAGE_SEARCH, []).filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); });
-        list.unshift(q);
+        list.unshift(q.slice(0, 60));
         safeWriteJson(STORAGE_SEARCH, list.slice(0, 8));
       }
       function renderRecentSearches() {
@@ -2250,40 +2962,44 @@
         var box = byId("tv-recent-search-list");
         if (!list.length) { wrap.classList.add("hidden"); return; }
         wrap.classList.remove("hidden");
-        box.innerHTML = list.map(function (q) {
-          return '<button type="button" onclick="runQuickSearch(\'' + esc(q).replace(/'/g, "\\'") + '\')" class="tv-focusable tv-chip">🕒 ' + esc(q) + '</button>';
+        box.innerHTML = list.map(function (q, idx) {
+          return '<button type="button" onclick="runRecentSearchByIndex(' + idx + ')" class="tv-focusable tv-chip">🕒 ' + esc(q) + '</button>';
         }).join("");
       }
-      window.runQuickSearch = function (q) {
+      window.runRecentSearchByIndex = function (idx) {
+        var list = safeReadJson(STORAGE_SEARCH, []);
+        if (list[idx]) executeSearchQuery(list[idx]);
+      };
+
+      function executeSearchQuery(q) {
         byId("tv-search-input").value = q;
         tv.searchQuery = q;
         tv.page = 1;
         saveRecentSearch(q);
         closeTvModal("search");
+        updateFilterSummaryUi();
         loadTvCatalogGrid();
-      };
+      }
+
       window.submitTvSearch = function (e) {
         e.preventDefault();
         var q = (byId("tv-search-input").value || "").trim();
         closeTvModal("search");
-        if (!q) { switchTvCategory(tv.cat === "favorites" ? "home" : tv.cat, 1); return; }
-        tv.searchQuery = q;
-        tv.page = 1;
-        saveRecentSearch(q);
-        loadTvCatalogGrid();
+        if (!q) { quickSwitchTab("home"); return; }
+        executeSearchQuery(q);
       };
 
       function renderMovieCards(items) {
         tv.items = items;
         var grid = byId("tv-movies-grid");
         if (!items.length) {
-          grid.innerHTML = '<div style="grid-column:1/-1;padding:42px 0;text-align:center;color:var(--muted);">Chưa có phim phù hợp trong mục này.</div>';
+          grid.innerHTML = '<div style="grid-column:1/-1;padding:38px 0;text-align:center;color:var(--muted);">Không tìm thấy phim khớp bộ lọc này — Hãy bấm ☰ Bộ Lọc để nới điều kiện lọc!</div>';
           return;
         }
         grid.innerHTML = items.map(function (m, idx) {
           return '<button type="button" onclick="openMovieDetailByIndex(' + idx + ')" class="tv-focusable tv-card">' +
             '<div class="tv-poster-wrap">' +
-              '<img src="' + esc(m.poster) + '" alt="' + esc(m.name) + '" loading="lazy" decoding="async" />' +
+              '<img src="' + esc(normPoster(m.poster)) + '" width="200" height="290" alt="' + esc(m.name) + '" loading="lazy" decoding="async" />' +
               '<span class="tv-badge-tl">' + esc(m.quality || "FHD") + '</span>' +
               '<span class="tv-badge-br">' + esc(m.episode_current || m.year || "") + '</span>' +
             '</div>' +
@@ -2303,6 +3019,69 @@
         renderMovieCards(favs);
       }
 
+      function mapKkItem(m) {
+        return {
+          slug: "kk-" + safeSlug(m.slug),
+          name: String(m.name || ""),
+          origin_name: String(m.origin_name || ""),
+          poster: normPoster(m.poster_url || m.thumb_url),
+          backdrop: normPoster(m.thumb_url || m.poster_url),
+          quality: String(m.quality || "FHD"),
+          episode_current: String(m.episode_current || ""),
+          year: m.year || 2026,
+          lang: String(m.lang || "Vietsub")
+        };
+      }
+
+      function mapNcItem(m) {
+        return {
+          slug: "nc-" + safeSlug(m.slug),
+          name: String(m.name || ""),
+          origin_name: String(m.original_name || ""),
+          poster: normPoster(m.thumb_url || m.poster_url),
+          backdrop: normPoster(m.poster_url || m.thumb_url),
+          quality: String(m.quality || "FHD"),
+          episode_current: String(m.current_episode || ""),
+          year: 2026,
+          lang: String(m.language || "Vietsub")
+        };
+      }
+
+      function buildKkQueryPath() {
+        var f = tv.filter;
+        var q = ["page=" + tv.page, "limit=" + ITEMS_PER_PAGE];
+        if (f.sort) q.push("sort_field=" + encodeURIComponent(f.sort) + "&sort_type=desc");
+        if (f.lang) q.push("sort_lang=" + encodeURIComponent(f.lang));
+        if (f.year) q.push("year=" + encodeURIComponent(f.year));
+
+        var hasExtra = Boolean(f.genre || f.country || f.year || f.lang || (f.sort && f.sort !== "modified.time"));
+        var listSlug = tv.cat === "home" ? f.list : tv.cat;
+
+        if (!hasExtra && listSlug === "phim-moi-cap-nhat") {
+          return "/danh-sach/phim-moi-cap-nhat-v3?page=" + tv.page;
+        }
+        if (listSlug === "phim-moi-cap-nhat" && f.genre) {
+          if (f.country) q.push("country=" + encodeURIComponent(f.country));
+          return "/v1/api/the-loai/" + encodeURIComponent(f.genre) + "?" + q.join("&");
+        }
+        if (listSlug === "phim-moi-cap-nhat" && f.country) {
+          return "/v1/api/quoc-gia/" + encodeURIComponent(f.country) + "?" + q.join("&");
+        }
+        var targetList = listSlug === "phim-moi-cap-nhat" ? "phim-bo" : listSlug;
+        if (f.genre) q.push("category=" + encodeURIComponent(f.genre));
+        if (f.country) q.push("country=" + encodeURIComponent(f.country));
+        return "/v1/api/danh-sach/" + encodeURIComponent(targetList) + "?" + q.join("&");
+      }
+
+      function buildNcQueryPath() {
+        var f = tv.filter;
+        if (f.genre) return "/api/films/the-loai/" + encodeURIComponent(f.genre) + "?page=" + tv.page;
+        if (f.country) return "/api/films/quoc-gia/" + encodeURIComponent(f.country) + "?page=" + tv.page;
+        var listSlug = tv.cat === "home" ? f.list : tv.cat;
+        if (listSlug === "phim-moi-cap-nhat") return "/api/films/phim-moi-cap-nhat?page=" + tv.page;
+        return "/api/films/danh-sach/" + encodeURIComponent(listSlug) + "?page=" + tv.page;
+      }
+
       function loadTvCatalogGrid() {
         var grid = byId("tv-movies-grid");
         var head = byId("tv-grid-heading");
@@ -2314,37 +3093,56 @@
         byId("tv-prev-page").disabled = tv.page <= 1;
         byId("tv-prev-page-2").disabled = tv.page <= 1;
 
-        head.textContent = tv.searchQuery
-          ? ('🔍 Kết quả: "' + tv.searchQuery + '"')
-          : (CAT_LABELS[tv.cat] || "Kho Phim Smart TV");
-
-        grid.innerHTML = Array.from({ length: 12 }, function () { return '<div class="tv-skeleton"></div>'; }).join("");
-
-        var rel = "";
         if (tv.searchQuery) {
-          rel = "/v1/api/tim-kiem?keyword=" + encodeURIComponent(tv.searchQuery) + "&limit=24";
-        } else if (tv.cat === "home" || tv.cat === "phim-moi-cap-nhat") {
-          rel = "/danh-sach/phim-moi-cap-nhat-v3?page=" + tv.page;
+          head.textContent = '🔍 Kết quả tìm kiếm: "' + tv.searchQuery + '"';
+        } else if (countActiveFilters(tv.filter) > 0) {
+          head.textContent = "🎯 Kết Quả Lọc Thông Minh";
         } else {
-          rel = "/v1/api/danh-sach/" + encodeURIComponent(tv.cat) + "?page=" + tv.page + "&limit=24";
+          head.textContent = CAT_LABELS[tv.cat] || "Kho Phim Smart TV";
         }
 
-        fetchCatalogJson("kkphim", rel).then(function (d) {
-          var rawItems = (d.items || (d.data && d.data.items) || []).slice(0, 24);
-          var items = rawItems.map(function (m) {
-            return {
-              slug: "kk-" + m.slug,
-              name: m.name || "",
-              origin_name: m.origin_name || "",
-              poster: normPoster(m.poster_url || m.thumb_url),
-              backdrop: normPoster(m.thumb_url || m.poster_url),
-              quality: m.quality || "FHD",
-              episode_current: m.episode_current || "",
-              year: m.year || 2026,
-              lang: m.lang || "Vietsub"
-            };
+        grid.innerHTML = Array.from({ length: 6 }, function () { return '<div class="tv-skeleton"></div>'; }).join("");
+
+        // Parallel Dual-Source Search (KKPhim + NguonC deduplicated!)
+        if (tv.searchQuery) {
+          setSpotlight(null);
+          Promise.all([
+            fetchCatalogCached("kkphim", "/v1/api/tim-kiem?keyword=" + encodeURIComponent(tv.searchQuery) + "&limit=" + ITEMS_PER_PAGE, 600000).catch(function () { return null; }),
+            fetchCatalogCached("nguonc", "/api/films/search?keyword=" + encodeURIComponent(tv.searchQuery), 600000).catch(function () { return null; })
+          ]).then(function (res) {
+            var kkRaw = (res[0] && (res[0].items || (res[0].data && res[0].data.items))) || [];
+            var ncRaw = (res[1] && res[1].items) || [];
+            var seen = {};
+            var merged = [];
+            kkRaw.forEach(function (m) {
+              var s = safeSlug(m.slug);
+              if (s && !seen[s]) { seen[s] = true; merged.push(mapKkItem(m)); }
+            });
+            ncRaw.forEach(function (m) {
+              var s = safeSlug(m.slug);
+              if (s && !seen[s]) { seen[s] = true; merged.push(mapNcItem(m)); }
+            });
+            renderMovieCards(merged.slice(0, ITEMS_PER_PAGE));
           });
-          if (tv.cat === "home" && !tv.searchQuery && tv.page === 1 && items.length) {
+          return;
+        }
+
+        // NguonC explicit mode OR KKPhim Primary -> Automatic NguonC Fallback -> D1 Fallback!
+        var fetchPrimary = tv.filter.provider === "nguonc"
+          ? fetchCatalogCached("nguonc", buildNcQueryPath(), 900000).then(function (d) { return (d.items || []).slice(0, ITEMS_PER_PAGE).map(mapNcItem); })
+          : fetchCatalogCached("kkphim", buildKkQueryPath(), 900000).then(function (d) {
+              var arr = (d.items || (d.data && d.data.items) || []).slice(0, ITEMS_PER_PAGE);
+              if (!arr.length && countActiveFilters(tv.filter) === 0) throw new Error("Empty KKPhim");
+              return arr.map(mapKkItem);
+            }).catch(function () {
+              // Seamless automatic fallback to NguonC if KKPhim fails!
+              return fetchCatalogCached("nguonc", buildNcQueryPath(), 900000).then(function (d2) {
+                return (d2.items || []).slice(0, ITEMS_PER_PAGE).map(mapNcItem);
+              });
+            });
+
+        fetchPrimary.then(function (items) {
+          if (tv.cat === "home" && tv.page === 1 && countActiveFilters(tv.filter) === 0 && items.length) {
             setSpotlight(items[0]);
           } else {
             setSpotlight(null);
@@ -2356,12 +3154,13 @@
           }
         }).catch(function () {
           setSpotlight(null);
-          grid.innerHTML = '<div style="grid-column:1/-1;padding:36px 0;text-align:center;color:var(--muted);">Mạng TV đang tải chậm — Hãy bấm chọn danh mục khác hoặc quét QR chiếu từ điện thoại!</div>';
+          grid.innerHTML = '<div style="grid-column:1/-1;padding:36px 0;text-align:center;color:var(--muted);">Mạng WiFi trên TV đang yếu — Hãy kiểm tra kết nối hoặc bấm chọn lại danh mục!</div>';
         });
       }
 
-      /* ---------- 2D GEOMETRIC SPATIAL D-PAD NAVIGATION ENGINE ---------- */
+      /* ---------- THROTTLED ZERO-JANK 2D SPATIAL D-PAD ENGINE ---------- */
       function getCurrentFocusScope() {
+        if (isFilterOpen()) return "#tv-filter-backdrop";
         var modal = getActiveModalId();
         if (modal) return "#tv-" + modal + "-modal";
         if (!byId("tv-player-screen").classList.contains("hidden")) {
@@ -2375,13 +3174,17 @@
       function focusFirstInLobby() {
         var target = (!byId("tv-spotlight").classList.contains("hidden") && byId("tv-spot-play"))
           || byId("tv-movies-grid").querySelector(".tv-focusable")
-          || document.querySelector("#tv-lobby .tv-focusable");
+          || byId("btn-hamburger-filter");
         if (target) {
           try { target.focus(); } catch (e) {}
         }
       }
 
       function moveSpatialFocus(dir) {
+        var now = Date.now();
+        if (now - lastDpadMs < 65) return; // Prevents key-repeat queue lag on slow Android projectors!
+        lastDpadMs = now;
+
         var scope = getCurrentFocusScope();
         var list = Array.prototype.slice.call(document.querySelectorAll(scope + " .tv-focusable"))
           .filter(function (el) { return !el.disabled && el.offsetParent !== null; });
@@ -2410,21 +3213,11 @@
 
           var primary = 0;
           var cross = 0;
-          if (dir === "right") {
-            if (dx <= 6) continue;
-            primary = dx; cross = Math.abs(dy);
-          } else if (dir === "left") {
-            if (dx >= -6) continue;
-            primary = -dx; cross = Math.abs(dy);
-          } else if (dir === "down") {
-            if (dy <= 6) continue;
-            primary = dy; cross = Math.abs(dx);
-          } else if (dir === "up") {
-            if (dy >= -6) continue;
-            primary = -dy; cross = Math.abs(dx);
-          }
+          if (dir === "right") { if (dx <= 6) continue; primary = dx; cross = Math.abs(dy); }
+          else if (dir === "left") { if (dx >= -6) continue; primary = -dx; cross = Math.abs(dy); }
+          else if (dir === "down") { if (dy <= 6) continue; primary = dy; cross = Math.abs(dx); }
+          else if (dir === "up") { if (dy >= -6) continue; primary = -dy; cross = Math.abs(dx); }
 
-          // Prefer aligned column/row elements (true 2D TV grid navigation)
           var score = primary + cross * 2.4;
           if (score < bestScore) {
             bestScore = score;
@@ -2433,8 +3226,16 @@
         }
 
         if (best) {
-          best.focus();
-          try { best.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" }); } catch (e) {}
+          best.focus({ preventScroll: true });
+          // Instant zero-jank scroll calculation (avoids 60fps smooth-scroll CPU spikes on weak GPUs!)
+          var br = best.getBoundingClientRect();
+          var vh = window.innerHeight || 720;
+          if (scope === "#tv-lobby") {
+            if (br.bottom > vh - 48) window.scrollBy(0, br.bottom - vh + 90);
+            else if (br.top < 24) window.scrollBy(0, br.top - 60);
+          } else {
+            try { best.scrollIntoView({ block: "nearest" }); } catch (e) {}
+          }
         }
       }
 
@@ -2446,19 +3247,20 @@
             var parsed = JSON.parse(window.VNPFNative.getAppInfo());
             info.isApk = true;
             info.versionCode = Number(parsed.versionCode || 0);
-            info.versionName = String(parsed.versionName || "2.0.0");
+            info.versionName = String(parsed.versionName || "2.1.0");
             info.hasNativeUpdater = typeof window.VNPFNative.startApkUpdate === "function";
           } else if (/VNPunchFlixTV/i.test(navigator.userAgent || "")) {
             info.isApk = true;
             var qp = new URLSearchParams(location.search);
             info.versionCode = Number(qp.get("vc") || 1);
-            info.versionName = qp.get("v") || "1.0.0";
+            info.versionName = String(qp.get("v") || "1.0.0");
           }
         } catch (e) {}
         tv.nativeInfo = info;
         var devEl = byId("tv-device-label");
         if (devEl) {
-          devEl.textContent = detectTvName() + (info.isApk ? (" · APK v" + info.versionName) : " · Web Smart TV") + " · Tự Động Cập Nhật";
+          devEl.textContent = detectTvName() + (info.isApk ? (" · APK v" + info.versionName) : "") +
+            (tv.prefs.liteMode ? " · ⚡ Chế Độ Siêu Mượt" : " · Lưu Đệm Trên TV");
         }
         return info;
       }
@@ -2467,21 +3269,19 @@
         var info = tv.nativeInfo || readNativeInfo();
         var el = byId("tv-version-info");
         if (!el) return;
-        var latestTxt = tv.latestUpdate ? (" · Bản mới nhất: v" + tv.latestUpdate.versionName) : "";
-        el.textContent = (info.isApk ? ("App APK: v" + info.versionName + " (Build " + info.versionCode + ")") : "Chế độ Trình duyệt Smart TV") +
+        var latestTxt = tv.latestUpdate ? (" · Mới nhất: v" + tv.latestUpdate.versionName) : "";
+        el.textContent = (info.isApk ? ("App APK: v" + info.versionName + " (Build " + info.versionCode + ")") : "Trình duyệt Smart TV") +
           " · Giao diện OTA: v" + TV_UI_VERSION + latestTxt;
       }
 
       function checkForUpdates(manual) {
         var info = tv.nativeInfo || readNativeInfo();
-        if (manual) showHud("🔍 Đang kiểm tra bản cập nhật mới...");
-        fetch("/api/v1/tv-update?t=" + Date.now(), { cache: "no-store" })
-          .then(function (r) { return r.json(); })
+        if (manual) showHud("🔍 Đang kiểm tra bản cập nhật...");
+        fetchWithTimeout("/api/v1/tv-update?t=" + Date.now(), 6000)
           .then(function (data) {
             if (!data || !data.ok) return;
             tv.latestUpdate = data;
             refreshVersionInfoUi();
-
             var needApkUpdate = info.isApk && Number(data.versionCode || 0) > Number(info.versionCode || 0);
             var needOtaUpdate = data.uiVersion && data.uiVersion !== TV_UI_VERSION;
 
@@ -2491,8 +3291,8 @@
             } else if (needOtaUpdate) {
               byId("tv-update-badge").classList.remove("hidden");
               if (manual) {
-                showHud("🔄 Đã tìm thấy giao diện mới v" + data.uiVersion + " — Đang tự nạp!");
-                setTimeout(forceOtaRefresh, 1200);
+                showHud("🔄 Đang nạp giao diện mới v" + data.uiVersion + "...");
+                setTimeout(forceOtaRefresh, 900);
               }
             } else if (manual) {
               showHud("✅ Bạn đang dùng bản mới nhất (v" + (info.isApk ? info.versionName : TV_UI_VERSION) + ")!");
@@ -2506,58 +3306,61 @@
 
       function showUpdateDialog(data, info) {
         byId("update-ver-banner").textContent = "VNPunchFlix TV v" + data.versionName +
-          " (Hiện tại: v" + info.versionName + " · " + Math.round((data.sizeBytes || 35000) / 1024) + " KB)";
-        var list = Array.isArray(data.changelog) ? data.changelog : ["Cải thiện tốc độ, độ ổn định và giao diện Smart TV."];
+          " (Hiện tại: v" + info.versionName + " · " + Math.round((data.sizeBytes || 34000) / 1024) + " KB)";
+        var list = Array.isArray(data.changelog) ? data.changelog : ["Tối ưu siêu mượt và bảo mật."];
         byId("update-changelog").innerHTML = list.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("");
         byId("update-progress-wrap").classList.add("hidden");
         var btn = byId("btn-start-update");
-        if (info.hasNativeUpdater) {
-          btn.textContent = "⬇️ Cập Nhật Trực Tiếp Ngay";
-          byId("update-hint-note").textContent = "Tải và cài đè trực tiếp ngay trong app — giữ nguyên toàn bộ Lịch sử xem & Yêu thích!";
-        } else {
-          btn.textContent = "⬇️ Tải Bản Nâng Cấp v" + data.versionName;
-          byId("update-hint-note").textContent = "Bản v1.0 cũ cần cài nâng cấp 1 lần duy nhất (hoặc nhập mã Downloader 2385583). Từ bản v2.0 trở đi sẽ tự động cập nhật 1 bấm ngay trong app!";
-        }
+        btn.disabled = false;
+        btn.textContent = info.hasNativeUpdater ? "⬇️ Cập Nhật Trực Tiếp Ngay" : ("⬇️ Tải Bản Nâng Cấp v" + data.versionName);
         openTvModal("update");
       }
 
       window.triggerDirectUpdate = function () {
         var data = tv.latestUpdate;
         var info = tv.nativeInfo || readNativeInfo();
-        if (!data || !data.apkUrl) return;
+        var apkUrl = data ? safeHttpUrl(data.apkUrl) : "";
+        if (!apkUrl) return;
         if (info.hasNativeUpdater && window.VNPFNative && typeof window.VNPFNative.startApkUpdate === "function") {
           byId("update-progress-wrap").classList.remove("hidden");
-          byId("update-progress-text").textContent = "Đang kết nối máy chủ Cloudflare Edge...";
+          byId("update-progress-text").textContent = "Đang kết nối tải bản cập nhật...";
           byId("update-progress-fill").style.width = "8%";
           byId("btn-start-update").disabled = true;
           try {
-            window.VNPFNative.startApkUpdate(data.apkUrl, data.sha256 || "", data.versionName || "2.0.0");
+            // Supports both v2.0 (3-arg) and hardened v2.1+ (4-arg with cryptographic bridgeToken!)
+            if (bridgeToken && typeof window.VNPFNative.startApkUpdateAuth === "function") {
+              window.VNPFNative.startApkUpdateAuth(apkUrl, data.sha256 || "", data.versionName || "2.1.0", bridgeToken);
+            } else {
+              window.VNPFNative.startApkUpdate(apkUrl, data.sha256 || "", data.versionName || "2.1.0");
+            }
           } catch (e) {
             window.__vnpfUpdateError("Lỗi khởi động bộ cập nhật: " + e.message);
           }
         } else {
-          location.href = data.apkUrl;
+          location.href = apkUrl;
         }
       };
 
       window.__vnpfUpdateProgress = function (pct, msg) {
         byId("update-progress-wrap").classList.remove("hidden");
         byId("update-progress-fill").style.width = Math.max(0, Math.min(100, Number(pct) || 0)) + "%";
-        byId("update-progress-text").textContent = msg || ("Đang tải bản cập nhật... " + pct + "%");
-        if (Number(pct) >= 100) {
-          byId("btn-start-update").disabled = false;
-        }
+        byId("update-progress-text").textContent = String(msg || ("Đang tải... " + pct + "%"));
+        if (Number(pct) >= 100) byId("btn-start-update").disabled = false;
       };
 
       window.__vnpfUpdateError = function (msg) {
         byId("btn-start-update").disabled = false;
-        byId("update-progress-text").textContent = "⚠️ " + (msg || "Tải cập nhật thất bại, hãy thử lại!");
-        showHud("⚠️ " + (msg || "Lỗi cập nhật"));
+        byId("update-progress-text").textContent = "⚠️ " + String(msg || "Tải cập nhật thất bại!");
+        showHud("⚠️ " + String(msg || "Lỗi cập nhật"));
       };
 
       function forceOtaRefresh() {
         showHud("🔄 Đang nạp phiên bản giao diện mới nhất...");
         try {
+          if (bridgeToken && window.VNPFNative && typeof window.VNPFNative.clearCacheAndReloadAuth === "function") {
+            window.VNPFNative.clearCacheAndReloadAuth(bridgeToken);
+            return;
+          }
           if (window.VNPFNative && typeof window.VNPFNative.clearCacheAndReload === "function") {
             window.VNPFNative.clearCacheAndReload();
             return;
@@ -2567,8 +3370,9 @@
       }
       window.forceOtaRefresh = forceOtaRefresh;
 
-      /* ---------- NATIVE ANDROID BACK HOOK & FULL TV REMOTE KEY HANDLER ---------- */
+      /* ---------- NATIVE BACK HOOK & REMOTE KEYBOARD HANDLER ---------- */
       window.__vnpfTvBack = function () {
+        if (isFilterOpen()) { closeFilterDrawer(); return true; }
         var modal = getActiveModalId();
         if (modal) { closeTvModal(modal); return true; }
         var drawer = byId("tv-ep-drawer");
@@ -2585,8 +3389,8 @@
           tvExitPlayer();
           return true;
         }
-        if (tv.searchQuery || tv.cat !== "home") {
-          switchTvCategory("home", 1);
+        if (tv.searchQuery || countActiveFilters(tv.filter) > 0 || tv.cat !== "home") {
+          window.resetSmartFilter(true);
           focusFirstInLobby();
           return true;
         }
@@ -2596,8 +3400,10 @@
       window.__vnpfOpenSettings = function () {
         if (!byId("tv-player-screen").classList.contains("hidden")) {
           toggleTvEpDrawer(true);
+        } else if (isFilterOpen()) {
+          closeFilterDrawer();
         } else {
-          openTvModal("settings");
+          openFilterDrawer();
         }
       };
 
@@ -2611,12 +3417,11 @@
         }
 
         if (key === "Escape" || key === "Backspace" || key === "BrowserBack") {
-          if (window.__vnpfTvBack()) { e.preventDefault(); }
+          if (window.__vnpfTvBack()) e.preventDefault();
           return;
         }
 
-        var modal = getActiveModalId();
-        if (modal) {
+        if (isFilterOpen() || getActiveModalId()) {
           if (key === "ArrowRight") { e.preventDefault(); moveSpatialFocus("right"); }
           else if (key === "ArrowLeft") { e.preventDefault(); moveSpatialFocus("left"); }
           else if (key === "ArrowDown") { e.preventDefault(); moveSpatialFocus("down"); }
@@ -2630,9 +3435,7 @@
 
         if (inPlayer && !drawerOpen && !autoOpen) {
           var osdHidden = byId("tv-osd").classList.contains("osd-hidden");
-          if (key === "MediaPlayPause" || key === " ") {
-            e.preventDefault(); handleTvRemoteCmd("toggle_play"); return;
-          }
+          if (key === "MediaPlayPause" || key === " ") { e.preventDefault(); handleTvRemoteCmd("toggle_play"); return; }
           if (key === "MediaFastForward") { e.preventDefault(); handleTvRemoteCmd("seek_rel", 15); return; }
           if (key === "MediaRewind") { e.preventDefault(); handleTvRemoteCmd("seek_rel", -15); return; }
           if (key === "MediaTrackNext") { e.preventDefault(); handleTvRemoteCmd("ep_next"); return; }
@@ -2669,21 +3472,32 @@
         if (!byId("tv-player-screen").classList.contains("hidden")) showPlayerOsd(false);
       });
 
-      /* ---------- BOOT SMART TV APP v2.0 ---------- */
+      /* ---------- BOOT SMART TV v2.1 ENGINE ---------- */
       loadPrefs();
       readNativeInfo();
+      initQuickSearchChips();
       updateClock();
-      setInterval(updateClock, 15000);
+      setInterval(updateClock, 20000);
       bindVideoEvents();
       updateFavCountUi();
+      updateCacheStatUi();
       tv.code = getOrInitCode(false);
       renderPairingHeader();
-      connectTvWs();
+
+      // Only auto-open WebSocket if explicit ?code= pairing param was passed! Otherwise 0 idle VPS connections!
+      try {
+        if (new URLSearchParams(location.search).get("code")) {
+          tv.wsWanted = true;
+          connectTvWs();
+        }
+      } catch (e) {}
+
+      syncFilterMetadataInBackground();
       loadTvCatalogGrid();
-      tv.statusTimer = setInterval(sendTvStatus, 2500);
+      tv.statusTimer = setInterval(function () { sendTvStatus(false); }, 4000);
       tv.saveTimer = setInterval(function () {
         if (!byId("tv-player-screen").classList.contains("hidden")) saveWatchProgress();
-      }, 6000);
+      }, 8000);
       setTimeout(function () { checkForUpdates(false); }, 3500);
     })();
   </script>

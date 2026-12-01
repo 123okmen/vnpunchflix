@@ -14,9 +14,9 @@ rm -rf "$WORK/build"
 mkdir -p "$WORK/build/gen" "$WORK/build/obj" "$WORK/build/res_compiled" "$WORK/build/dex" "$WORK/build/out"
 cd "$WORK"
 
-APP_VERSION_CODE="${APP_VERSION_CODE:-2}"
-APP_VERSION_NAME="${APP_VERSION_NAME:-2.0.0}"
-APK_OUT_NAME="VNPunchFlix-TV-v2.0.apk"
+APP_VERSION_CODE="${APP_VERSION_CODE:-3}"
+APP_VERSION_NAME="${APP_VERSION_NAME:-2.1.0}"
+APK_OUT_NAME="VNPunchFlix-TV-v2.1.apk"
 
 # 1. Generate TV Banner (320x180) & Launcher Icon (192x192)
 python3 generate_tv_assets.py

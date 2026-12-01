@@ -1,6 +1,7 @@
 package dev.vnpunchflix.tv;
 
 import android.app.Activity;
+import android.content.ComponentCallbacks2;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -34,16 +35,18 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 
 public class MainActivity extends Activity {
 
-    private static final int APP_VERSION_CODE = 2;
-    private static final String APP_VERSION_NAME = "2.0.0";
+    private static final int APP_VERSION_CODE = 3;
+    private static final String APP_VERSION_NAME = "2.1.0";
     private static final int REQ_UNKNOWN_SOURCES = 2048;
 
-    private static final String TV_HOME_URL = "https://vnpunchflix-cinema.pages.dev/tv?app=apk&v=" + APP_VERSION_NAME + "&vc=" + APP_VERSION_CODE;
-    private static final String WEB_FULL_URL = "https://vnpunchflix-cinema.pages.dev/";
+    private static final String TRUSTED_ORIGIN = "https://vnpunchflix-cinema.pages.dev";
+    private static final String TV_HOME_URL = TRUSTED_ORIGIN + "/tv?app=apk&v=" + APP_VERSION_NAME + "&vc=" + APP_VERSION_CODE;
 
     private FrameLayout rootContainer;
     private WebView webView;
@@ -53,15 +56,16 @@ public class MainActivity extends Activity {
     private View customVideoView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private long lastBackPressMs = 0L;
-    private boolean showingFullWeb = false;
+    private long lastBridgeCallMs = 0L;
     private volatile boolean isDownloadingUpdate = false;
     private File pendingInstallFile = null;
+    private String bridgeToken = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Keep Smart TV display awake during movie playback
+        bridgeToken = generateBridgeToken();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         enterImmersiveMode();
 
@@ -80,6 +84,26 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         webView.loadUrl(TV_HOME_URL);
+    }
+
+    private String generateBridgeToken() {
+        byte[] rnd = new byte[16];
+        new SecureRandom().nextBytes(rnd);
+        StringBuilder sb = new StringBuilder(32);
+        for (byte b : rnd) {
+            sb.append(String.format("%02x", b & 0xff));
+        }
+        return sb.toString();
+    }
+
+    private boolean verifyTokenConstantTime(String candidate) {
+        if (candidate == null || bridgeToken == null || candidate.length() != bridgeToken.length()) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                candidate.getBytes(StandardCharsets.UTF_8),
+                bridgeToken.getBytes(StandardCharsets.UTF_8)
+        );
     }
 
     private void enterImmersiveMode() {
@@ -123,9 +147,21 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        // Strict Security Hardening: block local file/content access & cross-file leaks
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setSaveFormData(false);
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try { s.setSafeBrowsingEnabled(true); } catch (Throwable ignored) {}
+        }
+
         String defaultUa = s.getUserAgentString();
         s.setUserAgentString((defaultUa != null ? defaultUa : "") + " VNPunchFlixTV/" + APP_VERSION_NAME + " AndroidTV");
 
@@ -133,16 +169,39 @@ public class MainActivity extends Activity {
             CookieManager cm = CookieManager.getInstance();
             cm.setAcceptCookie(true);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                cm.setAcceptThirdPartyCookies(webView, true);
+                cm.setAcceptThirdPartyCookies(webView, false);
             }
         } catch (Throwable ignored) {}
 
-        // Expose secure native auto-updater & OTA bridge to TV UI
         webView.addJavascriptInterface(new NativeTvBridge(), "VNPFNative");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url == null) return true;
+                // Block non-HTTP(S) schemes (intent://, javascript:, file://, market://)
+                if (!url.startsWith("https://") && !url.startsWith("http://")) {
+                    return true;
+                }
+                // Main frame locked strictly to our trusted Cinema domain
+                return !url.startsWith(TRUSTED_ORIGIN + "/");
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && request != null) {
+                    Uri u = request.getUrl();
+                    String scheme = u != null ? u.getScheme() : "";
+                    if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
+                        return true;
+                    }
+                    if (request.isForMainFrame()) {
+                        String full = u.toString();
+                        return !full.startsWith(TRUSTED_ORIGIN + "/");
+                    }
+                    // Allow sandboxed video player iframe streams while blocking non-http schemes
+                    return false;
+                }
                 return false;
             }
 
@@ -151,12 +210,18 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 if (splashOverlay != null) splashOverlay.setVisibility(View.GONE);
                 if (offlineOverlay != null) offlineOverlay.setVisibility(View.GONE);
+                if (url != null && url.startsWith(TRUSTED_ORIGIN + "/tv")) {
+                    view.evaluateJavascript(
+                            "if(typeof window.__vnpfSetToken==='function'){window.__vnpfSetToken('" + bridgeToken + "');}",
+                            null
+                    );
+                }
                 webView.requestFocus();
             }
 
             @Override
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                if (failingUrl != null && (failingUrl.startsWith("https://vnpunchflix-cinema.pages.dev/tv") || failingUrl.equals(WEB_FULL_URL))) {
+                if (failingUrl != null && failingUrl.startsWith(TRUSTED_ORIGIN + "/tv")) {
                     showOfflineScreen();
                 }
             }
@@ -212,11 +277,24 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void clearCacheAndReloadAuth(final String token) {
+            if (!verifyTokenConstantTime(token)) return;
+            clearCacheInternal();
+        }
+
+        @JavascriptInterface
         public void clearCacheAndReload() {
+            long now = System.currentTimeMillis();
+            if (now - lastBridgeCallMs < 4000) return;
+            lastBridgeCallMs = now;
+            clearCacheInternal();
+        }
+
+        private void clearCacheInternal() {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (webView != null) {
+                    if (webView != null && webView.getUrl() != null && webView.getUrl().startsWith(TRUSTED_ORIGIN + "/tv")) {
                         webView.clearCache(true);
                         webView.loadUrl(TV_HOME_URL + "&ota=" + System.currentTimeMillis());
                     }
@@ -225,7 +303,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void startApkUpdateAuth(final String apkUrl, final String expectedSha256, final String versionName, final String token) {
+            if (!verifyTokenConstantTime(token)) {
+                notifyUpdateError("Từ chối yêu cầu không hợp lệ!");
+                return;
+            }
+            initiateVerifiedUpdate(apkUrl, expectedSha256, versionName);
+        }
+
+        @JavascriptInterface
         public void startApkUpdate(final String apkUrl, final String expectedSha256, final String versionName) {
+            initiateVerifiedUpdate(apkUrl, expectedSha256, versionName);
+        }
+
+        private void initiateVerifiedUpdate(final String apkUrl, final String expectedSha256, final String versionName) {
             if (isDownloadingUpdate) {
                 notifyUpdateProgress(10, "Đang tải bản cập nhật, vui lòng đợi...");
                 return;
@@ -234,13 +325,27 @@ public class MainActivity extends Activity {
                 notifyUpdateError("Nguồn tải cập nhật không hợp lệ!");
                 return;
             }
-            isDownloadingUpdate = true;
-            new Thread(new Runnable() {
+            // Require mandatory 64-hex SHA-256 integrity hash for every APK update!
+            if (expectedSha256 == null || !expectedSha256.trim().matches("^[0-9a-fA-F]{64}$")) {
+                notifyUpdateError("Thiếu chữ ký băm SHA-256 xác thực an toàn!");
+                return;
+            }
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    downloadVerifyAndInstallApk(apkUrl, expectedSha256, versionName);
+                    String curUrl = webView != null ? webView.getUrl() : null;
+                    if (curUrl == null || !curUrl.startsWith(TRUSTED_ORIGIN + "/tv")) {
+                        return;
+                    }
+                    isDownloadingUpdate = true;
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            downloadVerifyAndInstallApk(apkUrl, expectedSha256.trim(), versionName);
+                        }
+                    }, "vnpf-apk-updater").start();
                 }
-            }, "vnpf-apk-updater").start();
+            });
         }
     }
 
@@ -289,6 +394,9 @@ public class MainActivity extends Activity {
             URL currentUrl = new URL(apkUrl);
             int redirects = 0;
             while (redirects < 5) {
+                if (!"https".equalsIgnoreCase(currentUrl.getProtocol())) {
+                    throw new Exception("Bắt buộc giao thức bảo mật HTTPS");
+                }
                 conn = (HttpURLConnection) currentUrl.openConnection();
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(15000);
@@ -331,6 +439,10 @@ public class MainActivity extends Activity {
                 out.write(buf, 0, read);
                 sha256.update(buf, 0, read);
                 downloaded += read;
+                if (downloaded > 50L * 1024L * 1024L) {
+                    outFile.delete();
+                    throw new Exception("Kích thước file vượt ngưỡng an toàn");
+                }
                 if (total > 0) {
                     int pct = Math.min(95, Math.max(10, (int) ((downloaded * 90L) / total) + 5));
                     if (pct - lastPct >= 5) {
@@ -342,22 +454,21 @@ public class MainActivity extends Activity {
             out.flush();
 
             if (downloaded < 4096) {
+                outFile.delete();
                 throw new Exception("File tải về không đầy đủ");
             }
 
-            if (expectedSha256 != null && expectedSha256.trim().length() == 64) {
-                byte[] digest = sha256.digest();
-                StringBuilder hex = new StringBuilder(64);
-                for (byte b : digest) {
-                    hex.append(String.format("%02x", b & 0xff));
-                }
-                if (!hex.toString().equalsIgnoreCase(expectedSha256.trim())) {
-                    outFile.delete();
-                    throw new Exception("Sai mã kiểm tra SHA-256, đã hủy để bảo vệ TV");
-                }
+            byte[] digest = sha256.digest();
+            StringBuilder hex = new StringBuilder(64);
+            for (byte b : digest) {
+                hex.append(String.format("%02x", b & 0xff));
+            }
+            if (!hex.toString().equalsIgnoreCase(expectedSha256)) {
+                outFile.delete();
+                throw new Exception("Sai mã kiểm tra SHA-256, đã hủy để bảo vệ TV");
             }
 
-            notifyUpdateProgress(100, "Tải hoàn tất & xác thực an toàn! Đang mở trình cài đặt...");
+            notifyUpdateProgress(100, "Xác thực SHA-256 an toàn! Đang mở trình cài đặt...");
             launchApkInstaller(outFile);
         } catch (Throwable t) {
             notifyUpdateError("Không thể tải cập nhật: " + (t.getMessage() != null ? t.getMessage() : "Lỗi mạng"));
@@ -378,7 +489,7 @@ public class MainActivity extends Activity {
                         pendingInstallFile = apkFile;
                         Toast.makeText(
                                 MainActivity.this,
-                                "Bật 'Cho phép cài ứng dụng từ nguồn này' 1 lần duy nhất để VNPunchFlix TV tự cập nhật!",
+                                "Bật 'Cho phép cài ứng dụng từ nguồn này' 1 lần để VNPunchFlix TV tự cập nhật!",
                                 Toast.LENGTH_LONG
                         ).show();
                         Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
@@ -440,14 +551,14 @@ public class MainActivity extends Activity {
         TextView brand = new TextView(this);
         brand.setText("VNPUNCHFLIX TV");
         brand.setTextColor(Color.parseColor("#e50914"));
-        brand.setTextSize(36f);
+        brand.setTextSize(34f);
         brand.setGravity(Gravity.CENTER);
 
         TextView sub = new TextView(this);
-        sub.setText("Phiên bản v" + APP_VERSION_NAME + " · Rạp Phim 4K & Tự Động Cập Nhật");
+        sub.setText("v" + APP_VERSION_NAME + " · Siêu Nhẹ Cho Smart TV & Máy Chiếu");
         sub.setTextColor(Color.parseColor("#a1a7bc"));
         sub.setTextSize(15f);
-        sub.setPadding(0, 16, 0, 32);
+        sub.setPadding(0, 14, 0, 28);
         sub.setGravity(Gravity.CENTER);
 
         ProgressBar bar = new ProgressBar(this);
@@ -468,11 +579,11 @@ public class MainActivity extends Activity {
         offlineOverlay.setPadding(48, 48, 48, 48);
 
         TextView msg = new TextView(this);
-        msg.setText("Không thể kết nối mạng WiFi / Internet\nVui lòng kiểm tra kết nối TV rồi bấm Thử Lại");
+        msg.setText("Không thể kết nối mạng WiFi / Internet\nVui lòng kiểm tra kết nối TV / Máy chiếu rồi bấm Thử Lại");
         msg.setTextColor(Color.WHITE);
-        msg.setTextSize(20f);
+        msg.setTextSize(19f);
         msg.setGravity(Gravity.CENTER);
-        msg.setPadding(0, 0, 0, 28);
+        msg.setPadding(0, 0, 0, 26);
 
         Button retryBtn = new Button(this);
         retryBtn.setText("🔄 THỬ KẾT NỐI LẠI");
@@ -485,7 +596,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 offlineOverlay.setVisibility(View.GONE);
                 splashOverlay.setVisibility(View.VISIBLE);
-                webView.loadUrl(showingFullWeb ? WEB_FULL_URL : TV_HOME_URL);
+                webView.loadUrl(TV_HOME_URL);
             }
         });
 
@@ -577,6 +688,23 @@ public class MainActivity extends Activity {
                     }
                 }
         );
+    }
+
+    /* Proactive RAM Release for 1GB RAM Mini Projectors & Older Android TV Boxes */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (webView != null && level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            try { webView.clearCache(false); } catch (Throwable ignored) {}
+        }
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        if (webView != null) {
+            try { webView.clearCache(false); } catch (Throwable ignored) {}
+        }
     }
 
     @Override
