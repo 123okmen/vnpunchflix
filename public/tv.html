@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VNPunchFlix Smart TV — Kết Nối Chiếu Phim Mọi Dòng TV (WiFi &amp; Mã QR)</title>
-  <meta name="description" content="Chế độ màn hình lớn 10-Foot cho mọi dòng Smart TV (Samsung, LG, Sony, TCL, Xiaomi, Casper, Apple TV, TV Box). Quét QR hoặc nhập mã 6 ký tự từ điện thoại để chiếu phim ngay!" />
+  <title>VNPunchFlix Smart TV — Ứng Dụng Xem Phim 4K &amp; Full HD Cho Mọi Dòng TV</title>
+  <meta name="description" content="Giao diện màn hình lớn 10-Foot cho Android TV, Google TV, Fire TV, Samsung, LG, Sony, TCL, Xiaomi, Casper. Điều khiển Remote D-Pad đầy đủ + Ghép đôi điện thoại bằng Mã QR!" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <style>
     :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.22) transparent; }
     html, body {
       margin: 0; padding: 0;
       background: #06070c;
@@ -21,107 +21,109 @@
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       overflow-x: hidden;
     }
-    /* High-visibility 10-Foot TV Focus Ring for D-Pad / Bluetooth Remote */
+    /* High-contrast 10-Foot TV Focus Ring for IR/Bluetooth/D-Pad Remotes */
     .tv-focusable:focus, .tv-focusable.tv-focused {
       outline: 3px solid #e50914 !important;
       outline-offset: 3px;
       transform: scale(1.04);
-      box-shadow: 0 0 32px rgba(229, 9, 20, 0.55);
-      z-index: 20;
+      box-shadow: 0 0 32px rgba(229, 9, 20, 0.65);
+      z-index: 25;
     }
-    .tv-card {
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-    #tv-hud-toast {
-      transition: opacity 0.25s ease, transform 0.25s ease;
-    }
+    .tv-card { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+    #tv-hud-toast { transition: opacity 0.22s ease, transform 0.22s ease; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ==================== STANDBY / PAIRING SCREEN (10-FOOT TV UI) ==================== -->
-  <div id="tv-lobby" class="flex-1 flex flex-col max-w-7xl mx-auto w-full px-6 py-6 gap-6">
-    <!-- Top Bar -->
-    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+  <!-- ==================== MAIN 10-FOOT SMART TV APP ==================== -->
+  <div id="tv-lobby" class="flex-1 flex flex-col max-w-[1600px] mx-auto w-full px-5 sm:px-8 py-5 gap-5">
+    <!-- Top TV Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
       <div class="flex items-center gap-3">
         <span class="w-11 h-11 rounded-2xl bg-[#e50914] flex items-center justify-center text-white text-xl shadow-lg shadow-red-600/35">
           <i class="fa-solid fa-tv"></i>
         </span>
         <div>
           <div class="text-2xl font-extrabold tracking-tight">VN<span class="text-[#e50914]">PUNCHFLIX</span> <span class="text-sky-400">TV</span></div>
-          <div class="text-xs text-zinc-400 font-semibold">Tương thích 100% Smart TV: Samsung · LG · Sony · TCL · Xiaomi · Casper · Android TV · TV Box</div>
+          <div class="text-[11px] text-zinc-400 font-semibold">Android TV · Google TV · Fire TV · Samsung · LG · Sony · TCL · Xiaomi · Casper</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
         <div id="tv-conn-pill" class="px-3.5 py-2 rounded-full bg-zinc-900 border border-white/10 text-xs font-extrabold flex items-center gap-2">
           <span id="tv-conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
           <span id="tv-conn-text">Đang kết nối máy chủ TV...</span>
         </div>
-        <button type="button" onclick="regenTvCode()" class="tv-focusable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs font-extrabold">
-          <i class="fa-solid fa-rotate mr-1.5"></i>Đổi Mã TV
+        <button type="button" onclick="toggleTvPairingPanel()" class="tv-focusable px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold flex items-center gap-1.5">
+          <i class="fa-solid fa-qrcode"></i><span>Mã TV: <code id="tv-hdr-code">TV----</code></span>
         </button>
-        <a href="/" class="tv-focusable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs font-bold text-zinc-300">
-          ← Web Chính
-        </a>
+        <button type="button" onclick="regenTvCode()" class="tv-focusable px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs font-bold">
+          <i class="fa-solid fa-rotate mr-1"></i>Đổi Mã
+        </button>
       </div>
     </header>
 
-    <!-- Main Pairing Hero -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-gradient-to-br from-[#121320] via-[#151125] to-[#0f1320] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl">
-      <div class="lg:col-span-7 space-y-5">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
-          <i class="fa-solid fa-wifi"></i> Kết Nối WiFi / 4G Không Cần Cùng Mạng · Điều Khiển Bằng Điện Thoại
-        </div>
-        <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight">Chiếu Phim Từ Điện Thoại Lên TV Này Trong 3 Giây</h1>
-        <ol class="space-y-2.5 text-sm sm:text-base text-zinc-300">
-          <li class="flex items-start gap-3">
-            <span class="w-6 h-6 rounded-full bg-[#e50914] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
-            <span>Mở phim bất kỳ trên <strong class="text-white">vnpunchflix-cinema.pages.dev</strong> bằng điện thoại hoặc máy tính.</span>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="w-6 h-6 rounded-full bg-[#e50914] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
-            <span>Bấm nút <strong class="text-sky-300">📺 Chiếu Lên TV</strong> và nhập mã 6 ký tự bên dưới (hoặc lấy camera điện thoại quét mã QR bên phải).</span>
-          </li>
-          <li class="flex items-start gap-3">
-            <span class="w-6 h-6 rounded-full bg-[#e50914] text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
-            <span>TV sẽ tự phát Full HD ngay lập tức — dùng điện thoại làm <strong class="text-emerald-300">Remote Không Dây</strong> (Phát/Tạm dừng, Tua, Đổi tập, Âm lượng)!</span>
-          </li>
-        </ol>
+    <!-- Smart TV Category Navigation + Search Bar (100% D-Pad Friendly) -->
+    <nav class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2" id="tv-cat-tabs">
+        <button type="button" data-cat="phim-moi-cap-nhat" onclick="switchTvCategory('phim-moi-cap-nhat', 1)" class="tv-focusable tv-cat-btn px-4 py-2.5 rounded-xl bg-[#e50914] text-white text-xs sm:text-sm font-extrabold">🔥 Phim Mới</button>
+        <button type="button" data-cat="phim-bo" onclick="switchTvCategory('phim-bo', 1)" class="tv-focusable tv-cat-btn px-4 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 text-xs sm:text-sm font-extrabold">📺 Phim Bộ</button>
+        <button type="button" data-cat="phim-le" onclick="switchTvCategory('phim-le', 1)" class="tv-focusable tv-cat-btn px-4 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 text-xs sm:text-sm font-extrabold">🎬 Phim Lẻ</button>
+        <button type="button" data-cat="hoat-hinh" onclick="switchTvCategory('hoat-hinh', 1)" class="tv-focusable tv-cat-btn px-4 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 text-xs sm:text-sm font-extrabold">🎌 Hoạt Hình</button>
+        <button type="button" data-cat="phim-thuyet-minh" onclick="switchTvCategory('phim-thuyet-minh', 1)" class="tv-focusable tv-cat-btn px-4 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 text-xs sm:text-sm font-extrabold">🎙️ Thuyết Minh</button>
+        <button type="button" data-cat="tv-shows" onclick="switchTvCategory('tv-shows', 1)" class="tv-focusable tv-cat-btn px-4 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 text-xs sm:text-sm font-extrabold">🌟 TV Shows</button>
+      </div>
 
-        <!-- Giant TV Pair Code -->
-        <div class="flex flex-wrap items-center gap-4 pt-2">
-          <div class="bg-black/70 border-2 border-[#e50914]/70 rounded-2xl px-6 py-4 shadow-xl">
-            <div class="text-[11px] font-extrabold text-zinc-400 uppercase tracking-widest mb-1">MÃ KẾT NỐI SMART TV</div>
-            <div id="tv-pair-code" class="text-4xl sm:text-5xl font-mono font-extrabold tracking-[0.22em] text-white select-all">TV----</div>
+      <form onsubmit="submitTvSearch(event)" class="flex items-center gap-2 w-full sm:w-auto sm:min-w-[300px]">
+        <input id="tv-search-input" type="search" placeholder="Tìm tên phim trên TV..." class="tv-focusable flex-1 bg-zinc-900 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white outline-none" />
+        <button type="submit" class="tv-focusable px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-[#e50914] text-white text-xs font-extrabold">
+          <i class="fa-solid fa-magnifying-glass"></i> Tìm
+        </button>
+      </form>
+    </nav>
+
+    <!-- Collapsible Phone-to-TV Pairing Banner (Always visible by default so QR & 6-digit Code are instant!) -->
+    <section id="tv-pairing-hero" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center bg-gradient-to-br from-[#121320] via-[#151125] to-[#0f1320] border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl">
+      <div class="lg:col-span-8 space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+          <i class="fa-solid fa-wifi"></i> Điều Khiển Bằng Remote TV (← ↑ ↓ → OK) Hoặc Quét QR Chiếu Từ Điện Thoại
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Chọn Phim Ngay Bên Dưới Hoặc Quét QR Điều Khiển Từ Điện Thoại</h1>
+        <div class="flex flex-wrap items-center gap-4 pt-1">
+          <div class="bg-black/75 border-2 border-[#e50914]/70 rounded-2xl px-5 py-3 shadow-xl">
+            <div class="text-[10px] font-extrabold text-zinc-400 uppercase tracking-widest">MÃ KẾT NỐI SMART TV</div>
+            <div id="tv-pair-code" class="text-3xl sm:text-4xl font-mono font-extrabold tracking-[0.22em] text-white select-all">TV----</div>
           </div>
-          <div class="space-y-1.5 text-xs text-zinc-400">
+          <div class="space-y-1.5 text-xs text-zinc-400 max-w-md">
             <div id="tv-controllers-badge" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 font-bold">
-              📱 Chưa có điện thoại kết nối
+              📱 Chưa có điện thoại ghép đôi — Quét QR hoặc bấm chọn phim bằng Remote TV
             </div>
-            <div class="text-[11px] text-zinc-400">🎮 Mẹo: Dùng phím mũi tên <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">← ↑ ↓ →</kbd> + <kbd class="px-1.5 py-0.5 bg-zinc-800 rounded text-zinc-200">OK/Enter</kbd> trên Remote TV / Bluetooth để chọn phim trực tiếp bên dưới.</div>
+            <div id="tv-pair-url" class="text-[11px] font-mono text-sky-300 truncate"></div>
           </div>
         </div>
       </div>
 
-      <!-- Giant QR Code -->
-      <div class="lg:col-span-5 flex flex-col items-center justify-center text-center gap-3">
-        <div class="bg-white p-4 rounded-3xl shadow-2xl border-4 border-white/20">
-          <img id="tv-qr-img" src="" alt="Quét QR kết nối Smart TV" class="w-56 h-56 sm:w-64 sm:h-64 object-contain block" />
+      <div class="lg:col-span-4 flex flex-col items-center justify-center text-center gap-2">
+        <div class="bg-white p-3 rounded-2xl shadow-2xl border-2 border-white/20">
+          <img id="tv-qr-img" src="" alt="Quét QR kết nối Smart TV" class="w-40 h-40 sm:w-44 sm:h-44 object-contain block" />
         </div>
-        <div class="text-xs font-bold text-zinc-300">Quét QR bằng Camera Điện Thoại / Zalo để ghép đôi tức thì</div>
-        <div id="tv-pair-url" class="text-[11px] font-mono text-sky-300 break-all max-w-xs"></div>
+        <div class="text-[11px] font-bold text-zinc-300">Quét QR bằng Điện Thoại để biến máy thành Remote</div>
       </div>
     </section>
 
-    <!-- Direct D-Pad Movie Picker (Watch straight on TV with IR/Bluetooth Remote!) -->
-    <section class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-extrabold flex items-center gap-2.5">
-          <span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>Hoặc Chọn Nhanh Phim Hot Bằng Remote TV (D-Pad / Bluetooth)
+    <!-- Full Smart TV Movie Catalog Grid + Pagination (D-Pad Ready) -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="tv-grid-heading" class="text-lg font-extrabold flex items-center gap-2.5">
+          <span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>Phim Mới Cập Nhật (Full HD)
         </h2>
-        <span class="text-xs text-zinc-400 font-bold">Full HD · Siêu Mượt</span>
+        <div class="flex items-center gap-2">
+          <button id="tv-prev-page" type="button" onclick="changeTvPage(-1)" class="tv-focusable px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-extrabold disabled:opacity-40">← Trang Trước</button>
+          <span id="tv-page-badge" class="px-3 py-2 rounded-xl bg-[#12121b] border border-white/10 text-xs font-extrabold text-amber-300">Trang 1</span>
+          <button id="tv-next-page" type="button" onclick="changeTvPage(1)" class="tv-focusable px-3.5 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold">Trang Sau →</button>
+        </div>
       </div>
+
       <div id="tv-movies-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
         <div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>
         <div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>
@@ -133,27 +135,30 @@
     </section>
   </div>
 
-  <!-- ==================== FULLSCREEN TV THEATER PLAYER ==================== -->
+  <!-- ==================== FULLSCREEN TV THEATER PLAYER + REMOTE EPISODE DRAWER ==================== -->
   <div id="tv-player-screen" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
     <!-- Top Translucent TV Bar (Auto-hides after 5s idle) -->
-    <div id="tv-player-topbar" class="absolute top-0 inset-x-0 z-30 bg-gradient-to-b from-black/90 via-black/55 to-transparent px-6 py-4 flex items-center justify-between gap-4 transition-opacity duration-300">
+    <div id="tv-player-topbar" class="absolute top-0 inset-x-0 z-30 bg-gradient-to-b from-black/95 via-black/60 to-transparent px-6 py-4 flex flex-wrap items-center justify-between gap-3 transition-opacity duration-300">
       <div class="min-w-0">
         <div class="flex items-center gap-2 text-xs font-extrabold text-sky-300">
-          <span class="px-2 py-0.5 rounded bg-[#e50914] text-white">TV LIVE</span>
+          <span class="px-2 py-0.5 rounded bg-[#e50914] text-white">TV FULL HD</span>
           <span>Mã TV: <code id="tv-hud-code" class="text-white"></code></span>
           <span id="tv-hud-ep" class="px-2 py-0.5 rounded bg-white/10 text-emerald-300"></span>
         </div>
         <h2 id="tv-hud-title" class="text-xl sm:text-2xl font-extrabold text-white truncate mt-1">Đang nạp phim...</h2>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" onclick="tvToggleFullscreen()" class="tv-focusable px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold">
-          <i class="fa-solid fa-expand mr-1.5"></i>Toàn Màn Hình
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" onclick="toggleTvEpDrawer()" class="tv-focusable px-3.5 py-2.5 rounded-xl bg-sky-600/85 hover:bg-sky-500 text-white text-xs font-extrabold">
+          <i class="fa-solid fa-list-ol mr-1.5"></i>Chọn Tập / Server
         </button>
-        <button type="button" onclick="tvNextEpisode()" class="tv-focusable px-4 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/15 text-white text-xs font-extrabold">
+        <button type="button" onclick="tvNextEpisode()" class="tv-focusable px-3.5 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/15 text-white text-xs font-extrabold">
           Tập Sau <i class="fa-solid fa-forward-step ml-1"></i>
         </button>
-        <button type="button" onclick="tvExitPlayer()" class="tv-focusable px-4 py-2.5 rounded-xl bg-red-600/85 hover:bg-red-600 text-white text-xs font-extrabold">
-          <i class="fa-solid fa-xmark mr-1"></i>Thoát Phim
+        <button type="button" onclick="tvToggleFullscreen()" class="tv-focusable px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold">
+          <i class="fa-solid fa-expand mr-1"></i>Full
+        </button>
+        <button type="button" onclick="tvExitPlayer()" class="tv-focusable px-3.5 py-2.5 rounded-xl bg-red-600/85 hover:bg-red-600 text-white text-xs font-extrabold">
+          <i class="fa-solid fa-xmark mr-1"></i>Thoát
         </button>
       </div>
     </div>
@@ -163,13 +168,23 @@
       <video id="tv-video" class="w-full h-full object-contain bg-black" controls autoplay playsinline x-webkit-airplay="allow" airplay="allow" crossorigin="anonymous"></video>
       <iframe id="tv-iframe" class="hidden w-full h-full border-0 bg-black" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
 
-      <!-- Unmute / Tap-to-Start Overlay (only shown if TV browser blocks autoplay with sound) -->
       <button id="tv-unmute-btn" type="button" onclick="tvForcePlayWithSound()" class="hidden tv-focusable absolute z-40 px-8 py-5 rounded-3xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-lg font-extrabold shadow-2xl border-2 border-white/30">
         <i class="fa-solid fa-volume-high mr-2.5"></i>Bấm OK / Chạm Để Bật Tiếng Full HD
       </button>
 
-      <!-- Big Center HUD Feedback Toast (Play/Pause/Volume/Seek from Phone Remote) -->
       <div id="tv-hud-toast" class="pointer-events-none opacity-0 absolute z-40 px-6 py-3.5 rounded-2xl bg-black/85 border border-white/20 text-white text-lg font-extrabold shadow-2xl"></div>
+    </div>
+
+    <!-- On-Screen TV Remote Episode & Server Picker Drawer -->
+    <div id="tv-ep-drawer" class="hidden absolute bottom-0 inset-x-0 z-40 bg-[#0d0e17]/95 border-t border-white/15 p-5 max-h-[55vh] overflow-y-auto space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm font-extrabold text-white">Chọn Server &amp; Tập Phim:</span>
+          <div id="tv-drawer-servers" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <button type="button" onclick="toggleTvEpDrawer(false)" class="tv-focusable px-3.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-[#e50914] text-white text-xs font-extrabold">Đóng ✕</button>
+      </div>
+      <div id="tv-drawer-episodes" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-10 gap-2"></div>
     </div>
   </div>
 
@@ -187,7 +202,19 @@
       serverIdx: 0,
       episodes: [],
       epIdx: 0,
-      controllers: 0
+      controllers: 0,
+      cat: "phim-moi-cap-nhat",
+      page: 1,
+      searchQuery: ""
+    };
+
+    const CAT_LABELS = {
+      "phim-moi-cap-nhat": "🔥 Phim Mới Cập Nhật (Full HD)",
+      "phim-bo": "📺 Phim Bộ Đặc Sắc",
+      "phim-le": "🎬 Phim Lẻ & Chiếu Rạp",
+      "hoat-hinh": "🎌 Anime & Hoạt Hình",
+      "phim-thuyet-minh": "🎙️ Phim Thuyết Minh",
+      "tv-shows": "🌟 TV Shows & Giải Trí"
     };
 
     function esc(s) {
@@ -196,9 +223,11 @@
 
     function detectTvName() {
       const ua = navigator.userAgent || "";
+      if (/VNPunchFlixTV/i.test(ua)) return "VNPunchFlix Android TV App";
       if (/Tizen/i.test(ua)) return "Samsung Smart TV (Tizen)";
       if (/Web0S|webOS/i.test(ua)) return "LG Smart TV (webOS)";
-      if (/Android TV|BRAVIA|AFT|MIBOX|Casper|TCL|Hisense/i.test(ua)) return "Android / Google TV";
+      if (/AFT/i.test(ua)) return "Amazon Fire TV";
+      if (/Android TV|BRAVIA|MIBOX|Casper|TCL|Hisense/i.test(ua)) return "Android / Google TV";
       if (/VIDAA/i.test(ua)) return "Hisense Smart TV (VIDAA)";
       if (/AppleTV/i.test(ua)) return "Apple TV";
       return "Smart TV / Màn Hình Lớn";
@@ -223,7 +252,15 @@
       if (!bar) return;
       bar.style.opacity = "1";
       clearTimeout(tv.topbarTimer);
-      tv.topbarTimer = setTimeout(() => { bar.style.opacity = "0"; }, 5500);
+      tv.topbarTimer = setTimeout(() => {
+        if (document.getElementById("tv-ep-drawer")?.classList.contains("hidden")) {
+          bar.style.opacity = "0";
+        }
+      }, 5500);
+    }
+
+    function toggleTvPairingPanel() {
+      document.getElementById("tv-pairing-hero")?.classList.toggle("hidden");
     }
 
     function getOrInitCode(forceNew = false) {
@@ -241,6 +278,7 @@
 
     function renderPairingHeader() {
       document.getElementById("tv-pair-code").textContent = tv.code;
+      document.getElementById("tv-hdr-code").textContent = tv.code;
       document.getElementById("tv-hud-code").textContent = tv.code;
       const pairUrl = `${location.origin}/?tv=${encodeURIComponent(tv.code)}`;
       document.getElementById("tv-pair-url").textContent = pairUrl;
@@ -268,7 +306,7 @@
       if (b) {
         b.textContent = others > 0
           ? `✅ Đã kết nối ${others} thiết bị điều khiển (Sẵn sàng nhận phim!)`
-          : "📱 Chưa có điện thoại kết nối — Hãy quét QR hoặc nhập mã";
+          : "📱 Chưa có điện thoại ghép đôi — Quét QR hoặc bấm chọn phim bằng Remote TV";
         b.className = others > 0
           ? "px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold"
           : "px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 font-bold";
@@ -284,10 +322,7 @@
       const ws = new WebSocket(wsUrl);
       tv.ws = ws;
 
-      ws.onopen = () => {
-        setConnUI(true, `Sẵn sàng nhận phim · Mã ${tv.code}`);
-      };
-
+      ws.onopen = () => setConnUI(true, `Sẵn sàng nhận phim · Mã ${tv.code}`);
       ws.onmessage = async (ev) => {
         let msg;
         try { msg = JSON.parse(ev.data); } catch { return; }
@@ -304,15 +339,8 @@
           await handleIncomingCast(msg.state);
         } else if (msg.type === "tv_cmd") {
           handleTvRemoteCmd(msg.cmd, msg.value, msg.user);
-        } else if (msg.action === "play" || msg.action === "pause" || msg.action === "seek") {
-          const v = document.getElementById("tv-video");
-          if (!v) return;
-          if (typeof msg.time === "number") v.currentTime = msg.time;
-          if (msg.action === "play") v.play().catch(() => {});
-          if (msg.action === "pause") v.pause();
         }
       };
-
       ws.onclose = () => {
         setConnUI(false, "Mất kết nối — Đang tự nối lại...");
         tv.reconnectTimer = setTimeout(connectTvWs, 3000);
@@ -342,7 +370,6 @@
     async function fetchCatalogJson(provider, relPath) {
       const r = await fetch(`/api/v1/edge-catalog?provider=${provider}&path=${encodeURIComponent(relPath)}`);
       if (r.ok) return r.json();
-      // Graceful direct fallback if shared edge POP encounters transient 429 from upstream
       const directBase = provider === "nguonc" ? "https://phim.nguonc.com" : "https://phimapi.com";
       const r2 = await fetch(`${directBase}${relPath}`);
       if (!r2.ok) throw new Error("Catalog HTTP " + r2.status);
@@ -355,14 +382,12 @@
       const wantEp = Math.max(0, Number(st.ep_idx || 0));
       const wantServer = Math.max(0, Number(st.server_idx || 0));
 
-      // Open theater immediately
       document.getElementById("tv-lobby").classList.add("hidden");
       document.getElementById("tv-player-screen").classList.remove("hidden");
       document.getElementById("tv-hud-title").textContent = st.title || "Đang tải phim lên TV...";
       document.getElementById("tv-hud-ep").textContent = st.ep_name || "";
       bumpTopbar();
 
-      // If direct videoUrl provided, start playing immediately while hydrating episode list in background!
       if (st.video_url || st.embed_url) {
         tv.movie = { slug, title: st.title || "Phim Full HD" };
         tv.servers = [{ name: "Server 1", episodes: [{ title: st.ep_name || "Tập 1", videoUrl: st.video_url || "", embedUrl: st.embed_url || "" }] }];
@@ -371,12 +396,10 @@
         tv.epIdx = 0;
         playTvEpisode(0, startSec);
       }
-
-      // Hydrate full episode list by slug so Remote Next/Prev Episode & Switch Server work seamlessly!
       if (slug) {
         try {
           await loadMovieBySlugOnTv(slug, wantServer, wantEp, startSec, Boolean(st.video_url || st.embed_url));
-        } catch (e) {
+        } catch {
           if (!st.video_url && !st.embed_url) showHud("❌ Không nạp được nguồn phim này");
         }
       }
@@ -422,6 +445,7 @@
       tv.epIdx = Math.min(wantEp, Math.max(0, tv.episodes.length - 1));
       document.getElementById("tv-hud-title").textContent = title;
       document.getElementById("tv-hud-ep").textContent = tv.episodes[tv.epIdx]?.title || "";
+      renderTvDrawer();
 
       if (!alreadyPlayingDirect && tv.episodes.length) {
         document.getElementById("tv-lobby").classList.add("hidden");
@@ -431,11 +455,49 @@
       sendTvStatus();
     }
 
+    function renderTvDrawer() {
+      const svBox = document.getElementById("tv-drawer-servers");
+      const epBox = document.getElementById("tv-drawer-episodes");
+      if (svBox) {
+        svBox.innerHTML = tv.servers.map((sv, i) => `
+          <button type="button" onclick="tvSwitchServer(${i})" class="tv-focusable px-3 py-1.5 rounded-lg text-xs font-extrabold ${i === tv.serverIdx ? "bg-[#e50914] text-white" : "bg-zinc-800 text-zinc-300"}">${esc(sv.name)}</button>
+        `).join("");
+      }
+      if (epBox) {
+        epBox.innerHTML = tv.episodes.map((ep, idx) => `
+          <button type="button" onclick="playTvEpisode(${idx}, 0); toggleTvEpDrawer(false);" class="tv-focusable px-2.5 py-2 rounded-xl border text-xs font-extrabold truncate ${idx === tv.epIdx ? "bg-[#e50914] border-[#e50914] text-white" : "bg-zinc-900 border-white/10 text-zinc-200"}">${esc(ep.title || ("Tập " + (idx + 1)))}</button>
+        `).join("");
+      }
+    }
+
+    function tvSwitchServer(idx) {
+      if (!tv.servers[idx]) return;
+      tv.serverIdx = idx;
+      tv.episodes = tv.servers[idx].episodes || [];
+      const curSec = document.getElementById("tv-video")?.currentTime || 0;
+      playTvEpisode(Math.min(tv.epIdx, Math.max(0, tv.episodes.length - 1)), curSec);
+      renderTvDrawer();
+      showHud(`🔄 ${tv.servers[idx].name}`);
+    }
+
+    function toggleTvEpDrawer(force) {
+      const d = document.getElementById("tv-ep-drawer");
+      if (!d) return;
+      const open = typeof force === "boolean" ? force : d.classList.contains("hidden");
+      d.classList.toggle("hidden", !open);
+      if (open) {
+        renderTvDrawer();
+        bumpTopbar();
+        setTimeout(() => d.querySelector(".tv-focusable")?.focus(), 40);
+      }
+    }
+
     function playTvEpisode(idx, startSec = 0) {
       const ep = tv.episodes[idx];
       if (!ep) return;
       tv.epIdx = idx;
       document.getElementById("tv-hud-ep").textContent = ep.title || `Tập ${idx + 1}`;
+      renderTvDrawer();
       const vid = document.getElementById("tv-video");
       const ifr = document.getElementById("tv-iframe");
       const unmuteBtn = document.getElementById("tv-unmute-btn");
@@ -444,21 +506,17 @@
       if (tv.hls) { try { tv.hls.destroy(); } catch {} tv.hls = null; }
 
       if (!ep.videoUrl && ep.embedUrl) {
-        vid.pause();
-        vid.classList.add("hidden");
-        ifr.classList.remove("hidden");
-        ifr.src = ep.embedUrl;
+        vid.pause(); vid.classList.add("hidden");
+        ifr.classList.remove("hidden"); ifr.src = ep.embedUrl;
         return;
       }
 
-      ifr.src = "about:blank";
-      ifr.classList.add("hidden");
+      ifr.src = "about:blank"; ifr.classList.add("hidden");
       vid.classList.remove("hidden");
 
       const tryAutoplay = () => {
         if (startSec > 3) vid.currentTime = startSec;
         vid.play().catch(() => {
-          // If browser blocks autoplay with sound, start muted and show giant OK button to unmute!
           vid.muted = true;
           vid.play().catch(() => {});
           unmuteBtn.classList.remove("hidden");
@@ -476,9 +534,7 @@
         hls.on(Hls.Events.ERROR, (_, data) => {
           if (data.fatal && ep.embedUrl) {
             hls.destroy(); tv.hls = null;
-            vid.classList.add("hidden");
-            ifr.classList.remove("hidden");
-            ifr.src = ep.embedUrl;
+            vid.classList.add("hidden"); ifr.classList.remove("hidden"); ifr.src = ep.embedUrl;
           }
         });
       } else {
@@ -491,22 +547,15 @@
     function tvForcePlayWithSound() {
       const vid = document.getElementById("tv-video");
       document.getElementById("tv-unmute-btn").classList.add("hidden");
-      if (vid) {
-        vid.muted = false;
-        vid.volume = 1.0;
-        vid.play().catch(() => {});
-      }
+      if (vid) { vid.muted = false; vid.volume = 1.0; vid.play().catch(() => {}); }
       showHud("🔊 Đã bật âm thanh Full HD");
       sendTvStatus();
     }
 
     function tvToggleFullscreen() {
       const el = document.getElementById("tv-player-screen");
-      if (!document.fullscreenElement) {
-        el.requestFullscreen?.().catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
+      if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
     }
 
     function tvNextEpisode() {
@@ -519,6 +568,7 @@
     }
 
     function tvExitPlayer() {
+      toggleTvEpDrawer(false);
       if (tv.hls) { try { tv.hls.destroy(); } catch {} tv.hls = null; }
       const vid = document.getElementById("tv-video");
       const ifr = document.getElementById("tv-iframe");
@@ -530,18 +580,12 @@
       sendTvStatus();
     }
 
-    function handleTvRemoteCmd(cmd, value, user) {
+    function handleTvRemoteCmd(cmd, value) {
       const vid = document.getElementById("tv-video");
       if (!vid) return;
       switch (cmd) {
-        case "play":
-          vid.play().catch(() => {});
-          showHud("▶️ Đang phát");
-          break;
-        case "pause":
-          vid.pause();
-          showHud("⏸️ Tạm dừng");
-          break;
+        case "play": vid.play().catch(() => {}); showHud("▶️ Đang phát"); break;
+        case "pause": vid.pause(); showHud("⏸️ Tạm dừng"); break;
         case "toggle_play":
           if (vid.paused) { vid.play().catch(() => {}); showHud("▶️ Đang phát"); }
           else { vid.pause(); showHud("⏸️ Tạm dừng"); }
@@ -554,66 +598,86 @@
         }
         case "seek_abs":
           vid.currentTime = Math.max(0, Number(value || 0));
-          showHud(`⏱️ Nhảy đến ${Math.floor(vid.currentTime / 60)}:${String(Math.floor(vid.currentTime % 60)).padStart(2, "0")}`);
+          showHud(`⏱️ ${Math.floor(vid.currentTime / 60)}:${String(Math.floor(vid.currentTime % 60)).padStart(2, "0")}`);
           break;
         case "vol_up":
-          vid.muted = false;
-          vid.volume = Math.min(1, Number((vid.volume + 0.15).toFixed(2)));
+          vid.muted = false; vid.volume = Math.min(1, Number((vid.volume + 0.15).toFixed(2)));
           showHud(`🔊 Âm lượng ${Math.round(vid.volume * 100)}%`);
           break;
         case "vol_down":
           vid.volume = Math.max(0, Number((vid.volume - 0.15).toFixed(2)));
           showHud(`🔉 Âm lượng ${Math.round(vid.volume * 100)}%`);
           break;
-        case "vol_set":
-          vid.muted = false;
-          vid.volume = Math.max(0, Math.min(1, Number(value ?? 1)));
-          showHud(`🔊 Âm lượng ${Math.round(vid.volume * 100)}%`);
-          break;
         case "mute_toggle":
           vid.muted = !vid.muted;
           showHud(vid.muted ? "🔇 Đã tắt tiếng TV" : "🔊 Đã bật tiếng TV");
           break;
-        case "ep_next":
-          tvNextEpisode();
-          break;
+        case "ep_next": tvNextEpisode(); break;
         case "ep_prev":
-          if (tv.epIdx > 0) {
-            playTvEpisode(tv.epIdx - 1, 0);
-            showHud(`⏮️ ${tv.episodes[tv.epIdx]?.title || "Tập trước"}`);
-          }
-          break;
-        case "ep_set":
-          if (typeof value === "number" && tv.episodes[value]) {
-            playTvEpisode(value, 0);
-            showHud(`📺 ${tv.episodes[value].title}`);
-          }
+          if (tv.epIdx > 0) { playTvEpisode(tv.epIdx - 1, 0); showHud(`⏮️ ${tv.episodes[tv.epIdx]?.title || "Tập trước"}`); }
           break;
         case "server_next":
-          if (tv.servers.length > 1) {
-            tv.serverIdx = (tv.serverIdx + 1) % tv.servers.length;
-            tv.episodes = tv.servers[tv.serverIdx].episodes || [];
-            playTvEpisode(Math.min(tv.epIdx, Math.max(0, tv.episodes.length - 1)), vid.currentTime || 0);
-            showHud(`🔄 Chuyển sang ${tv.servers[tv.serverIdx].name}`);
-          }
+          if (tv.servers.length > 1) tvSwitchServer((tv.serverIdx + 1) % tv.servers.length);
           break;
-        case "fullscreen":
-          tvToggleFullscreen();
-          break;
-        case "stop":
-          tvExitPlayer();
-          showHud("⏹️ Đã dừng chiếu trên TV");
-          break;
+        case "fullscreen": tvToggleFullscreen(); break;
+        case "stop": tvExitPlayer(); showHud("⏹️ Đã dừng chiếu trên TV"); break;
       }
       sendTvStatus();
     }
 
-    // Load Trending Movies for direct TV D-Pad / Bluetooth Remote browsing
-    async function loadTvQuickMovies() {
+    // Category Tabs + Search + Pagination on Smart TV
+    function switchTvCategory(cat, page = 1) {
+      tv.cat = cat;
+      tv.page = Math.max(1, page);
+      tv.searchQuery = "";
+      document.querySelectorAll(".tv-cat-btn").forEach(b => {
+        const act = b.dataset.cat === cat;
+        b.className = act
+          ? "tv-focusable tv-cat-btn px-4 py-2.5 rounded-xl bg-[#e50914] text-white text-xs sm:text-sm font-extrabold"
+          : "tv-focusable tv-cat-btn px-4 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-200 text-xs sm:text-sm font-extrabold";
+      });
+      loadTvCatalogGrid();
+    }
+
+    function changeTvPage(delta) {
+      tv.page = Math.max(1, tv.page + delta);
+      loadTvCatalogGrid();
+    }
+
+    function submitTvSearch(e) {
+      e.preventDefault();
+      const q = (document.getElementById("tv-search-input")?.value || "").trim();
+      if (!q) return switchTvCategory(tv.cat, 1);
+      tv.searchQuery = q;
+      tv.page = 1;
+      loadTvCatalogGrid();
+    }
+
+    async function loadTvCatalogGrid() {
       const grid = document.getElementById("tv-movies-grid");
+      const head = document.getElementById("tv-grid-heading");
+      document.getElementById("tv-page-badge").textContent = `Trang ${tv.page}`;
+      document.getElementById("tv-prev-page").disabled = tv.page <= 1;
+      if (head) {
+        head.innerHTML = `<span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>${esc(tv.searchQuery ? `🔍 Kết quả: "${tv.searchQuery}"` : (CAT_LABELS[tv.cat] || "Kho Phim TV"))}`;
+      }
+      grid.innerHTML = Array.from({ length: 12 }, () => `<div class="aspect-[2/3] rounded-2xl bg-zinc-900 animate-pulse"></div>`).join("");
+
       try {
-        const d = await fetchCatalogJson("kkphim", "/danh-sach/phim-moi-cap-nhat-v3?page=1");
-        const items = (d.items || []).slice(0, 12);
+        let rel = "";
+        if (tv.searchQuery) {
+          rel = `/v1/api/tim-kiem?keyword=${encodeURIComponent(tv.searchQuery)}&limit=24`;
+        } else if (tv.cat === "phim-moi-cap-nhat") {
+          rel = `/danh-sach/phim-moi-cap-nhat-v3?page=${tv.page}`;
+        } else {
+          rel = `/v1/api/danh-sach/${encodeURIComponent(tv.cat)}?page=${tv.page}&limit=24`;
+        }
+        const d = await fetchCatalogJson("kkphim", rel);
+        const items = (d.items || d.data?.items || []).slice(0, 24);
+        if (!items.length) {
+          grid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-zinc-400">Không có phim phù hợp.</div>`;
+          return;
+        }
         grid.innerHTML = items.map(m => {
           const poster = m.poster_url?.startsWith("http") ? m.poster_url : `https://phimimg.com/${(m.poster_url || "").replace(/^\//, "")}`;
           return `
@@ -631,46 +695,59 @@
           `;
         }).join("");
       } catch {
-        grid.innerHTML = `<div class="col-span-full text-sm text-zinc-400">Hãy dùng điện thoại quét mã QR phía trên để chiếu bất kỳ phim nào!</div>`;
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-zinc-400">Mạng đang tải chậm — Bấm Đổi Danh Mục hoặc Quét QR bằng điện thoại để chiếu phim ngay!</div>`;
       }
     }
 
-    // TV IR / Bluetooth Remote Keyboard Navigation
+    // Native Android TV APK Hook & IR/Bluetooth Remote Keyboard Navigation
+    window.__vnpfTvBack = function () {
+      const drawer = document.getElementById("tv-ep-drawer");
+      if (drawer && !drawer.classList.contains("hidden")) { toggleTvEpDrawer(false); return true; }
+      const player = document.getElementById("tv-player-screen");
+      if (player && !player.classList.contains("hidden")) { tvExitPlayer(); return true; }
+      return false;
+    };
+
     document.addEventListener("keydown", (e) => {
       const inPlayer = !document.getElementById("tv-player-screen").classList.contains("hidden");
-      if (inPlayer) {
+      const drawerOpen = !document.getElementById("tv-ep-drawer").classList.contains("hidden");
+      if (inPlayer && !drawerOpen) {
         bumpTopbar();
-        if (e.key === " " || e.key === "MediaPlayPause") { e.preventDefault(); handleTvRemoteCmd("toggle_play"); }
-        else if (e.key === "ArrowRight") { e.preventDefault(); handleTvRemoteCmd("seek_rel", 15); }
-        else if (e.key === "ArrowLeft") { e.preventDefault(); handleTvRemoteCmd("seek_rel", -15); }
+        if (e.key === " " || e.key === "MediaPlayPause" || e.key === "Enter") {
+          if (document.activeElement?.tagName === "BUTTON") return;
+          e.preventDefault(); handleTvRemoteCmd("toggle_play");
+        }
+        else if (e.key === "ArrowRight" || e.key === "MediaFastForward") { e.preventDefault(); handleTvRemoteCmd("seek_rel", 15); }
+        else if (e.key === "ArrowLeft" || e.key === "MediaRewind") { e.preventDefault(); handleTvRemoteCmd("seek_rel", -15); }
         else if (e.key === "ArrowUp") { e.preventDefault(); handleTvRemoteCmd("vol_up"); }
-        else if (e.key === "ArrowDown") { e.preventDefault(); handleTvRemoteCmd("vol_down"); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); toggleTvEpDrawer(true); }
         else if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); tvExitPlayer(); }
         else if (e.key === "f" || e.key === "F") { tvToggleFullscreen(); }
         return;
       }
-      // Lobby D-Pad navigation
-      const focusables = Array.from(document.querySelectorAll("#tv-lobby .tv-focusable"));
+      if (drawerOpen && (e.key === "Escape" || e.key === "Backspace")) {
+        e.preventDefault(); toggleTvEpDrawer(false); return;
+      }
+      if (document.activeElement?.tagName === "INPUT") return;
+      const scope = drawerOpen ? "#tv-ep-drawer" : "#tv-lobby";
+      const focusables = Array.from(document.querySelectorAll(`${scope} .tv-focusable`)).filter(el => el.offsetParent !== null);
       if (!focusables.length) return;
       const curIdx = focusables.indexOf(document.activeElement);
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        e.preventDefault();
-        focusables[(curIdx + 1) % focusables.length].focus();
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        e.preventDefault();
-        focusables[(curIdx - 1 + focusables.length) % focusables.length].focus();
-      }
+      if (e.key === "ArrowRight") { e.preventDefault(); focusables[(curIdx + 1) % focusables.length].focus(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); focusables[(curIdx - 1 + focusables.length) % focusables.length].focus(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); focusables[Math.min(focusables.length - 1, (curIdx < 0 ? 0 : curIdx + 4))].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); focusables[Math.max(0, (curIdx < 0 ? 0 : curIdx - 4))].focus(); }
     });
 
     document.addEventListener("mousemove", () => {
       if (!document.getElementById("tv-player-screen").classList.contains("hidden")) bumpTopbar();
     });
 
-    // Boot Smart TV Receiver
+    // Boot Smart TV App
     tv.code = getOrInitCode(false);
     renderPairingHeader();
     connectTvWs();
-    loadTvQuickMovies();
+    loadTvCatalogGrid();
     tv.statusTimer = setInterval(sendTvStatus, 2500);
   </script>
 </body>
