@@ -12,12 +12,16 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/0ad9199e20d6f7b59061a8c18e32a7360408a5f8";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/b91789f5a974d6277ddaec31dd5dd744c1775231";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
-const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v1.0.0/VNPunchFlix-TV-v1.0.apk";
-const TV_APK_FILENAME = "VNPunchFlix-TV-v1.0.apk";
-const TV_APK_VERSION = "1.0.0";
-const CACHE_VER = "v34";
+const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v2.0.0/VNPunchFlix-TV-v2.0.apk";
+const TV_APK_FILENAME = "VNPunchFlix-TV-v2.0.apk";
+const TV_APK_VERSION = "2.0.0";
+const TV_APK_VERSION_CODE = 2;
+const TV_APK_SHA256 = "df670bb9a145097f82574f5b1ede185a874301f580673c83ddae5e9252674b6e";
+const TV_APK_SIZE = 33361;
+const TV_UI_VERSION = "2.0.0";
+const CACHE_VER = "v35";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -361,6 +365,30 @@ async function handleApiV1(request, env, ctx, url) {
       await env.DB.prepare("DELETE FROM profiles WHERE id = ? AND user_id = ?").bind(pid, user.id).run();
       return jsonResp({ ok: true });
     }
+  }
+
+  // ---- SMART TV OTA & IN-APP APK AUTO-UPDATE MANIFEST (/api/v1/tv-update) ----
+  if (path === "/api/v1/tv-update" && method === "GET") {
+    return jsonResp({
+      ok: true,
+      versionCode: TV_APK_VERSION_CODE,
+      versionName: TV_APK_VERSION,
+      uiVersion: TV_UI_VERSION,
+      minRequiredCode: 1,
+      apkUrl: `${url.origin}/VNPunchFlix-TV.apk`,
+      mirrorUrl: TV_APK_RELEASE_URL,
+      sha256: TV_APK_SHA256,
+      sizeBytes: TV_APK_SIZE,
+      downloaderCode: "2385583",
+      releaseDate: "2026-12-01",
+      changelog: [
+        "Giao diện 10-Foot TV thuần CSS siêu nhẹ — mượt trên cả Android TV Box 5.0 cũ lẫn 4K Google TV, Fire TV, Samsung, LG",
+        "Đặt phim lên đầu màn hình (Spotlight Hero + Tiếp Tục Xem có thanh tiến độ + Yêu Thích + Đồng hồ TV + Vùng an toàn Overscan 5%)",
+        "Điều hướng Remote 4 chiều 2D Spatial Navigation thông minh, nhớ vị trí chọn phim khi thoát",
+        "Trình phát Cinema OSD cho TV: thanh tua trực quan, tự chuyển tập sau 8s, đổi tỷ lệ 16:9, tốc độ phát & tự chuyển server dự phòng",
+        "Hệ thống Tự Động Cập Nhật Trực Tiếp Trong App (OTA giao diện tức thì + Tự tải, kiểm SHA-256 và cài nâng cấp APK không cần Downloader)"
+      ]
+    }, 200, { "Cache-Control": "public, max-age=120, s-maxage=120" });
   }
 
   // ---- EDGE-CACHED EXTERNAL CATALOG PROXY (SHIELD UPSTREAM APIs + 120s CLOUDFLARE EDGE RAM) ----
