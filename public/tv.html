@@ -808,14 +808,15 @@
       right: 0;
       bottom: 0;
       z-index: 93;
-      background: rgba(11, 13, 22, 0.97);
-      border-top: 2px solid rgba(255, 255, 255, 0.16);
+      background: #0b0d16;
+      border-top: 2px solid rgba(255, 255, 255, 0.2);
       padding: 20px 3.5vw 26px;
       max-height: 60vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 14px;
+      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.95);
     }
     .tv-ep-grid {
       display: grid;
@@ -1923,12 +1924,13 @@
 
       function toggleTvEpDrawer(force) {
         var d = byId("tv-ep-drawer");
+        var osd = byId("tv-osd");
         if (!d) return;
         var open = typeof force === "boolean" ? force : d.classList.contains("hidden");
         d.classList.toggle("hidden", !open);
         if (open) {
           renderTvDrawer();
-          showPlayerOsd(true);
+          if (osd) osd.classList.add("osd-hidden");
           setTimeout(function () {
             var activeEp = d.querySelector(".tv-ep-btn.active") || d.querySelector(".tv-focusable");
             if (activeEp) activeEp.focus();
@@ -2101,6 +2103,9 @@
       function tvExitPlayer() {
         saveWatchProgress();
         cancelAutoNext();
+        clearTimeout(tv.hudTimer);
+        var toastEl = byId("tv-hud-toast");
+        if (toastEl) toastEl.classList.remove("visible");
         toggleTvEpDrawer(false);
         if (tv.hls) { try { tv.hls.destroy(); } catch (e) {} tv.hls = null; }
         var vid = byId("tv-video");
