@@ -12,7 +12,7 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/732dcb6e3f2c1611b36234498c59bf1b634d2b7a";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/11a548f24949035e4e184845fdabb22ea3f4a785";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
 const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v2.1.0/VNPunchFlix-TV-v2.1.apk";
 const TV_APK_FILENAME = "VNPunchFlix-TV-v2.1.apk";
@@ -21,7 +21,7 @@ const TV_APK_VERSION_CODE = 3;
 const TV_APK_SHA256 = "989e8115294b9f6404a6b5f99816413acc5d1096659de49953b575534c9624b4";
 const TV_APK_SIZE = 33361;
 const TV_UI_VERSION = "2.1.0";
-const CACHE_VER = "v37";
+const CACHE_VER = "v38";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -117,7 +117,7 @@ function buildSecurityHeaders(pathname, baseHeaders = {}, extra = {}) {
     h.set(
       "Content-Security-Policy",
       "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com https://*.gstatic.com; " +
-      "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; " +
+      "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com; " +
       "font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; " +
       "img-src 'self' data: blob: https:; media-src 'self' blob: https:; worker-src 'self' blob:; " +
       "connect-src 'self' https: wss:; frame-src 'self' https:; frame-ancestors 'none'; base-uri 'self';"
