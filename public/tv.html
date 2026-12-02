@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="referrer" content="no-referrer" />
-  <title>VNPunchFlix Smart TV v2.1 — Siêu Mượt Cho Mọi TV &amp; Máy Chiếu</title>
+  <title>VNPunchFlix Smart TV v2.2 — Siêu Mượt &amp; 4 Trình Phát Chuyên Nghiệp</title>
   <meta name="description" content="Ứng dụng xem phim 10-Foot siêu nhẹ cho Smart TV, Android Box &amp; Máy Chiếu cấu hình yếu. Bộ lọc thông minh Thể loại &amp; Quốc gia, lưu đệm trực tiếp trên TV, tự động cập nhật." />
   <link rel="preconnect" href="https://phimapi.com" crossorigin />
   <link rel="preconnect" href="https://phimimg.com" crossorigin />
@@ -24,7 +24,11 @@
       --green: #34d399;
       --amber: #fbbf24;
       --tv-scale: 1;
+      --plyr-color-main: #e50914;
+      --plyr-video-background: #000;
     }
+    #tv-player-screen .plyr { width: 100%; height: 100%; }
+    #tv-player-screen .plyr__video-wrapper { height: 100%; background: #000; }
 
     * {
       box-sizing: border-box;
@@ -1229,8 +1233,21 @@
 
       <div class="tv-setting-row">
         <div>
+          <div style="font-weight:800;">🎛️ Trình Phát Video Mặc Định Trên TV (4 Động Cơ)</div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Đổi nhanh ngay cả khi đang xem phim: HLS Pro (tối ưu buffer), Gốc Native (siêu nhẹ), Plyr Cinema hoặc Dự Phòng Embed</div>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;" id="tv-settings-engines">
+          <button type="button" data-tv-eng="hls" onclick="setTvPlayerEngine('hls')" class="tv-focusable tv-btn tv-btn-primary">⚡ HLS Pro</button>
+          <button type="button" data-tv-eng="native" onclick="setTvPlayerEngine('native')" class="tv-focusable tv-btn">📱 Gốc Native</button>
+          <button type="button" data-tv-eng="plyr" onclick="setTvPlayerEngine('plyr')" class="tv-focusable tv-btn">🎬 Plyr Cinema</button>
+          <button type="button" data-tv-eng="embed" onclick="setTvPlayerEngine('embed')" class="tv-focusable tv-btn">🌐 Dự Phòng Embed</button>
+        </div>
+      </div>
+
+      <div class="tv-setting-row">
+        <div>
           <div style="font-weight:800;">🚀 Phiên Bản &amp; Tự Động Cập Nhật Trong App</div>
-          <div id="tv-version-info" style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Giao diện OTA: v2.1.0 · Đang kiểm tra bản APK...</div>
+          <div id="tv-version-info" style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Giao diện OTA: v2.2.0 · Đang kiểm tra bản APK...</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" id="btn-check-update" onclick="checkForUpdates(true)" class="tv-focusable tv-btn tv-btn-primary">🔍 Kiểm Tra Cập Nhật</button>
@@ -1301,6 +1318,7 @@
             <span class="pill pill-red">TV SIÊU MƯỢT</span>
             <span id="tv-hud-ep" class="pill pill-green"></span>
             <span id="tv-hud-server" class="pill pill-sky"></span>
+            <span id="tv-hud-engine" class="pill" style="background:rgba(251,191,36,0.2);color:#fde68a;">⚡ HLS Pro</span>
           </div>
           <h2 id="tv-hud-title" style="margin:6px 0 0;font-size:1.4rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:75vw;">Đang nạp phim...</h2>
         </div>
@@ -1326,7 +1344,8 @@
             <button type="button" onclick="handleTvRemoteCmd('ep_next')" class="tv-focusable tv-btn">⏭ Tập Sau</button>
           </div>
           <div class="tv-osd-group">
-            <button type="button" onclick="toggleTvEpDrawer(true)" class="tv-focusable tv-btn tv-btn-sky">📋 Chọn Tập / Đổi Server</button>
+            <button type="button" id="tv-btn-engine" onclick="cycleTvPlayerEngine()" class="tv-focusable tv-btn tv-btn-emerald">🎛️ HLS Pro</button>
+            <button type="button" onclick="toggleTvEpDrawer(true)" class="tv-focusable tv-btn tv-btn-sky">📋 Tập / Server</button>
             <button type="button" id="tv-btn-aspect" onclick="toggleVideoAspect()" class="tv-focusable tv-btn">📐 Vừa Màn</button>
             <button type="button" id="tv-btn-speed" onclick="cyclePlaybackSpeed()" class="tv-focusable tv-btn">⚡ 1.0x</button>
             <button type="button" onclick="tvToggleFullscreen()" class="tv-focusable tv-btn">⛶ Full</button>
@@ -1352,6 +1371,13 @@
         </div>
         <button type="button" onclick="toggleTvEpDrawer(false)" class="tv-focusable tv-btn">✕ Đóng</button>
       </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:6px 0 2px;border-top:1px solid var(--border);" id="tv-drawer-engines">
+        <span style="font-size:0.84rem;font-weight:800;color:var(--amber);">🎛️ Trình Phát:</span>
+        <button type="button" data-tv-eng="hls" onclick="setTvPlayerEngine('hls')" class="tv-focusable tv-btn tv-btn-primary">⚡ HLS Pro</button>
+        <button type="button" data-tv-eng="native" onclick="setTvPlayerEngine('native')" class="tv-focusable tv-btn">📱 Gốc Native</button>
+        <button type="button" data-tv-eng="plyr" onclick="setTvPlayerEngine('plyr')" class="tv-focusable tv-btn">🎬 Plyr Cinema</button>
+        <button type="button" data-tv-eng="embed" onclick="setTvPlayerEngine('embed')" class="tv-focusable tv-btn">🌐 Dự Phòng Embed</button>
+      </div>
       <div id="tv-drawer-episodes" class="tv-ep-grid"></div>
     </div>
   </div>
@@ -1362,7 +1388,7 @@
     (function () {
       "use strict";
 
-      var TV_UI_VERSION = "2.1.0";
+      var TV_UI_VERSION = "2.2.0";
       var ITEMS_PER_PAGE = 18;
       var STORAGE_HISTORY = "vnpf_tv_history_v2";
       var STORAGE_FAVS = "vnpf_tv_favs_v2";
@@ -1457,6 +1483,8 @@
         autoNextTimer: null,
         autoNextSec: 0,
         hls: null,
+        plyr: null,
+        plyrLoading: false,
         movie: null,
         servers: [],
         serverIdx: 0,
@@ -1483,7 +1511,7 @@
         modalReturnFocus: {},
         nativeInfo: null,
         latestUpdate: null,
-        prefs: { largeText: false, autoNext: true, liteMode: false }
+        prefs: { largeText: false, autoNext: true, liteMode: false, playerEngine: "hls" }
       };
 
       var CAT_LABELS = {
@@ -1638,11 +1666,88 @@
           tv.prefs.largeText = Boolean(saved.largeText);
           tv.prefs.autoNext = saved.autoNext !== false;
           tv.prefs.liteMode = typeof saved.liteMode === "boolean" ? saved.liteMode : detectLowEndDevice();
+          if (saved.playerEngine && ["hls", "native", "plyr", "embed"].indexOf(saved.playerEngine) !== -1) {
+            tv.prefs.playerEngine = saved.playerEngine;
+          }
         } else {
           tv.prefs.liteMode = detectLowEndDevice();
         }
         applyPrefsUi();
       }
+
+      var TV_ENGINE_META = {
+        hls: { short: "⚡ HLS Pro", hud: "⚡ HLS Pro · Chống Lag" },
+        native: { short: "📱 Gốc Native", hud: "📱 Gốc TV Native · Siêu Nhẹ" },
+        plyr: { short: "🎬 Plyr Cinema", hud: "🎬 Plyr Cinema UI" },
+        embed: { short: "🌐 Embed Sandbox", hud: "🌐 Dự Phòng Embed · Chặn QC" }
+      };
+
+      function updateTvEngineUi() {
+        var eng = tv.prefs.playerEngine || "hls";
+        var meta = TV_ENGINE_META[eng] || TV_ENGINE_META.hls;
+        var hudEl = byId("tv-hud-engine");
+        if (hudEl) hudEl.textContent = meta.short;
+        var btnEl = byId("tv-btn-engine");
+        if (btnEl) btnEl.textContent = "🎛️ " + meta.short.replace(/^[^\s]+\s/, "");
+        var nodes = document.querySelectorAll("[data-tv-eng]");
+        for (var i = 0; i < nodes.length; i++) {
+          var isAct = nodes[i].getAttribute("data-tv-eng") === eng;
+          nodes[i].className = isAct ? "tv-focusable tv-btn tv-btn-primary" : "tv-focusable tv-btn";
+        }
+      }
+
+      function ensureTvPlyrLoaded(cb) {
+        if (typeof window.Plyr === "function") { cb(true); return; }
+        if (!byId("tv-plyr-css")) {
+          var lk = document.createElement("link");
+          lk.id = "tv-plyr-css";
+          lk.rel = "stylesheet";
+          lk.href = "https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css";
+          document.head.appendChild(lk);
+        }
+        if (tv.plyrLoading) {
+          setTimeout(function () { cb(typeof window.Plyr === "function"); }, 900);
+          return;
+        }
+        tv.plyrLoading = true;
+        var sc = document.createElement("script");
+        sc.src = "https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js";
+        sc.onload = function () { tv.plyrLoading = false; cb(typeof window.Plyr === "function"); };
+        sc.onerror = function () { tv.plyrLoading = false; cb(false); };
+        document.head.appendChild(sc);
+      }
+
+      function destroyTvPlyr() {
+        if (tv.plyr) {
+          try { tv.plyr.destroy(); } catch (e) {}
+          tv.plyr = null;
+        }
+      }
+
+      window.setTvPlayerEngine = function (eng) {
+        if (["hls", "native", "plyr", "embed"].indexOf(eng) === -1) return;
+        var vid = byId("tv-video");
+        var curSec = 0;
+        if (vid && !vid.classList.contains("hidden") && Number.isFinite(vid.currentTime) && vid.currentTime > 2) {
+          curSec = Math.floor(vid.currentTime);
+        }
+        tv.prefs.playerEngine = eng;
+        safeWriteJson(STORAGE_PREFS, tv.prefs);
+        updateTvEngineUi();
+        var meta = TV_ENGINE_META[eng] || TV_ENGINE_META.hls;
+        showHud("🔄 Trình phát TV: " + meta.hud);
+        var inPlayer = byId("tv-player-screen") && !byId("tv-player-screen").classList.contains("hidden");
+        if (inPlayer && tv.episodes && tv.episodes.length) {
+          playTvEpisode(tv.epIdx, curSec);
+        }
+      };
+
+      window.cycleTvPlayerEngine = function () {
+        var order = ["hls", "native", "plyr", "embed"];
+        var idx = order.indexOf(tv.prefs.playerEngine || "hls");
+        var next = order[(idx + 1) % order.length];
+        window.setTvPlayerEngine(next);
+      };
 
       function applyPrefsUi() {
         document.body.classList.toggle("large-text", tv.prefs.largeText);
@@ -1659,6 +1764,7 @@
           bNext.textContent = tv.prefs.autoNext ? "Tự Chuyển Tập: Bật" : "Tự Chuyển Tập: Tắt";
           bNext.className = tv.prefs.autoNext ? "tv-focusable tv-btn tv-btn-sky" : "tv-focusable tv-btn";
         }
+        updateTvEngineUi();
       }
 
       window.toggleLiteMode = function () {
@@ -2624,6 +2730,7 @@
       }
 
       function releaseVideoMemory() {
+        destroyTvPlyr();
         if (tv.hls) {
           try { tv.hls.stopLoad(); tv.hls.detachMedia(); tv.hls.destroy(); } catch (e) {}
           tv.hls = null;
@@ -2677,8 +2784,10 @@
 
         var vUrl = safeHttpUrl(ep.videoUrl);
         var eUrl = safeHttpUrl(ep.embedUrl);
+        var eng = tv.prefs.playerEngine || "hls";
+        updateTvEngineUi();
 
-        if (!vUrl && eUrl) {
+        if ((eng === "embed" && eUrl) || (!vUrl && eUrl)) {
           spin.classList.add("hidden");
           vid.classList.add("hidden");
           ifr.classList.remove("hidden");
@@ -2713,11 +2822,18 @@
         };
 
         var isHls = /\.m3u8(\?|$)/i.test(vUrl);
-        // Prefer Hardware Native HLS on Safari/Tizen/webOS or when Hls.js is absent (0 JS CPU decode!)
-        var canNativeHls = Boolean(vid.canPlayType && vid.canPlayType("application/vnd.apple.mpegurl"));
+        // Prefer Hardware Native HLS on Safari/Tizen/webOS or when user chooses Native engine
+        var canNativeHls = Boolean(vid.canPlayType && (vid.canPlayType("application/vnd.apple.mpegurl") || vid.canPlayType("application/x-mpegURL")));
+        var preferNative = (eng === "native" && canNativeHls) || (!isHls) || (/AppleTV|Safari/i.test(navigator.userAgent || "") && !/Chrome/i.test(navigator.userAgent || "") && eng !== "hls");
 
-        if (isHls && window.Hls && window.Hls.isSupported() && !(/AppleTV|Safari/i.test(navigator.userAgent || "") && !/Chrome/i.test(navigator.userAgent || ""))) {
-          // Strict RAM-bounded HLS config: backBufferLength=10 prevents 1GB+ RAM leak on Smart TVs & Projectors!
+        if (preferNative && (!isHls || canNativeHls)) {
+          vid.src = vUrl;
+          vid.addEventListener("loadedmetadata", tryAutoplay, { once: true });
+          vid.addEventListener("error", function () {
+            fallbackToNextStreamOrEmbed({ videoUrl: vUrl, embedUrl: eUrl }, startSec || 0);
+          }, { once: true });
+        } else if (isHls && window.Hls && window.Hls.isSupported()) {
+          // Strict RAM-bounded HLS config: backBufferLength=8-12 prevents RAM leak on Smart TVs & Projectors!
           var isLite = tv.prefs.liteMode;
           var hls = new window.Hls({
             enableWorker: true,
@@ -2756,6 +2872,24 @@
           }, { once: true });
         } else if (eUrl) {
           fallbackToNextStreamOrEmbed({ videoUrl: "", embedUrl: eUrl }, 0);
+        }
+
+        // Lazy-load Plyr Cinema UI only when user explicitly selects Plyr (0 KB overhead on boot!)
+        if (eng === "plyr") {
+          ensureTvPlyrLoaded(function (ok) {
+            if (!ok || tv.prefs.playerEngine !== "plyr") return;
+            if (byId("tv-player-screen").classList.contains("hidden")) return;
+            try {
+              destroyTvPlyr();
+              tv.plyr = new window.Plyr(vid, {
+                controls: ["play-large", "rewind", "play", "fast-forward", "progress", "current-time", "duration", "mute", "volume", "settings", "fullscreen"],
+                settings: ["speed"],
+                speed: { selected: tv.speeds[tv.speedIdx] || 1, options: [0.75, 1, 1.25, 1.5] },
+                seekTime: 15,
+                keyboard: { focused: false, global: false }
+              });
+            } catch (e) {}
+          });
         }
 
         showPlayerOsd(false);
