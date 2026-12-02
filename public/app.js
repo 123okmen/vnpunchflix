@@ -30,6 +30,8 @@ const state = {
   currentEpisodes: [],
   currentEpIndex: 0,
   hls: null,
+  plyr: null,
+  playerEngine: (["hls", "plyr", "native", "embed"].includes(localStorage.getItem("vnpf_player_engine")) ? localStorage.getItem("vnpf_player_engine") : "hls"),
   hlsRecoveries: 0,
   progressTimer: null,
   nextEpTimer: null,
@@ -1133,6 +1135,7 @@ function cleanupWatchPlayer(closeParty = true) {
   state.progressTimer = null;
   state.nextEpTimer = null;
   if (closeParty) leaveQuickWatchParty(true);
+  destroyPlyrInstance();
   if (state.hls) { try { state.hls.destroy(); } catch {} state.hls = null; }
   const vid = document.getElementById("watch-video");
   if (vid) {
@@ -1370,6 +1373,75 @@ function filterEpisodesList(q) {
   renderEpisodesList(state.currentEpIndex, q);
 }
 
+function destroyPlyrInstance() {
+  if (state.plyr) {
+    try { state.plyr.destroy(); } catch {}
+    state.plyr = null;
+  }
+}
+
+function updatePlayerEngineBarUi() {
+  const bar = document.getElementById("player-engine-bar");
+  if (!bar) return;
+  bar.querySelectorAll(".player-eng-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.engine === state.playerEngine);
+  });
+  const rec = document.getElementById("player-engine-rec");
+  if (rec) {
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isSafari = /^((?!chrome|android).)*safari/i.test(ua);
+    const isMobile = /Android|Mobile/i.test(ua);
+    if (isIOS || isSafari) rec.textContent = "Gợi ý Safari/iOS: 📱 Gốc Native";
+    else if (isMobile) rec.textContent = "Gợi ý Mobile: ⚡ HLS Pro";
+    else rec.textContent = "Gợi ý PC: 🎬 Plyr / ⚡ HLS Pro";
+  }
+}
+
+function switchPlayerEngine(engine) {
+  if (!["hls", "plyr", "native", "embed"].includes(engine)) return;
+  const vid = document.getElementById("watch-video");
+  let resumeSec = 0;
+  if (vid && !vid.classList.contains("hidden") && Number.isFinite(vid.currentTime) && vid.currentTime > 2) {
+    resumeSec = Math.floor(vid.currentTime);
+  }
+  state.playerEngine = engine;
+  try { localStorage.setItem("vnpf_player_engine", engine); } catch {}
+  updatePlayerEngineBarUi();
+
+  const labels = {
+    hls: "⚡ HLS Pro (Tốc độ cao, tối ưu buffer)",
+    plyr: "🎬 Plyr Cinema (Giao diện rạp phim)",
+    native: "📱 Gốc Native (Siêu nhẹ, AirPlay / Safari)",
+    embed: "🌐 Dự Phòng Embed (Sandbox chặn quảng cáo)"
+  };
+  showToast(`🔄 Đã chuyển trình phát: ${labels[engine]}`);
+  if (state.currentEpisodes && state.currentEpisodes.length) {
+    playEpisodeAtIndex(state.currentEpIndex, resumeSec);
+  }
+}
+
+async function toggleVideoPiP() {
+  const vid = document.getElementById("watch-video");
+  if (!vid || vid.classList.contains("hidden")) {
+    showToast("ℹ️ Chế độ PiP chỉ hỗ trợ trên trình phát HLS Pro, Plyr hoặc Native.");
+    return;
+  }
+  try {
+    if (document.pictureInPictureElement) {
+      await document.exitPictureInPicture();
+    } else if (document.pictureInPictureEnabled && vid.requestPictureInPicture) {
+      await vid.requestPictureInPicture();
+    } else if (typeof vid.webkitSetPresentationMode === "function") {
+      vid.webkitSetPresentationMode(vid.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture");
+    } else {
+      showToast("⚠️ Trình duyệt này không hỗ trợ thu nhỏ PiP.");
+    }
+  } catch {
+    showToast("⚠️ Hãy bấm phát video trước khi bật PiP.");
+  }
+}
+
 function quickSwitchBackupServer() {
   if (state.currentServers.length > 1) {
     const nextIdx = (state.activeServerIdx + 1) % state.currentServers.length;
@@ -1378,18 +1450,15 @@ function quickSwitchBackupServer() {
     return;
   }
   const ep = state.currentEpisodes[state.currentEpIndex];
-  const vid = document.getElementById("watch-video");
   const ifr = document.getElementById("watch-iframe");
   if (ep && ep.embedUrl && ifr && ifr.classList.contains("hidden")) {
-    if (state.hls) { try { state.hls.destroy(); } catch {} state.hls = null; }
-    if (vid) { vid.pause(); vid.classList.add("hidden"); }
-    ifr.classList.remove("hidden");
-    ifr.src = ep.embedUrl;
-    document.getElementById("watch-hls-status").textContent = "Server Dự Phòng";
-    showToast("🔄 Đã chuyển sang trình phát dự phòng!");
+    switchPlayerEngine("embed");
   } else if (ep) {
-    playEpisodeAtIndex(state.currentEpIndex, 0);
-    showToast("🔄 Đã tải lại luồng phát chính!");
+    if (state.playerEngine === "embed") switchPlayerEngine("hls");
+    else {
+      playEpisodeAtIndex(state.currentEpIndex, 0);
+      showToast("🔄 Đã tải lại luồng phát chính!");
+    }
   }
 }
 
@@ -1403,23 +1472,29 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
   document.getElementById("skip-intro-btn").classList.add("hidden");
   document.getElementById("watch-ep-badge").textContent = ep.title || `Tập ${idx + 1}`;
   renderEpisodesList(idx);
+  updatePlayerEngineBarUi();
+
+  destroyPlyrInstance();
+  if (state.hls) { try { state.hls.destroy(); } catch {} state.hls = null; }
 
   const vid = document.getElementById("watch-video");
   const ifr = document.getElementById("watch-iframe");
   const qSel = document.getElementById("player-quality-select");
   const statusBadge = document.getElementById("watch-hls-status");
 
-  if (state.hls) { try { state.hls.destroy(); } catch {} state.hls = null; }
   vid.querySelectorAll("track").forEach(t => t.remove());
 
-  // Fallback to Embed iframe if stream has no direct .m3u8/.mp4 (e.g. NguonC embed)
-  if (!ep.videoUrl && ep.embedUrl) {
+  const engine = state.playerEngine || "hls";
+
+  // Mode 1: Embed Sandbox Player (user-chosen or fallback when no direct .m3u8/.mp4)
+  if ((engine === "embed" && ep.embedUrl) || (!ep.videoUrl && ep.embedUrl)) {
     vid.pause();
+    vid.removeAttribute("src");
     vid.classList.add("hidden");
     ifr.classList.remove("hidden");
     ifr.src = ep.embedUrl;
-    qSel.innerHTML = `<option value="-1">Auto (Embed Player)</option>`;
-    statusBadge.textContent = "Embed Stream · Nguồn 2";
+    qSel.innerHTML = `<option value="-1">Auto (Embed Sandbox)</option>`;
+    statusBadge.textContent = engine === "embed" ? "🌐 Dự Phòng Embed · Sandbox" : "Embed Stream · Nguồn 2";
     return;
   }
 
@@ -1438,16 +1513,30 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
   }
 
   const isHls = /\.m3u8(\?|$)/i.test(ep.videoUrl);
+  const canNativeHls = !isHls || Boolean(vid.canPlayType && (vid.canPlayType("application/vnd.apple.mpegurl") || vid.canPlayType("application/x-mpegURL")));
   state.hlsRecoveries = 0;
 
-  if (isHls && window.Hls && Hls.isSupported()) {
+  // Mode 2: Native Hardware Player (Zero-JS overhead on Safari/iOS/AirPlay/MP4)
+  if (engine === "native" && canNativeHls) {
+    qSel.innerHTML = `<option value="-1">Auto (Native Phần Cứng)</option>`;
+    statusBadge.textContent = "📱 Gốc Native · Siêu Nhẹ";
+    vid.src = ep.videoUrl;
+    vid.addEventListener("loadedmetadata", () => {
+      if (resumeSeconds > 5 && resumeSeconds < (vid.duration || 99999) - 10) {
+        vid.currentTime = resumeSeconds;
+        showToast(`⏩ Đã phát tiếp từ ${Math.floor(resumeSeconds / 60)}p${Math.floor(resumeSeconds % 60)}s`);
+      }
+      vid.play().catch(() => {});
+    }, { once: true });
+  } else if (isHls && window.Hls && Hls.isSupported()) {
+    // Mode 3 & 4: Tuned HLS.js Pro (and optional Plyr Cinema wrapper)
     const hls = new Hls({
       enableWorker: true,
       startLevel: -1,
-      abrEwmaDefaultEstimate: 500000,
-      maxBufferLength: 30,
-      maxMaxBufferLength: 60,
-      backBufferLength: 30,
+      abrEwmaDefaultEstimate: 600000,
+      maxBufferLength: 25,
+      maxMaxBufferLength: 50,
+      backBufferLength: 15,
       capLevelToPlayerSize: true,
       lowLatencyMode: false
     });
@@ -1458,7 +1547,9 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
     hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
       qSel.innerHTML = `<option value="-1">Tự động (HD)</option>` +
         (data.levels || []).map((lvl, i) => `<option value="${i}">${lvl.height ? lvl.height + "p" : "Mức " + (i + 1)}</option>`).join("");
-      statusBadge.textContent = "Full HD · Tự động chỉnh nét";
+      statusBadge.textContent = engine === "plyr"
+        ? "🎬 Plyr Cinema · Full HD"
+        : (engine === "native" ? "📱 Native (Auto-HLS) · Full HD" : "⚡ HLS Pro · Full HD");
       if (resumeSeconds > 5) {
         vid.currentTime = resumeSeconds;
         showToast(`⏩ Đã phát tiếp từ ${Math.floor(resumeSeconds / 60)}p${Math.floor(resumeSeconds % 60)}s`);
@@ -1471,12 +1562,13 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
       state.hlsRecoveries++;
       if (state.hlsRecoveries > 3) {
         if (ep.embedUrl) {
+          destroyPlyrInstance();
           hls.destroy();
           state.hls = null;
           vid.classList.add("hidden");
           ifr.classList.remove("hidden");
           ifr.src = ep.embedUrl;
-          statusBadge.textContent = "Trình phát dự phòng";
+          statusBadge.textContent = "🌐 Dự Phòng Embed · Tự động";
           showToast("🔄 Đã tự động chuyển sang trình phát dự phòng!");
         }
         return;
@@ -1491,7 +1583,7 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
     });
   } else {
     qSel.innerHTML = `<option value="-1">Tự động (HD)</option>`;
-    statusBadge.textContent = "Full HD · Trực tiếp";
+    statusBadge.textContent = engine === "plyr" ? "🎬 Plyr Cinema · Trực tiếp" : "⚡ Full HD · Trực tiếp";
     vid.src = ep.videoUrl;
     vid.addEventListener("loadedmetadata", () => {
       if (resumeSeconds > 5 && resumeSeconds < (vid.duration || 99999) - 10) {
@@ -1500,6 +1592,20 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
       }
       vid.play().catch(() => {});
     }, { once: true });
+  }
+
+  // Initialize Plyr Cinema UI wrapper if selected and loaded
+  if (engine === "plyr" && typeof window.Plyr === "function") {
+    try {
+      state.plyr = new window.Plyr(vid, {
+        controls: ["play-large", "rewind", "play", "fast-forward", "progress", "current-time", "duration", "mute", "volume", "captions", "settings", "pip", "airplay", "fullscreen"],
+        settings: ["captions", "speed"],
+        speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
+        seekTime: 10,
+        keyboard: { focused: true, global: false },
+        tooltips: { controls: true, seek: true }
+      });
+    } catch {}
   }
 
   applySubtitleMode();

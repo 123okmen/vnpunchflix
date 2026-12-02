@@ -16,8 +16,17 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css" />
+  <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js" defer></script>
   <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" async></script>
   <link rel="stylesheet" href="/public/styles.css?v=30" />
+  <style>
+    :root { --plyr-color-main: #e50914; --plyr-video-background: #000; --plyr-menu-background: rgba(16,16,24,0.96); --plyr-menu-color: #f4f4f5; }
+    #watch-player-wrap .plyr { width: 100%; height: 100%; }
+    #watch-player-wrap .plyr__video-wrapper { height: 100%; background: #000; }
+    .player-eng-btn { transition: all .16s ease; }
+    .player-eng-btn.active { background: #e50914; border-color: #ff4757; color: #fff; box-shadow: 0 4px 14px rgba(229,9,20,0.35); }
+  </style>
 </head>
 <body class="bg-[#08080d] text-zinc-100 min-h-screen flex flex-col">
 
@@ -40,7 +49,6 @@
           <span>VN<span class="text-[#e50914]">PUNCHFLIX</span></span>
         </a>
         <nav class="hidden lg:flex items-center gap-4 text-xs font-bold text-zinc-300 tracking-wide whitespace-nowrap">
-          <a href="https://vnpunchflix.pages.dev/" class="hover:text-white text-zinc-400 transition-colors" title="Quay về Trang Tổng">← Trang Tổng</a>
           <a href="/" onclick="navigateTo('/'); return false;" class="hover:text-white transition-colors">Kho Phim</a>
           <button type="button" onclick="openCatalogGrid('phim-bo', '📺 Phim Bộ Đặc Sắc', 1)" class="hover:text-white transition-colors">Phim Bộ</button>
           <button type="button" onclick="openCatalogGrid('phim-le', '🎬 Phim Lẻ Tuyển Chọn', 1)" class="hover:text-white transition-colors">Phim Lẻ</button>
@@ -100,7 +108,6 @@
     <!-- Mobile Navigation Drawer (Solid opaque dark — zero content bleed-through) -->
     <div id="mobile-nav-drawer" class="hidden lg:hidden px-4 py-3.5 border-t border-white/10 bg-[#0a0b12] shadow-2xl space-y-2">
       <div class="grid grid-cols-2 gap-2 text-xs font-bold">
-        <a href="https://vnpunchflix.pages.dev/" class="px-3 py-3 rounded-xl bg-white/10 text-left text-white"><i class="fa-solid fa-grip text-[#e50914] mr-2"></i>Trang Tổng</a>
         <button type="button" onclick="toggleMobileNav(false); navigateTo('/')" class="px-3 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-left text-white"><i class="fa-solid fa-clapperboard text-[#e50914] mr-2"></i>Kho Phim</button>
         <button type="button" onclick="toggleMobileNav(false); openCatalogGrid('phim-bo', '📺 Phim Bộ Đặc Sắc', 1)" class="px-3 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-left text-zinc-200"><i class="fa-solid fa-tv text-sky-400 mr-2"></i>Phim Bộ</button>
         <button type="button" onclick="toggleMobileNav(false); openCatalogGrid('phim-le', '🎬 Phim Lẻ Tuyển Chọn', 1)" class="px-3 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-left text-zinc-200"><i class="fa-solid fa-film text-amber-400 mr-2"></i>Phim Lẻ</button>
@@ -108,7 +115,6 @@
         <button type="button" onclick="toggleMobileNav(false); openPartyJoinModal()" class="px-3 py-3 rounded-xl bg-purple-600/20 border border-purple-500/35 text-left text-purple-200"><i class="fa-solid fa-video mr-2"></i>Xem Chung</button>
         <button type="button" onclick="toggleMobileNav(false); openCastModal()" class="px-3 py-3 rounded-xl bg-sky-600/20 border border-sky-400/35 text-left text-sky-200"><i class="fa-solid fa-tv mr-2"></i>Chiếu Lên TV</button>
         <button type="button" onclick="toggleMobileNav(false); openDonateModal()" class="px-3 py-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-left text-amber-300"><i class="fa-solid fa-mug-hot mr-2"></i>Ủng Hộ Ẩn Danh</button>
-        <a href="https://vnpunchflix-sports.pages.dev/" class="px-3 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300"><i class="fa-solid fa-futbol mr-2"></i>Bóng Đá AI</a>
         <button type="button" onclick="toggleMobileNav(false); openCastModal('apk')" class="px-3 py-3 rounded-xl bg-emerald-600/20 border border-emerald-400/35 text-left text-emerald-200"><i class="fa-brands fa-android mr-2"></i>App TV (Mã 2385583)</button>
         <a href="/tv" class="col-span-2 px-3 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-center text-zinc-300"><i class="fa-solid fa-display text-sky-400 mr-1.5"></i>Mở Giao Diện Màn Hình Lớn Smart TV (/tv)</a>
       </div>
@@ -440,7 +446,7 @@
         <div class="space-y-3 min-w-0">
           <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl" id="watch-player-wrap">
             <video id="watch-video" class="w-full h-full object-contain bg-black" controls playsinline x-webkit-airplay="allow" airplay="allow" crossorigin="anonymous"></video>
-            <iframe id="watch-iframe" class="hidden w-full h-full border-0 bg-black" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+            <iframe id="watch-iframe" class="hidden w-full h-full border-0 bg-black" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" referrerpolicy="no-referrer"></iframe>
 
             <!-- GPU Floating Emoji Reactions Layer -->
             <div id="party-reactions-layer" class="pointer-events-none absolute inset-0 overflow-hidden z-20"></div>
@@ -458,6 +464,24 @@
                 <button type="button" onclick="playNextEpisodeNow()" class="flex-1 py-2 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white text-xs font-extrabold">Phát ngay</button>
                 <button type="button" onclick="cancelNextEpisode()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">Hủy</button>
               </div>
+            </div>
+          </div>
+
+          <!-- 1-Click Multi-Engine Video Player Switcher -->
+          <div id="player-engine-bar" class="bg-[#11111a] border border-white/10 rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="text-[11px] font-extrabold text-zinc-400 uppercase tracking-wide mr-1 flex items-center gap-1">
+                <i class="fa-solid fa-sliders text-[#e50914]"></i>Trình Phát:
+              </span>
+              <button type="button" data-engine="hls" onclick="switchPlayerEngine('hls')" class="player-eng-btn active px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-extrabold text-zinc-200" title="HLS.js Pro tốc độ cao, tối ưu buffer, hỗ trợ Xem Chung">⚡ HLS Pro</button>
+              <button type="button" data-engine="plyr" onclick="switchPlayerEngine('plyr')" class="player-eng-btn px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-extrabold text-zinc-200" title="Plyr Cinema UI chuẩn rạp phim, phím tắt mượt, chỉnh tốc độ &amp; chất lượng">🎬 Plyr Cinema</button>
+              <button type="button" data-engine="native" onclick="switchPlayerEngine('native')" class="player-eng-btn px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-extrabold text-zinc-200" title="Trình phát gốc phần cứng siêu nhẹ (tốt nhất cho Safari / iPhone / AirPlay / máy yếu)">📱 Gốc Native</button>
+              <button type="button" data-engine="embed" onclick="switchPlayerEngine('embed')" class="player-eng-btn px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-extrabold text-zinc-200" title="Trình phát dự phòng có Sandbox chặn quảng cáo nhảy tab khi nguồn chính chậm">🌐 Dự Phòng Embed</button>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="player-engine-rec" class="hidden sm:inline-flex items-center px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[10px] font-bold">Gợi ý: HLS Pro</span>
+              <button type="button" onclick="toggleVideoPiP()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-200" title="Thu nhỏ màn hình nổi (Picture-in-Picture)">🖼️ PiP</button>
+              <button type="button" onclick="copyCurrentStreamM3u8()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-sky-300" title="Copy link .m3u8 mở bằng VLC / MX Player / Infuse">📋 .m3u8</button>
             </div>
           </div>
 
@@ -1134,18 +1158,15 @@
     <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-3">
       <span>© 2026 <strong class="text-zinc-300">VNPunchFlix Cinema</strong> — Xem Phim Full HD &amp; Watch Party</span>
       <div class="flex flex-wrap items-center gap-4">
-        <a href="https://vnpunchflix.pages.dev/" class="hover:text-white font-bold">← Trang Tổng</a>
         <button type="button" onclick="openCastModal()" class="hover:text-sky-300 text-sky-400 font-bold">📺 Chiếu Lên TV</button>
         <button type="button" onclick="openCastModal('apk')" class="hover:text-emerald-300 text-emerald-400 font-bold">📥 App TV (.APK · Mã 2385583)</button>
         <a href="/tv" class="hover:text-sky-300">Smart TV (/tv)</a>
         <button type="button" onclick="openPartyJoinModal()" class="hover:text-purple-300 font-bold">Xem Chung Gọi Video</button>
         <button type="button" onclick="openDonateModal()" class="hover:text-amber-300 text-amber-400 font-bold">☕ Ủng Hộ Ẩn Danh</button>
-        <a href="https://vnpunchflix-sports.pages.dev/" class="hover:text-emerald-400">Bóng Đá AI</a>
-        <a href="https://vnpunchflix-gym.pages.dev/" class="hover:text-amber-400">Quyền PV Gym</a>
       </div>
     </div>
   </footer>
 
-  <script src="/public/app.js?v=34" defer></script>
+  <script src="/public/app.js?v=38" defer></script>
 </body>
 </html>
