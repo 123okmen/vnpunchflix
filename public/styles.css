@@ -546,3 +546,42 @@ video::cue {
     animation: none !important;
   }
 }
+
+/* ==================== DAISYUI-INSPIRED INSTANT THEME PRESETS (0 KB EXTRA) ==================== */
+html[data-theme="oled"] {
+  --bg: #000000;
+  --surface: #07070a;
+  --surface-2: #0f0f14;
+  --red: #e50914;
+}
+html[data-theme="oled"] body { background: #000000 !important; }
+html[data-theme="oled"] .hero-spotlight { opacity: 0.35; }
+html[data-theme="oled"] .magic-filter-card,
+html[data-theme="oled"] .bento-card { background: #07070a; border-color: rgba(255,255,255,0.08); }
+
+html[data-theme="cyber"] {
+  --bg: #060714;
+  --surface: #0e1026;
+  --surface-2: #161938;
+  --red: #ec4899;
+  --red-hover: #f43f5e;
+}
+html[data-theme="cyber"] body { background: #060714 !important; }
+html[data-theme="cyber"] .hero-spotlight {
+  background:
+    radial-gradient(ellipse 55% 50% at 22% 28%, rgba(236, 72, 153, 0.34), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 78% 20%, rgba(56, 189, 248, 0.3), transparent 72%);
+}
+html[data-theme="cyber"] .magic-shimmer-btn,
+html[data-theme="cyber"] .magic-badge {
+  background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+  box-shadow: 0 10px 30px -4px rgba(236, 72, 153, 0.55);
+}
+html[data-theme="cyber"] .magic-filter-card::before {
+  background: linear-gradient(90deg, transparent, #38bdf8, #ec4899, #a855f7, transparent);
+}
+.theme-pill-btn.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}

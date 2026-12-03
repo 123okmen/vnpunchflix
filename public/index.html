@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css" />
   <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js" defer></script>
   <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" async></script>
-  <link rel="stylesheet" href="/public/styles.css?v=40" />
+  <link rel="stylesheet" href="/public/styles.css?v=41" />
   <style>
     :root { --plyr-color-main: #e50914; --plyr-video-background: #000; --plyr-menu-background: rgba(16,16,24,0.96); --plyr-menu-color: #f4f4f5; }
     #watch-player-wrap .plyr { width: 100%; height: 100%; }
@@ -1199,6 +1199,11 @@
         <a href="/tv" class="hover:text-sky-300">Smart TV (/tv)</a>
         <button type="button" onclick="openPartyJoinModal()" class="hover:text-purple-300 font-bold">Xem Chung Gọi Video</button>
         <button type="button" onclick="openDonateModal()" class="hover:text-amber-300 text-amber-400 font-bold">☕ Ủng Hộ Ẩn Danh</button>
+        <span class="inline-flex items-center gap-1 ml-1" id="cinema-theme-switcher" aria-label="Đổi giao diện màu">
+          <button type="button" data-set-theme="cinema" onclick="setCinemaTheme('cinema')" class="theme-pill-btn active px-2 py-1 rounded-lg bg-zinc-900 border border-white/10 text-[10px] font-extrabold text-zinc-200">🎬 Đỏ Đen</button>
+          <button type="button" data-set-theme="oled" onclick="setCinemaTheme('oled')" class="theme-pill-btn px-2 py-1 rounded-lg bg-zinc-900 border border-white/10 text-[10px] font-extrabold text-zinc-200">🖤 OLED</button>
+          <button type="button" data-set-theme="cyber" onclick="setCinemaTheme('cyber')" class="theme-pill-btn px-2 py-1 rounded-lg bg-zinc-900 border border-white/10 text-[10px] font-extrabold text-zinc-200">⚡ Cyber</button>
+        </span>
       </div>
     </div>
   </footer>
@@ -1214,6 +1219,15 @@
         card.style.setProperty("--my", (e.clientY - r.top) + "px");
       }, { passive: true });
     }
+    window.setCinemaTheme = function (t) {
+      var val = (t === "oled" || t === "cyber") ? t : "cinema";
+      document.documentElement.setAttribute("data-theme", val);
+      try { localStorage.setItem("vnpf_theme", val); } catch (e) {}
+      document.querySelectorAll("[data-set-theme]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-set-theme") === val);
+      });
+    };
+    try { window.setCinemaTheme(localStorage.getItem("vnpf_theme") || "cinema"); } catch (e) {}
   </script>
 </body>
 </html>
