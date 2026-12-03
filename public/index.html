@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css" />
   <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js" defer></script>
   <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" async></script>
-  <link rel="stylesheet" href="/public/styles.css?v=30" />
+  <link rel="stylesheet" href="/public/styles.css?v=40" />
   <style>
     :root { --plyr-color-main: #e50914; --plyr-video-background: #000; --plyr-menu-background: rgba(16,16,24,0.96); --plyr-menu-color: #f4f4f5; }
     #watch-player-wrap .plyr { width: 100%; height: 100%; }
@@ -150,15 +150,17 @@
 
     <!-- VIEW 1: HOME / CATALOG -->
     <section id="view-home">
-      <!-- Hero Banner -->
+      <!-- Hero Banner (Aceternity Aurora Spotlight + Magic UI Shimmer) -->
       <div id="hero-banner" class="relative w-full min-h-[62vh] md:min-h-[74vh] flex items-end bg-cover bg-center bg-zinc-950 overflow-hidden">
         <img id="hero-bg-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1280&q=80&fm=webp" alt="" class="absolute inset-0 w-full h-full object-cover opacity-55 transition-opacity duration-500 pointer-events-none" decoding="async" />
+        <div class="hero-grid-bg" aria-hidden="true"></div>
+        <div class="hero-spotlight" aria-hidden="true"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-[#08080d] via-[#08080d]/55 to-transparent"></div>
         <div class="absolute inset-0 bg-gradient-to-r from-[#08080d] via-[#08080d]/60 to-transparent"></div>
         <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 pb-10 pt-20 space-y-4">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-1 rounded-md bg-[#e50914] text-white text-[10px] font-extrabold uppercase tracking-wider">🔥 Nổi Bật · Full HD</span>
-            <span id="hero-age" class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-xs font-extrabold">13+</span>
+            <span class="magic-badge px-3 py-1 rounded-full text-white text-[10px] font-extrabold uppercase tracking-wider">🔥 Nổi Bật · Full HD</span>
+            <span id="hero-age" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold backdrop-blur-sm">13+</span>
             <span id="hero-year" class="text-xs font-bold text-zinc-300">2026</span>
             <span id="hero-type" class="text-xs font-bold text-emerald-400 uppercase">PHIM BỘ</span>
           </div>
@@ -166,10 +168,10 @@
           <p id="hero-desc" class="text-sm md:text-base text-zinc-300 max-w-2xl line-clamp-3 leading-relaxed"></p>
           <div id="hero-genres" class="flex flex-wrap gap-2"></div>
           <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2">
-            <button id="hero-play-btn" type="button" class="px-6 sm:px-7 py-3 rounded-xl bg-[#e50914] hover:bg-[#ff1e29] text-white font-extrabold text-sm flex items-center gap-2 shadow-xl shadow-red-600/30 active:scale-95 transition-transform">
+            <button id="hero-play-btn" type="button" class="magic-shimmer-btn px-6 sm:px-7 py-3 rounded-xl text-white font-extrabold text-sm flex items-center gap-2 active:scale-95 transition-transform">
               <i class="fa-solid fa-play"></i><span>Phát Ngay</span>
             </button>
-            <button id="hero-party-btn" type="button" class="px-5 sm:px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-sm flex items-center gap-2 shadow-xl shadow-purple-600/30 active:scale-95 transition-transform">
+            <button id="hero-party-btn" type="button" class="px-5 sm:px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-sm flex items-center gap-2 shadow-xl shadow-purple-600/30 border border-purple-400/30 active:scale-95 transition-transform">
               <i class="fa-solid fa-video"></i><span>Xem Chung</span>
             </button>
             <button id="hero-detail-btn" type="button" class="px-4 sm:px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
@@ -182,9 +184,9 @@
         </div>
       </div>
 
-      <!-- Smart Combined Filter Bar (40px tap targets + clean hidden scrollbar) -->
+      <!-- Smart Combined Filter Bar (Magic UI Border-Beam Glass Dock) -->
       <div class="max-w-7xl mx-auto px-4 sm:px-6 -mt-4 relative z-20">
-        <div class="bg-[#12121b] border border-white/10 rounded-2xl p-3 sm:p-4 shadow-2xl space-y-3">
+        <div class="magic-filter-card rounded-2xl p-3 sm:p-4 space-y-3">
           <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <div class="text-xs font-extrabold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5 mr-1">
               <i class="fa-solid fa-sliders text-[#e50914]"></i> Bộ lọc:
@@ -233,6 +235,40 @@
             <button type="button" data-country="anh" onclick="selectCountryChip('anh')" class="country-quick-chip shrink-0 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇬🇧 Anh</button>
             <button type="button" data-country="phap" onclick="selectCountryChip('phap')" class="country-quick-chip shrink-0 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-300 hover:text-white transition-colors">🇫🇷 Pháp</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Magic UI Bento Feature Strip (Aceternity Spotlight Hover Cards) -->
+      <div id="magic-bento-strip" class="max-w-7xl mx-auto px-4 sm:px-6 pt-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          <button type="button" onclick="openCatalogGrid('phim-moi-cap-nhat', '🔥 Phim Mới Full HD', 1)" class="bento-card p-3 sm:p-3.5 flex items-center gap-3" data-accent="red">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#e50914]/15 border border-[#e50914]/35 text-[#ff4757] flex items-center justify-center shrink-0"><i class="fa-solid fa-sliders"></i></span>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-extrabold text-white truncate">4 Trình Phát Pro</div>
+              <div class="text-[10px] sm:text-[11px] text-zinc-400 truncate">HLS · Plyr · Native · Embed</div>
+            </div>
+          </button>
+          <button type="button" onclick="openPartyJoinModal()" class="bento-card p-3 sm:p-3.5 flex items-center gap-3" data-accent="purple">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-500/15 border border-purple-400/35 text-purple-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-video"></i></span>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-extrabold text-white truncate">Xem Chung Video</div>
+              <div class="text-[10px] sm:text-[11px] text-zinc-400 truncate">Gọi mặt &amp; đồng bộ 0s</div>
+            </div>
+          </button>
+          <button type="button" onclick="openCastModal()" class="bento-card p-3 sm:p-3.5 flex items-center gap-3" data-accent="sky">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-tv"></i></span>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-extrabold text-white truncate">Smart TV · 2385583</div>
+              <div class="text-[10px] sm:text-[11px] text-zinc-400 truncate">Chiếu WiFi &amp; App APK TV</div>
+            </div>
+          </button>
+          <button type="button" onclick="openDonateModal()" class="bento-card p-3 sm:p-3.5 flex items-center gap-3" data-accent="amber">
+            <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-mug-hot"></i></span>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-extrabold text-white truncate">Ủng Hộ Server 4K</div>
+              <div class="text-[10px] sm:text-[11px] text-zinc-400 truncate">Ẩn danh USDT · VietQR</div>
+            </div>
+          </button>
         </div>
       </div>
 
@@ -1168,5 +1204,16 @@
   </footer>
 
   <script src="/public/app.js?v=38" defer></script>
+  <script>
+    if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
+      document.addEventListener("pointermove", function (e) {
+        var card = e.target && e.target.closest ? e.target.closest(".bento-card") : null;
+        if (!card) return;
+        var r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+        card.style.setProperty("--my", (e.clientY - r.top) + "px");
+      }, { passive: true });
+    }
+  </script>
 </body>
 </html>

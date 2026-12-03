@@ -373,3 +373,176 @@ video::cue {
   85% { transform: translate3d(0, -210px, 0) scale(1); opacity: 0.92; }
   100% { transform: translate3d(0, -265px, 0) scale(0.85); opacity: 0; }
 }
+
+/* ==================== ACETERNITY UI & MAGIC UI CINEMA UPGRADE (v40) ==================== */
+
+/* Subtle Cinema Dot/Grid Pattern + Animated Aurora Spotlight in Hero */
+.hero-grid-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 65% at 50% 35%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 35%, #000 35%, transparent 100%);
+}
+
+.hero-spotlight {
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 75%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 52% 48% at 22% 28%, rgba(229, 9, 20, 0.28), transparent 70%),
+    radial-gradient(ellipse 46% 42% at 78% 20%, rgba(147, 51, 234, 0.22), transparent 72%);
+  filter: blur(42px);
+  animation: heroAuroraDrift 14s ease-in-out infinite alternate;
+}
+
+@keyframes heroAuroraDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.85; }
+  100% { transform: translate3d(2.5%, 3%, 0) scale(1.06); opacity: 1; }
+}
+
+/* Magic UI Shimmer Badge & Shimmer Primary CTA Button */
+.magic-badge {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e50914 0%, #f43f5e 100%);
+  box-shadow: 0 0 22px rgba(229, 9, 20, 0.42);
+}
+.magic-badge::after,
+.magic-shimmer-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.34) 48%, transparent 70%);
+  transform: translateX(-130%);
+  animation: magicGlint 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+.magic-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e50914 0%, #ff2432 100%);
+  box-shadow: 0 10px 30px -4px rgba(229, 9, 20, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.magic-shimmer-btn:hover {
+  box-shadow: 0 14px 36px -4px rgba(229, 9, 20, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+@keyframes magicGlint {
+  0%, 55% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+
+/* Aceternity Gradient Title Text */
+#hero-title {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f4f8 68%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 8px 36px rgba(0, 0, 0, 0.55);
+}
+
+/* Magic UI Border-Beam Glassmorphic Filter Dock */
+.magic-filter-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(20, 20, 32, 0.94) 0%, rgba(13, 13, 21, 0.97) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+@media (min-width: 768px) {
+  .magic-filter-card {
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+}
+.magic-filter-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 55%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #e50914, #a855f7, #38bdf8, transparent);
+  animation: borderBeamSlide 6.5s linear infinite;
+  pointer-events: none;
+}
+@keyframes borderBeamSlide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(340%); }
+}
+
+/* Magic UI Bento Feature Strip (Spotlight Hover Cards) */
+.bento-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(22, 22, 35, 0.92) 0%, rgba(12, 12, 20, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+  text-align: left;
+}
+.bento-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(229, 9, 20, 0.22), transparent 65%);
+  pointer-events: none;
+}
+.bento-card[data-accent="purple"]::before {
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(168, 85, 247, 0.24), transparent 65%);
+}
+.bento-card[data-accent="sky"]::before {
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.22), transparent 65%);
+}
+.bento-card[data-accent="amber"]::before {
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(251, 191, 36, 0.2), transparent 65%);
+}
+@media (hover: hover) {
+  .bento-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 16px 34px -8px rgba(0, 0, 0, 0.7);
+  }
+  .bento-card:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Aceternity Elevated Movie Card Glow & Hover Polish */
+@media (hover: hover) {
+  .movie-card:hover {
+    transform: translateY(-7px) scale(1.035);
+    border-color: rgba(244, 63, 94, 0.65);
+    box-shadow: 0 18px 38px -10px rgba(0, 0, 0, 0.85), 0 0 22px -4px rgba(229, 9, 20, 0.32);
+  }
+}
+.country-quick-chip:hover {
+  border-color: rgba(229, 9, 20, 0.5);
+  box-shadow: 0 0 14px rgba(229, 9, 20, 0.18);
+}
+
+/* Ambient Cinema Glow on Watch Player & Glass Engine Switcher */
+#watch-player-wrap {
+  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.85), 0 0 42px -14px rgba(229, 9, 20, 0.22);
+}
+#player-engine-bar {
+  background: linear-gradient(180deg, rgba(20, 20, 32, 0.94) 0%, rgba(12, 12, 20, 0.98) 100%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Accessibility: Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .hero-spotlight,
+  .magic-badge::after,
+  .magic-shimmer-btn::after,
+  .magic-filter-card::before {
+    animation: none !important;
+  }
+}
