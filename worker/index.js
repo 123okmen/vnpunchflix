@@ -12,7 +12,7 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/1f68cc4f34dd22d6582fe38fd6fa8fe707af9f43";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/8ac752a8c23c8e45b8732e89bc79161790062e0c";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
 const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v2.1.0/VNPunchFlix-TV-v2.1.apk";
 const TV_APK_FILENAME = "VNPunchFlix-TV-v2.1.apk";
@@ -21,7 +21,7 @@ const TV_APK_VERSION_CODE = 3;
 const TV_APK_SHA256 = "989e8115294b9f6404a6b5f99816413acc5d1096659de49953b575534c9624b4";
 const TV_APK_SIZE = 33361;
 const TV_UI_VERSION = "2.2.0";
-const CACHE_VER = "v39";
+const CACHE_VER = "v40";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
