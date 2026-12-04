@@ -1,0 +1,25 @@
+/* Antigravity Web Boost Pack: Anti-Lag + GPU Motion + A11y (<1.5KB) */
+html { scroll-behavior: smooth; }
+a, button, [role="button"], input, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; border-radius: 6px; }
+section, footer, .product-card, .movie-card, .menu-card, .card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 360px;
+}
+.ag-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.ag-reveal.ag-in { opacity: 1; transform: translate3d(0, 0, 0); will-change: auto; }
+img[loading="lazy"] { transition: opacity 0.25s ease-out; }
+html.ag-lite-perf *, html.ag-lite-perf *::before, html.ag-lite-perf *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .ag-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
