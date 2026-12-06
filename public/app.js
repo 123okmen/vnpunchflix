@@ -79,6 +79,8 @@ function fixSafePoster(url) {
 function showToast(msg) {
   const c = document.getElementById("toast-container");
   if (!c) return;
+  // Giữ tối đa 1 toast để không chồng tầng đè lên nút tập phim / trình phát
+  c.innerHTML = "";
   const el = document.createElement("div");
   el.className = "toast-item";
   el.textContent = msg;
@@ -87,7 +89,7 @@ function showToast(msg) {
   setTimeout(() => {
     el.classList.remove("show");
     setTimeout(() => el.remove(), 220);
-  }, 3000);
+  }, 2400);
 }
 
 async function apiFetch(url, opts = {}) {
@@ -1373,6 +1375,38 @@ function filterEpisodesList(q) {
   renderEpisodesList(state.currentEpIndex, q);
 }
 
+function unmuteWatchVideoNow() {
+  const vid = document.getElementById("watch-video");
+  const btn = document.getElementById("watch-unmute-btn");
+  if (vid) {
+    vid.muted = false;
+    if (!Number.isFinite(vid.volume) || vid.volume < 0.2) vid.volume = 1.0;
+    if (state.plyr) {
+      try { state.plyr.muted = false; state.plyr.volume = 1; } catch {}
+    }
+    vid.play().catch(() => {});
+  }
+  if (btn) btn.classList.add("hidden");
+  showToast("🔊 Đã bật âm thanh!");
+}
+
+function safeAutoPlayWithAudio(vid) {
+  if (!vid) return;
+  const unmuteBtn = document.getElementById("watch-unmute-btn");
+  if (unmuteBtn) unmuteBtn.classList.add("hidden");
+  vid.muted = false;
+  if (!Number.isFinite(vid.volume) || vid.volume < 0.1) vid.volume = 1.0;
+  const p = vid.play();
+  if (p && typeof p.catch === "function") {
+    p.catch(() => {
+      // Trình duyệt chặn tự phát có tiếng -> phát tạm không tiếng & hiện nút 1 chạm BẬT TIẾNG
+      vid.muted = true;
+      if (unmuteBtn) unmuteBtn.classList.remove("hidden");
+      vid.play().catch(() => {});
+    });
+  }
+}
+
 function destroyPlyrInstance() {
   if (state.plyr) {
     try { state.plyr.destroy(); } catch {}
@@ -1481,26 +1515,38 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
   const ifr = document.getElementById("watch-iframe");
   const qSel = document.getElementById("player-quality-select");
   const statusBadge = document.getElementById("watch-hls-status");
+  const unmuteBtn = document.getElementById("watch-unmute-btn");
+  if (unmuteBtn) unmuteBtn.classList.add("hidden");
 
   vid.querySelectorAll("track").forEach(t => t.remove());
 
   const engine = state.playerEngine || "hls";
+  const engineInitLabels = {
+    hls: "⚡ HLS Pro · Đang tải...",
+    plyr: "🎬 Plyr Cinema · Đang tải...",
+    native: "📱 Gốc Native · Đang tải...",
+    embed: "🌐 Dự Phòng Embed · Đang tải..."
+  };
+  if (statusBadge) statusBadge.textContent = engineInitLabels[engine] || "Đang tải...";
 
-  // Mode 1: Embed Sandbox Player (user-chosen or fallback when no direct .m3u8/.mp4)
+  // Mode 1: Embed Player (user-chosen or fallback when no direct .m3u8/.mp4)
   if ((engine === "embed" && ep.embedUrl) || (!ep.videoUrl && ep.embedUrl)) {
     vid.pause();
     vid.removeAttribute("src");
+    try { vid.load(); } catch {}
     vid.classList.add("hidden");
     ifr.classList.remove("hidden");
     ifr.src = ep.embedUrl;
-    qSel.innerHTML = `<option value="-1">Auto (Embed Sandbox)</option>`;
-    statusBadge.textContent = engine === "embed" ? "🌐 Dự Phòng Embed · Sandbox" : "Embed Stream · Nguồn 2";
+    qSel.innerHTML = `<option value="-1">Auto (Dự Phòng Embed)</option>`;
+    statusBadge.textContent = engine === "embed" ? "🌐 Dự Phòng Embed" : "Embed Stream · Nguồn 2";
     return;
   }
 
   ifr.src = "about:blank";
   ifr.classList.add("hidden");
   vid.classList.remove("hidden");
+  vid.muted = false;
+  if (!Number.isFinite(vid.volume) || vid.volume < 0.1) vid.volume = 1.0;
 
   if (ep.subtitleUrl) {
     const tr = document.createElement("track");
@@ -1512,8 +1558,11 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
     vid.appendChild(tr);
   }
 
+  const ua = navigator.userAgent || "";
+  const isSafariOrIOS = /iPhone|iPad|iPod/i.test(ua) || /^((?!chrome|android).)*safari/i.test(ua);
   const isHls = /\.m3u8(\?|$)/i.test(ep.videoUrl);
-  const canNativeHls = !isHls || Boolean(vid.canPlayType && (vid.canPlayType("application/vnd.apple.mpegurl") || vid.canPlayType("application/x-mpegURL")));
+  // Chỉ dùng Native .m3u8 trên Safari/iOS thật (Chromium desktop trả về "maybe" nhưng không giải mã được HLS -> đen màn hình + mất tiếng!)
+  const canNativeHls = !isHls || (isSafariOrIOS && Boolean(vid.canPlayType && vid.canPlayType("application/vnd.apple.mpegurl")));
   state.hlsRecoveries = 0;
 
   // Mode 2: Native Hardware Player (Zero-JS overhead on Safari/iOS/AirPlay/MP4)
@@ -1526,7 +1575,7 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
         vid.currentTime = resumeSeconds;
         showToast(`⏩ Đã phát tiếp từ ${Math.floor(resumeSeconds / 60)}p${Math.floor(resumeSeconds % 60)}s`);
       }
-      vid.play().catch(() => {});
+      safeAutoPlayWithAudio(vid);
     }, { once: true });
   } else if (isHls && window.Hls && Hls.isSupported()) {
     // Mode 3 & 4: Tuned HLS.js Pro (and optional Plyr Cinema wrapper)
@@ -1544,7 +1593,16 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
     hls.loadSource(ep.videoUrl);
     hls.attachMedia(vid);
 
+    hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+      if (hls.audioTracks && hls.audioTracks.length > 0 && hls.audioTrack < 0) {
+        hls.audioTrack = 0;
+      }
+    });
+
     hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+      if (hls.audioTracks && hls.audioTracks.length > 0 && hls.audioTrack < 0) {
+        hls.audioTrack = 0;
+      }
       qSel.innerHTML = `<option value="-1">Tự động (HD)</option>` +
         (data.levels || []).map((lvl, i) => `<option value="${i}">${lvl.height ? lvl.height + "p" : "Mức " + (i + 1)}</option>`).join("");
       statusBadge.textContent = engine === "plyr"
@@ -1554,7 +1612,7 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
         vid.currentTime = resumeSeconds;
         showToast(`⏩ Đã phát tiếp từ ${Math.floor(resumeSeconds / 60)}p${Math.floor(resumeSeconds % 60)}s`);
       }
-      vid.play().catch(() => {});
+      safeAutoPlayWithAudio(vid);
     });
 
     hls.on(Hls.Events.ERROR, (_, data) => {
@@ -1565,6 +1623,9 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
           destroyPlyrInstance();
           hls.destroy();
           state.hls = null;
+          vid.pause();
+          vid.removeAttribute("src");
+          try { vid.load(); } catch {}
           vid.classList.add("hidden");
           ifr.classList.remove("hidden");
           ifr.src = ep.embedUrl;
@@ -1577,7 +1638,10 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
         statusBadge.textContent = "Đang khôi phục mạng...";
         hls.startLoad();
       } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-        statusBadge.textContent = "Đang khôi phục hình ảnh...";
+        statusBadge.textContent = "Đang khôi phục hình ảnh & âm thanh...";
+        if (state.hlsRecoveries === 2) {
+          try { hls.swapAudioCodec(); } catch {}
+        }
         hls.recoverMediaError();
       }
     });
@@ -1590,20 +1654,27 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
         vid.currentTime = resumeSeconds;
         showToast(`⏩ Đã phát tiếp từ ${Math.floor(resumeSeconds / 60)}p${Math.floor(resumeSeconds % 60)}s`);
       }
-      vid.play().catch(() => {});
+      safeAutoPlayWithAudio(vid);
     }, { once: true });
   }
 
-  // Initialize Plyr Cinema UI wrapper if selected and loaded
+  // Initialize Plyr Cinema UI wrapper if selected and loaded (responsive controls to prevent mobile overflow!)
   if (engine === "plyr" && typeof window.Plyr === "function") {
     try {
+      const isNarrow = window.innerWidth < 640;
+      const plyrControls = isNarrow
+        ? ["play-large", "play", "progress", "current-time", "mute", "settings", "fullscreen"]
+        : ["play-large", "rewind", "play", "fast-forward", "progress", "current-time", "duration", "mute", "volume", "settings", "pip", "fullscreen"];
       state.plyr = new window.Plyr(vid, {
-        controls: ["play-large", "rewind", "play", "fast-forward", "progress", "current-time", "duration", "mute", "volume", "captions", "settings", "pip", "airplay", "fullscreen"],
+        controls: plyrControls,
         settings: ["captions", "speed"],
         speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
         seekTime: 10,
+        muted: false,
+        volume: 1,
+        storage: { enabled: false },
         keyboard: { focused: true, global: false },
-        tooltips: { controls: true, seek: true }
+        tooltips: { controls: !isNarrow, seek: true }
       });
     } catch {}
   }
@@ -1727,6 +1798,10 @@ if (watchVideoEl) {
     }
   });
   watchVideoEl.addEventListener("ended", () => { saveCurrentProgress(); startNextEpisodeCountdown(); });
+  watchVideoEl.addEventListener("volumechange", () => {
+    const ub = document.getElementById("watch-unmute-btn");
+    if (ub && !watchVideoEl.muted && watchVideoEl.volume > 0) ub.classList.add("hidden");
+  });
   watchVideoEl.addEventListener("pause", () => { saveCurrentProgress(); sendQuickPartyEvent("pause", watchVideoEl.currentTime); });
   watchVideoEl.addEventListener("play", () => sendQuickPartyEvent("play", watchVideoEl.currentTime));
   watchVideoEl.addEventListener("seeked", () => sendQuickPartyEvent("seek", watchVideoEl.currentTime));

@@ -1304,7 +1304,7 @@
   <div id="tv-player-screen" class="hidden">
     <video id="tv-video" class="fit-contain" autoplay playsinline x-webkit-airplay="allow" airplay="allow"></video>
     <!-- Strict Security Sandbox blocks popup ads & top-navigation phishing from 3rd-party embed streams -->
-    <iframe id="tv-iframe" class="hidden" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" referrerpolicy="no-referrer" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+    <iframe id="tv-iframe" class="hidden" referrerpolicy="origin" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
 
     <div id="tv-buffer-spinner" class="hidden">⏳ Đang nạp luồng phim...</div>
 
@@ -2824,7 +2824,9 @@
 
         var isHls = /\.m3u8(\?|$)/i.test(vUrl);
         // Prefer Hardware Native HLS on Safari/Tizen/webOS or when user chooses Native engine
-        var canNativeHls = Boolean(vid.canPlayType && (vid.canPlayType("application/vnd.apple.mpegurl") || vid.canPlayType("application/x-mpegURL")));
+        var _tvUa = navigator.userAgent || "";
+var _isSafariTV = /iPhone|iPad|iPod/i.test(_tvUa) || /^((?!chrome|android).)*safari/i.test(_tvUa);
+var canNativeHls = _isSafariTV && Boolean(vid.canPlayType && vid.canPlayType("application/vnd.apple.mpegurl"));
         var preferNative = (eng === "native" && canNativeHls) || (!isHls) || (/AppleTV|Safari/i.test(navigator.userAgent || "") && !/Chrome/i.test(navigator.userAgent || "") && eng !== "hls");
 
         if (preferNative && (!isHls || canNativeHls)) {
@@ -2860,7 +2862,8 @@
             }
             if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR && netRetries < 1) {
               netRetries++;
-              hls.recoverMediaError();
+              try { hls.swapAudioCodec(); } catch(e) {}
+            hls.recoverMediaError();
               return;
             }
             fallbackToNextStreamOrEmbed({ videoUrl: vUrl, embedUrl: eUrl }, vid.currentTime || startSec || 0);
