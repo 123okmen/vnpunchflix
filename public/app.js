@@ -12,6 +12,8 @@
 
 const KK_API = "https://phimapi.com";
 const KK_IMG = "https://phimimg.com/";
+const OP_API = "https://ophim1.com";
+const OP_IMG = "https://img.ophim.live/uploads/movies/";
 const NC_API = "https://phim.nguonc.com/api";
 const UNSAFE_RE = /(?:18\+|phim-18|nguoi-lon|adult|jav|hentai|sex|porn|xxx|ecchi|nsfw)/i;
 const KIDS_BLOCK_RE = /(?:16\+|18\+|kinh-di|kinh dị|hinh-su|hình sự|chien-tranh|chiến tranh|bao-luc|bạo lực|ma-ca-rong|chém giết)/i;
@@ -110,8 +112,117 @@ function toEdgeCatalogUrl(url) {
     const rel = url.slice("https://phim.nguonc.com".length);
     return `/api/v1/edge-catalog?provider=nguonc&path=${encodeURIComponent(rel)}`;
   }
+  if (url.startsWith(OP_API + "/")) {
+    const rel = url.slice(OP_API.length);
+    return `/api/v1/edge-catalog?provider=ophim&path=${encodeURIComponent(rel)}`;
+  }
   return url;
 }
+
+function fixOpImg(u) {
+  if (!u) return "";
+  if (/^https?:\/\//i.test(u)) return u;
+  return OP_IMG + String(u).replace(/^\/+/, "");
+}
+
+function normalizeOpMovie(x) {
+  const rawSlug = x.slug || "";
+  const genres = (x.category || []).map(c => c.name || c).filter(Boolean);
+  const countries = (x.country || []).map(c => c.name || c).filter(Boolean);
+  const isSeries = x.type === "series" || x.type === "hoathinh" || /tập/i.test(x.episode_current || "");
+  return {
+    id: null,
+    source: "ophim",
+    rawSlug,
+    slug: "op-" + rawSlug,
+    title: x.name || "Không rõ tên",
+    originName: x.origin_name || "",
+    description: x.origin_name ? `${x.name} (${x.origin_name}) — CloudStream OPhim ${x.quality || "FHD"}` : "",
+    poster: fixOpImg(x.thumb_url || x.poster_url),
+    backdrop: fixOpImg(x.poster_url || x.thumb_url),
+    trailerUrl: "",
+    releaseYear: parseInt(x.year || "2026", 10) || 2026,
+    genres: genres.length ? genres : ["CloudStream", x.lang || "Vietsub"],
+    countries,
+    ageRating: /hoạt hình|gia đình|thiếu nhi/i.test(genres.join(" ")) ? "P" : "13+",
+    type: isSeries ? "SERIES" : "MOVIE",
+    quality: x.quality || "FHD",
+    lang: x.lang || "Vietsub",
+    epStatus: x.episode_current || "Full HD",
+    views: 0
+  };
+}
+
+async function fetchOpList(page = 1) {
+  try {
+    const d = await swrFetchJson(`${OP_API}/danh-sach/phim-moi-cap-nhat?page=${page}`, 90000);
+    return (d.items || []).map(normalizeOpMovie).filter(isMovieAllowed);
+  } catch {
+    return [];
+  }
+}
+
+state.adFreeM3u8 = localStorage.getItem("vnpf_adfree_m3u8") !== "0";
+
+function toCleanM3u8Url(rawUrl) {
+  if (!rawUrl || !state.adFreeM3u8) return rawUrl;
+  if (!/^https:\/\/.+\.m3u8(\?.*)?$/i.test(rawUrl)) return rawUrl;
+  return `/api/v1/clean-m3u8?url=${encodeURIComponent(rawUrl)}`;
+}
+
+function updateAdFreeBtnUi() {
+  const btn = document.getElementById("adfree-m3u8-btn");
+  if (!btn) return;
+  if (state.adFreeM3u8) {
+    btn.textContent = "🛡️ Lọc QC: BẬT";
+    btn.className = "px-2.5 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-[11px] font-extrabold text-emerald-300";
+  } else {
+    btn.textContent = "🛡️ Lọc QC: TẮT";
+    btn.className = "px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-400";
+  }
+}
+
+function toggleAdFreeM3u8() {
+  state.adFreeM3u8 = !state.adFreeM3u8;
+  try { localStorage.setItem("vnpf_adfree_m3u8", state.adFreeM3u8 ? "1" : "0"); } catch {}
+  updateAdFreeBtnUi();
+  showToast(state.adFreeM3u8 ? "🛡️ Đã BẬT lọc quảng cáo M3U8 sạch 100%!" : "ℹ️ Đã TẮT lọc QC M3U8 (phát luồng gốc)");
+  if (state.currentEpisodes && state.currentEpisodes.length) {
+    const vid = document.getElementById("watch-video");
+    const sec = (vid && Number.isFinite(vid.currentTime) && vid.currentTime > 2) ? Math.floor(vid.currentTime) : 0;
+    playEpisodeAtIndex(state.currentEpIndex, sec);
+  }
+}
+
+function renderNetflixTop10(movies) {
+  const el = document.getElementById("row-netflix-top10");
+  if (!el) return;
+  el.innerHTML = "";
+  const list = (movies || []).slice(0, 10);
+  if (!list.length) return;
+  list.forEach((m, i) => {
+    const card = document.createElement("div");
+    card.className = "nf-top10-card";
+    card.onclick = () => navigateTo(`/watch/${m.slug}`);
+    card.innerHTML = `
+      <div class="nf-top10-rank">${i + 1}</div>
+      <div class="nf-top10-poster">
+        <img src="${esc(m.poster)}" alt="${esc(m.title)}" loading="${i < 4 ? "eager" : "lazy"}" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=400&q=70'">
+        <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#e50914] text-white text-[9px] font-black uppercase shadow">${esc(m.quality || "FHD")}</span>
+        <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black via-black/75 to-transparent">
+          <div class="text-[11px] font-extrabold text-white line-clamp-1">${esc(m.title)}</div>
+          <div class="text-[9px] text-emerald-300 font-bold">${m.releaseYear || 2026} · ${esc(m.epStatus || "Full HD")}</div>
+        </div>
+      </div>
+    `;
+    el.appendChild(card);
+  });
+}
+
+window.addEventListener("scroll", () => {
+  const nav = document.getElementById("main-navbar");
+  if (nav) nav.classList.toggle("nf-scrolled", window.scrollY > 36);
+}, { passive: true });
 
 async function swrFetchJson(url, ttlMs = 90000) {
   const cached = state.swrCache.get(url);
@@ -663,15 +774,17 @@ async function populateGlobalFilters() {
 }
 
 async function loadHomeData() {
-  ["row-live-new", "row-live-series", "row-live-movies", "row-live-dub", "row-live-anime", "row-live-tvshows", "row-live-nguonc", "row-d1-featured"]
+  ["row-live-ophim", "row-live-new", "row-live-series", "row-live-movies", "row-live-dub", "row-live-anime", "row-live-tvshows", "row-live-nguonc", "row-d1-featured"]
     .forEach(id => renderSkeletonRow(id, 6));
 
   populateGlobalFilters();
+  updateAdFreeBtnUi();
   const kidsParam = isKidsActive() ? "&kids=1" : "";
 
-  // Load ALL live carousels + D1 catalog in parallel for instant full-library homepage!
-  const [liveNew, liveSeries, liveMovies, liveDub, liveAnime, liveTv, liveNc, d1Res] = await Promise.allSettled([
+  // Load ALL live carousels (KKPhim + OPhim CloudStream + NguonC + D1) in parallel!
+  const [liveNew, liveOp, liveSeries, liveMovies, liveDub, liveAnime, liveTv, liveNc, d1Res] = await Promise.allSettled([
     isKidsActive() ? fetchKkList("hoat-hinh", 1, 20) : fetchKkList("phim-moi-cap-nhat", 1, 24),
+    fetchOpList(1),
     isKidsActive() ? fetchKkList("hoat-hinh", 2, 18) : fetchKkList("phim-bo", 1, 18),
     fetchKkList("phim-le", 1, 18),
     fetchKkList("phim-thuyet-minh", 1, 18),
@@ -682,13 +795,16 @@ async function loadHomeData() {
   ]);
 
   const newList = liveNew.status === "fulfilled" ? liveNew.value : [];
+  const opList = liveOp.status === "fulfilled" ? liveOp.value : [];
   const d1List = (d1Res.status === "fulfilled" && d1Res.value.data?.ok) ? (d1Res.value.data.movies || []) : [];
   state.d1Movies = d1List;
 
-  // Hero Banner: showcase freshest live full HD film (or top D1 film)
-  const heroPool = newList.length ? newList : d1List;
+  // Hero Banner: showcase freshest live full HD film (prioritize non-CAM FHD)
+  const heroPool = newList.filter(m => !/cam/i.test(m.quality || "")).length ? newList.filter(m => !/cam/i.test(m.quality || "")) : (opList.length ? opList : d1List);
   if (heroPool.length) renderHeroBanner(heroPool[0]);
 
+  renderNetflixTop10(heroPool.length ? heroPool : opList);
+  fillRow("row-live-ophim", opList);
   fillRow("row-live-new", newList);
   fillRow("row-live-series", liveSeries.status === "fulfilled" ? liveSeries.value : []);
   fillRow("row-live-movies", liveMovies.status === "fulfilled" ? liveMovies.value : []);
@@ -822,7 +938,10 @@ function applyFilters(page = 1) {
   const country = document.getElementById("filter-country")?.value || "";
   const year = document.getElementById("filter-year").value;
   const cat = document.getElementById("filter-type").value;
-  const hasFilter = Boolean(genre || country || year || cat);
+  const lang = document.getElementById("filter-lang")?.value || "";
+  const quality = document.getElementById("filter-quality")?.value || "";
+  const sort = document.getElementById("filter-sort")?.value || "newest";
+  const hasFilter = Boolean(genre || country || year || cat || lang || quality || (sort && sort !== "newest"));
 
   syncCountryQuickChips(country);
   document.getElementById("filter-reset-btn").classList.toggle("hidden", !hasFilter);
@@ -835,8 +954,10 @@ function applyFilters(page = 1) {
   if (genre) titleParts.push(document.querySelector(`#filter-genre option[value="${genre}"]`)?.textContent || genre);
   if (country) titleParts.push("🌍 " + (document.querySelector(`#filter-country option[value="${country}"]`)?.textContent || country));
   if (year) titleParts.push("Năm " + year);
+  if (lang) titleParts.push(document.querySelector(`#filter-lang option[value="${lang}"]`)?.textContent || lang);
+  if (quality === "fhd") titleParts.push("💎 Full HD (Bỏ CAM)");
 
-  state.gridState = { mode: "filter", slug: cat, title: titleParts.join(" · ") || "Kho Phim", page, genre, country, year };
+  state.gridState = { mode: "filter", slug: cat, title: titleParts.join(" · ") || "Kho Phim CloudStream", page, genre, country, year, lang, quality, sort };
   loadFilteredGrid();
 }
 
@@ -880,6 +1001,8 @@ async function loadFilteredGrid() {
           return blob.includes(cName) || blob.includes(country);
         });
       }
+    } else if (slug === "ophim") {
+      movies = await fetchOpList(page);
     } else if (slug === "nguonc") {
       if (country) {
         const d = await swrFetchJson(`${NC_API}/films/quoc-gia/${encodeURIComponent(country)}?page=${page}`, 90000);
@@ -910,6 +1033,21 @@ async function loadFilteredGrid() {
     console.warn("Filter error:", e);
   }
 
+  // Post-filter by Language, Quality (No-CAM FHD) & Sort
+  const { lang, quality, sort } = state.gridState;
+  if (lang) {
+    const langRe = lang === "vietsub" ? /vietsub/i : (lang === "thuyet-minh" ? /thuyết minh/i : /lồng tiếng/i);
+    movies = movies.filter(m => langRe.test([m.lang, m.epStatus, ...(m.genres || [])].join(" ")));
+  }
+  if (quality === "fhd") {
+    movies = movies.filter(m => !/(cam|hdcam|ts|telesync)/i.test(m.quality || ""));
+  }
+  if (sort === "year") {
+    movies.sort((a, b) => (b.releaseYear || 0) - (a.releaseYear || 0));
+  } else if (sort === "az") {
+    movies.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "vi"));
+  }
+
   document.getElementById("filtered-grid-count").textContent = `${movies.length} phim · Trang ${page}`;
   const nextBtn = document.getElementById("grid-next-btn");
   if (nextBtn) nextBtn.disabled = movies.length < 10;
@@ -927,6 +1065,12 @@ function resetFilters() {
   if (cSel) cSel.value = "";
   document.getElementById("filter-year").value = "";
   document.getElementById("filter-type").value = "";
+  const lSel = document.getElementById("filter-lang");
+  if (lSel) lSel.value = "";
+  const qSel = document.getElementById("filter-quality");
+  if (qSel) qSel.value = "";
+  const sSel = document.getElementById("filter-sort");
+  if (sSel) sSel.value = "newest";
   syncCountryQuickChips("");
   document.getElementById("filter-reset-btn").classList.add("hidden");
   document.getElementById("filtered-grid-section").classList.add("hidden");
@@ -1209,6 +1353,51 @@ async function loadWatchPage(slug) {
       similar = await fetchKkList(movie.type === "SERIES" ? "phim-bo" : "phim-le", 1, 14).catch(() => []);
     } catch {
       showToast("❌ Không tải được phim từ Server 1");
+      return navigateTo("/");
+    }
+  } else if (slug.startsWith("op-")) {
+    const rawSlug = slug.slice(3);
+    try {
+      const d = await swrFetchJson(`${OP_API}/phim/${encodeURIComponent(rawSlug)}`, 120000);
+      const m = d.movie;
+      if (!m || !m.slug) throw new Error("Not found");
+      movie = {
+        id: null,
+        source: "ophim",
+        rawSlug,
+        slug,
+        title: m.name,
+        description: stripTags(m.content || ""),
+        poster: fixOpImg(m.thumb_url || m.poster_url),
+        backdrop: fixOpImg(m.poster_url || m.thumb_url),
+        releaseYear: parseInt(m.year || "2026", 10) || 2026,
+        genres: (m.category || []).map(c => c.name),
+        ageRating: "13+",
+        type: (m.type === "series" || m.type === "hoathinh") ? "SERIES" : "MOVIE",
+        quality: m.quality || "FHD",
+        views: 0
+      };
+      if (!isMovieAllowed(movie)) {
+        showToast("🧸 Nội dung bị giới hạn trong Chế độ Trẻ em!");
+        return navigateTo("/");
+      }
+      servers = (d.episodes || []).map((sv, sIdx) => ({
+        name: (sv.server_name || `Server ${sIdx + 1}`) + " (CloudStream)",
+        episodes: (sv.server_data || []).map((ep, i) => ({
+          id: null,
+          seasonNumber: 1,
+          episodeNumber: i + 1,
+          title: ep.name || `Tập ${i + 1}`,
+          videoUrl: ep.link_m3u8 || "",
+          embedUrl: ep.link_embed || "",
+          subtitleUrl: "",
+          introStart: 0,
+          introEnd: 0
+        }))
+      }));
+      similar = await fetchOpList(1).catch(() => []);
+    } catch {
+      showToast("❌ Không tải được phim từ CloudStream OPhim");
       return navigateTo("/");
     }
   } else if (slug.startsWith("nc-")) {
@@ -1561,6 +1750,8 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
   const ua = navigator.userAgent || "";
   const isSafariOrIOS = /iPhone|iPad|iPod/i.test(ua) || /^((?!chrome|android).)*safari/i.test(ua);
   const isHls = /\.m3u8(\?|$)/i.test(ep.videoUrl);
+  const streamUrl = isHls ? toCleanM3u8Url(ep.videoUrl) : ep.videoUrl;
+  updateAdFreeBtnUi();
   // Chỉ dùng Native .m3u8 trên Safari/iOS thật (Chromium desktop trả về "maybe" nhưng không giải mã được HLS -> đen màn hình + mất tiếng!)
   const canNativeHls = !isHls || (isSafariOrIOS && Boolean(vid.canPlayType && vid.canPlayType("application/vnd.apple.mpegurl")));
   state.hlsRecoveries = 0;
@@ -1568,8 +1759,8 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
   // Mode 2: Native Hardware Player (Zero-JS overhead on Safari/iOS/AirPlay/MP4)
   if (engine === "native" && canNativeHls) {
     qSel.innerHTML = `<option value="-1">Auto (Native Phần Cứng)</option>`;
-    statusBadge.textContent = "📱 Gốc Native · Siêu Nhẹ";
-    vid.src = ep.videoUrl;
+    statusBadge.textContent = state.adFreeM3u8 ? "📱 Native · 🛡️ Sạch QC" : "📱 Gốc Native · Siêu Nhẹ";
+    vid.src = streamUrl;
     vid.addEventListener("loadedmetadata", () => {
       if (resumeSeconds > 5 && resumeSeconds < (vid.duration || 99999) - 10) {
         vid.currentTime = resumeSeconds;
@@ -1590,7 +1781,7 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
       lowLatencyMode: false
     });
     state.hls = hls;
-    hls.loadSource(ep.videoUrl);
+    hls.loadSource(streamUrl);
     hls.attachMedia(vid);
 
     hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
@@ -1635,6 +1826,11 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
         return;
       }
       if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+        if (state.hlsRecoveries === 1 && streamUrl !== ep.videoUrl) {
+          statusBadge.textContent = "Đang chuyển luồng gốc...";
+          hls.loadSource(ep.videoUrl);
+          return;
+        }
         statusBadge.textContent = "Đang khôi phục mạng...";
         hls.startLoad();
       } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {

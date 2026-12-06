@@ -585,3 +585,73 @@ html[data-theme="cyber"] .magic-filter-card::before {
   border-color: var(--red);
   color: #fff;
 }
+
+
+/* ==================== NETFLIX VISUAL SYSTEM (v43) ==================== */
+body.bg-\[\#08080d\] { background-color: #141414 !important; }
+#main-navbar { background: linear-gradient(180deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0) 100%) !important; border-bottom-color: transparent !important; transition: background-color 0.28s ease, border-color 0.28s ease; }
+#main-navbar.nf-scrolled { background: rgba(20, 20, 20, 0.96) !important; border-bottom-color: rgba(255,255,255,0.08) !important; backdrop-filter: blur(12px); }
+
+/* Netflix Billboard Hero CTA Hierarchy */
+.nf-btn-play {
+  background: #ffffff !important;
+  color: #141414 !important;
+  border: none !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+.nf-btn-play:hover { background: rgba(255, 255, 255, 0.82) !important; transform: scale(1.03); }
+.nf-btn-info {
+  background: rgba(109, 109, 110, 0.72) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(8px);
+}
+.nf-btn-info:hover { background: rgba(109, 109, 110, 0.48) !important; }
+
+/* Netflix Top-10 Giant Outlined Rank Cards */
+.nf-top10-card {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  width: 205px;
+  cursor: pointer;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+@media (max-width: 640px) { .nf-top10-card { width: 168px; } }
+.nf-top10-card:hover { transform: scale(1.06); z-index: 10; }
+.nf-top10-rank {
+  font-size: 118px;
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.08em;
+  color: #141414;
+  -webkit-text-stroke: 3.5px #595959;
+  user-select: none;
+  margin-right: -20px;
+  z-index: 1;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  transition: -webkit-text-stroke-color 0.2s ease;
+}
+.nf-top10-card:hover .nf-top10-rank { -webkit-text-stroke-color: #e50914; }
+@media (max-width: 640px) { .nf-top10-rank { font-size: 92px; margin-right: -14px; } }
+.nf-top10-poster {
+  position: relative;
+  z-index: 2;
+  width: 132px;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.65);
+  background: #1f1f24;
+  flex-shrink: 0;
+}
+@media (max-width: 640px) { .nf-top10-poster { width: 112px; } }
+.nf-top10-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Netflix Card Hover Elevation */
+.movie-card { transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease; }
+.movie-card:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 14px 32px rgba(0,0,0,0.7); }

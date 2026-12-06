@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.css" />
   <script src="https://cdn.jsdelivr.net/npm/plyr@3.7.8/dist/plyr.polyfilled.min.js" defer></script>
   <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1" async></script>
-  <link rel="stylesheet" href="/public/styles.css?v=42" />
+  <link rel="stylesheet" href="/public/styles.css?v=43" />
   <style>
     html { scroll-padding-top: 78px; }
     #watch-section, #watch-player-wrap { scroll-margin-top: 84px; }
@@ -166,34 +166,36 @@
 
     <!-- VIEW 1: HOME / CATALOG -->
     <section id="view-home">
-      <!-- Hero Banner (Aceternity Aurora Spotlight + Magic UI Shimmer) -->
-      <div id="hero-banner" class="relative w-full min-h-[62vh] md:min-h-[74vh] flex items-end bg-cover bg-center bg-zinc-950 overflow-hidden">
-        <img id="hero-bg-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1280&q=80&fm=webp" alt="" class="absolute inset-0 w-full h-full object-cover opacity-55 transition-opacity duration-500 pointer-events-none" decoding="async" />
+      <!-- Netflix-Style Full-Bleed Billboard Hero -->
+      <div id="hero-banner" class="relative w-full min-h-[68vh] md:min-h-[80vh] flex items-end bg-cover bg-center bg-[#141414] overflow-hidden">
+        <img id="hero-bg-img" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1280&q=80&fm=webp" alt="" class="absolute inset-0 w-full h-full object-cover opacity-65 transition-opacity duration-500 pointer-events-none" decoding="async" />
         <div class="hero-grid-bg" aria-hidden="true"></div>
         <div class="hero-spotlight" aria-hidden="true"></div>
-        <div class="absolute inset-0 bg-gradient-to-t from-[#08080d] via-[#08080d]/55 to-transparent"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-[#08080d] via-[#08080d]/60 to-transparent"></div>
-        <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 pb-10 pt-20 space-y-4">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/45 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/65 to-transparent"></div>
+        <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 pb-12 pt-24 space-y-4">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="magic-badge px-3 py-1 rounded-full text-white text-[10px] font-extrabold uppercase tracking-wider">🔥 Nổi Bật · Full HD</span>
-            <span id="hero-age" class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold backdrop-blur-sm">13+</span>
-            <span id="hero-year" class="text-xs font-bold text-zinc-300">2026</span>
-            <span id="hero-type" class="text-xs font-bold text-emerald-400 uppercase">PHIM BỘ</span>
+            <span class="px-2.5 py-1 rounded bg-[#e50914] text-white text-[10px] font-black uppercase tracking-widest shadow-lg">N SERIES · CLOUDSTREAM</span>
+            <span class="text-xs font-extrabold text-[#46d369]">98% Phù hợp</span>
+            <span id="hero-year" class="text-xs font-bold text-zinc-200">2026</span>
+            <span id="hero-age" class="px-2 py-0.5 rounded bg-white/10 border border-white/25 text-[11px] font-extrabold">13+</span>
+            <span id="hero-type" class="text-xs font-bold text-zinc-200 uppercase">PHIM BỘ</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold">🛡️ Full HD · Không QC</span>
           </div>
-          <h1 id="hero-title" class="text-2xl sm:text-5xl md:text-6xl font-extrabold max-w-3xl leading-[1.1] tracking-tight">Đang tải rạp phim...</h1>
-          <p id="hero-desc" class="text-sm md:text-base text-zinc-300 max-w-2xl line-clamp-3 leading-relaxed"></p>
+          <h1 id="hero-title" class="text-3xl sm:text-5xl md:text-6xl font-black max-w-3xl leading-[1.08] tracking-tight drop-shadow-xl">Đang tải rạp phim...</h1>
+          <p id="hero-desc" class="text-sm md:text-base text-zinc-200 max-w-2xl line-clamp-3 leading-relaxed drop-shadow"></p>
           <div id="hero-genres" class="flex flex-wrap gap-2"></div>
           <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2">
-            <button id="hero-play-btn" type="button" class="magic-shimmer-btn px-6 sm:px-7 py-3 rounded-xl text-white font-extrabold text-sm flex items-center gap-2 active:scale-95 transition-transform">
-              <i class="fa-solid fa-play"></i><span>Phát Ngay</span>
+            <button id="hero-play-btn" type="button" class="nf-btn-play px-6 sm:px-8 py-3 rounded-lg font-black text-sm sm:text-base flex items-center gap-2.5 active:scale-95">
+              <i class="fa-solid fa-play text-base"></i><span>Phát</span>
             </button>
-            <button id="hero-party-btn" type="button" class="px-5 sm:px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-sm flex items-center gap-2 shadow-xl shadow-purple-600/30 border border-purple-400/30 active:scale-95 transition-transform">
+            <button id="hero-detail-btn" type="button" class="nf-btn-info px-5 sm:px-6 py-3 rounded-lg font-extrabold text-sm sm:text-base flex items-center gap-2 active:scale-95">
+              <i class="fa-solid fa-circle-info"></i><span>Thông tin thêm</span>
+            </button>
+            <button id="hero-party-btn" type="button" class="px-4 sm:px-5 py-3 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-95 text-white font-extrabold text-sm flex items-center gap-2 shadow-xl shadow-purple-600/30 border border-purple-400/30 active:scale-95 transition-transform">
               <i class="fa-solid fa-video"></i><span>Xem Chung</span>
             </button>
-            <button id="hero-detail-btn" type="button" class="px-4 sm:px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
-              <i class="fa-solid fa-circle-info"></i><span>Chi Tiết</span>
-            </button>
-            <button id="hero-watchlist-btn" type="button" class="px-4 sm:px-5 py-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/10 text-zinc-100 font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
+            <button id="hero-watchlist-btn" type="button" class="px-4 py-3 rounded-lg bg-black/50 hover:bg-black/75 border border-white/20 text-zinc-100 font-bold text-sm flex items-center gap-2 active:scale-95 transition-transform">
               <i class="fa-solid fa-plus"></i><span>Danh Sách</span>
             </button>
           </div>
@@ -225,8 +227,24 @@
               <option value="phim-thuyet-minh">🎙️ Phim Thuyết Minh</option>
               <option value="phim-long-tieng">🔊 Phim Lồng Tiếng</option>
               <option value="tv-shows">🌟 TV Shows</option>
-              <option value="nguonc">🌐 Kho Dự Phòng (Server 2)</option>
+              <option value="ophim">☁️ CloudStream OPhim (Mới · Sạch)</option>
+              <option value="nguonc">🌐 CloudStream NguonC (Server 2)</option>
               <option value="d1">⭐ Kho Tuyển Chọn (Skip Intro)</option>
+            </select>
+            <select id="filter-lang" onchange="applyFilters(1)" aria-label="Lọc theo ngôn ngữ" class="filter-select bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+              <option value="">🔊 Tất cả ngôn ngữ</option>
+              <option value="vietsub">Vietsub</option>
+              <option value="thuyet-minh">Thuyết Minh</option>
+              <option value="long-tieng">Lồng Tiếng</option>
+            </select>
+            <select id="filter-quality" onchange="applyFilters(1)" aria-label="Lọc chất lượng" class="filter-select bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+              <option value="">✨ Mọi chất lượng</option>
+              <option value="fhd">💎 Chỉ Full HD / HD (Bỏ CAM)</option>
+            </select>
+            <select id="filter-sort" onchange="applyFilters(1)" aria-label="Sắp xếp" class="filter-select bg-zinc-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none focus:border-[#e50914]">
+              <option value="newest">🕒 Mới cập nhật</option>
+              <option value="year">📅 Năm mới nhất</option>
+              <option value="az">🔤 Tên A → Z</option>
             </select>
             <button id="filter-reset-btn" type="button" onclick="resetFilters()" class="hidden filter-select px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200">
               <i class="fa-solid fa-rotate-left mr-1"></i>Về Trang Chủ
@@ -321,6 +339,32 @@
             <button type="button" class="carousel-arrow carousel-arrow-left" onclick="scrollCarousel('row-watchlist', -1)" aria-label="Cuộn trái"><i class="fa-solid fa-chevron-left"></i></button>
             <div id="row-watchlist" class="row-scroll"></div>
             <button type="button" class="carousel-arrow carousel-arrow-right" onclick="scrollCarousel('row-watchlist', 1)" aria-label="Cuộn phải"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <!-- Netflix Top 10 Trending Row (Giant Outlined Numbers) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-black flex items-center gap-2.5 tracking-tight"><span class="w-1.5 h-6 bg-[#e50914] rounded-full"></span>🏆 Top 10 Thịnh Hành Hôm Nay</h2>
+            <span class="text-[11px] font-extrabold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full">🛡️ CloudStream · Không QC</span>
+          </div>
+          <div class="carousel-shell">
+            <button type="button" class="carousel-arrow carousel-arrow-left" onclick="scrollCarousel('row-netflix-top10', -1)" aria-label="Cuộn trái"><i class="fa-solid fa-chevron-left"></i></button>
+            <div id="row-netflix-top10" class="row-scroll gap-4 py-2"></div>
+            <button type="button" class="carousel-arrow carousel-arrow-right" onclick="scrollCarousel('row-netflix-top10', 1)" aria-label="Cuộn phải"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+
+        <!-- Row 0: CloudStream OPhim Mới Nhất (Nguồn Sạch Không QC) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-extrabold flex items-center gap-2.5"><span class="w-1.5 h-6 bg-emerald-400 rounded-full"></span>☁️ CloudStream OPhim — Phim Mới Sạch QC</h2>
+            <button type="button" onclick="openCatalogGrid('ophim', '☁️ CloudStream OPhim Mới Nhất', 1)" class="text-xs font-extrabold text-[#e50914] hover:text-white uppercase">Xem tất cả →</button>
+          </div>
+          <div class="carousel-shell">
+            <button type="button" class="carousel-arrow carousel-arrow-left" onclick="scrollCarousel('row-live-ophim', -1)" aria-label="Cuộn trái"><i class="fa-solid fa-chevron-left"></i></button>
+            <div id="row-live-ophim" class="row-scroll"></div>
+            <button type="button" class="carousel-arrow carousel-arrow-right" onclick="scrollCarousel('row-live-ophim', 1)" aria-label="Cuộn phải"><i class="fa-solid fa-chevron-right"></i></button>
           </div>
         </div>
 
@@ -536,6 +580,7 @@
               <button type="button" data-engine="embed" onclick="switchPlayerEngine('embed')" class="player-eng-btn px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-extrabold text-zinc-200" title="Trình phát dự phòng có Sandbox chặn quảng cáo nhảy tab khi nguồn chính chậm">🌐 Dự Phòng Embed</button>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="adfree-m3u8-btn" type="button" onclick="toggleAdFreeM3u8()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-[11px] font-extrabold text-emerald-300" title="Tự động lọc sạch quảng cáo chèn trong luồng phim M3U8">🛡️ Lọc QC: BẬT</button>
               <span id="player-engine-rec" class="hidden sm:inline-flex items-center px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[10px] font-bold">Gợi ý: HLS Pro</span>
               <button type="button" onclick="toggleVideoPiP()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-zinc-200" title="Thu nhỏ màn hình nổi (Picture-in-Picture)">🖼️ PiP</button>
               <button type="button" onclick="copyCurrentStreamM3u8()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] font-bold text-sky-300" title="Copy link .m3u8 mở bằng VLC / MX Player / Infuse">📋 .m3u8</button>
@@ -1229,7 +1274,7 @@
     </div>
   </footer>
 
-  <script src="/public/app.js?v=42" defer></script>
+  <script src="/public/app.js?v=43" defer></script>
   <script>
     if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
       document.addEventListener("pointermove", function (e) {

@@ -2849,14 +2849,16 @@ var canNativeHls = _isSafariTV && Boolean(vid.canPlayType && vid.canPlayType("ap
             startLevel: -1
           });
           tv.hls = hls;
-          hls.loadSource(vUrl);
+          var _tvCleanUrl = /^https:\/\/.+\.m3u8(\?.*)?$/i.test(vUrl || "") ? ("/api/v1/clean-m3u8?url=" + encodeURIComponent(vUrl)) : vUrl;
+          hls.loadSource(_tvCleanUrl);
           hls.attachMedia(vid);
           hls.on(window.Hls.Events.MANIFEST_PARSED, tryAutoplay);
           var netRetries = 0;
           hls.on(window.Hls.Events.ERROR, function (_, data) {
             if (!data || !data.fatal) return;
-            if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && netRetries < 1) {
+            if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && netRetries < 2) {
               netRetries++;
+              if (netRetries === 1 && _tvCleanUrl !== vUrl) { hls.loadSource(vUrl); return; }
               hls.startLoad();
               return;
             }
