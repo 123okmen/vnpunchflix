@@ -2,7 +2,13 @@
 <html lang="vi" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VNPunchFlix" />
+  <meta name="theme-color" content="#08080d" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <title>VNPunchFlix — Xem Phim Full HD Vietsub &amp; Thuyết Minh Siêu Mượt</title>
   <meta name="description" content="Xem phim bộ, phim lẻ, anime Full HD Vietsub &amp; Thuyết minh miễn phí không giật lag. Xem Chung gọi Video cùng bạn bè, Đa hồ sơ &amp; Chế độ Trẻ em." />
   <meta property="og:type" content="website" />
@@ -1231,5 +1237,6 @@
     try { window.setCinemaTheme(localStorage.getItem("vnpf_theme") || "cinema"); } catch (e) {}
   </script>
   <script src="./ag-boost.js" defer></script>
+  <script src="./ios-pwa.js" defer></script>
 </body>
 </html>

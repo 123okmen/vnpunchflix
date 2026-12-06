@@ -1,0 +1,21 @@
+{
+  "appId": "com.vnpunchflix.cinema",
+  "appName": "VNPunchFlix",
+  "webDir": "../public",
+  "server": {
+    "url": "https://vnpunchflix-cinema.pages.dev",
+    "cleartext": false,
+    "allowNavigation": [
+      "*.pages.dev",
+      "vnpunchflix-cinema.pages.dev",
+      "*"
+    ]
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true,
+    "limitsNavigationsToAppBoundDomains": false,
+    "preferredContentMode": "mobile"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "VNPunchFlix Cinema",
+  "short_name": "VNPunchFlix",
+  "description": "Xem phim Full HD Vietsub & Thuyết minh mượt mà trên iOS & Web.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08080d",
+  "theme_color": "#08080d",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

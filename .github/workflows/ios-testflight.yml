@@ -1,0 +1,195 @@
+name: Build & Upload VNPunchFlix iOS (TestFlight / IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Chế độ build (testflight = có Apple Developer $99/năm | unsigned_ipa = không cần tài khoản Apple, tải IPA cài Sideloadly/AltStore)"
+        required: true
+        default: "unsigned_ipa"
+        type: choice
+        options:
+          - testflight
+          - unsigned_ipa
+      bundle_id:
+        description: "Bundle ID iOS (phải khớp App Store Connect nếu up TestFlight)"
+        required: false
+        default: "com.vnpunchflix.cinema"
+        type: string
+      version_name:
+        description: "Phiên bản hiển thị (CFBundleShortVersionString)"
+        required: false
+        default: "2.3.0"
+        type: string
+  push:
+    tags:
+      - "ios-v*"
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Capacitor iOS & Generate Native Project
+        working-directory: ios-app
+        env:
+          BUNDLE_ID: ${{ github.event.inputs.bundle_id || 'com.vnpunchflix.cinema' }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));
+            cfg.appId = process.env.BUNDLE_ID;
+            fs.writeFileSync('capacitor.config.json', JSON.stringify(cfg, null, 2));
+          "
+          npm install
+          npx cap add ios
+          npx capacitor-assets generate --ios --assetPath resources || true
+          npx cap sync ios
+
+      - name: Configure Info.plist (Export Compliance, Fullscreen Video & HLS)
+        working-directory: ios-app
+        env:
+          VER_NAME: ${{ github.event.inputs.version_name || '2.3.0' }}
+          BUILD_NUM: ${{ github.run_number }}
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VER_NAME" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoadsInWebContent bool true" "$PLIST"
+
+      # =====================================================================
+      # CHẾ ĐỘ 1: BUILD UNSIGNED .IPA (KHÔNG CẦN APPLE DEVELOPER $99/NĂM)
+      # =====================================================================
+      - name: Build Unsigned IPA (Sideloadly / AltStore / SideStore)
+        if: ${{ (github.event.inputs.build_mode || 'unsigned_ipa') == 'unsigned_ipa' && !startsWith(github.ref, 'refs/tags/ios-v') }}
+        working-directory: ios-app/ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/VNPunchFlix.app
+          zip -qry VNPunchFlix-iOS-unsigned.ipa Payload
+
+      - name: Upload Unsigned IPA Artifact
+        if: ${{ (github.event.inputs.build_mode || 'unsigned_ipa') == 'unsigned_ipa' && !startsWith(github.ref, 'refs/tags/ios-v') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: VNPunchFlix-iOS-unsigned-ipa
+          path: ios-app/ios/App/VNPunchFlix-iOS-unsigned.ipa
+          retention-days: 30
+
+      # =====================================================================
+      # CHẾ ĐỘ 2: SIGN & UPLOAD TRỰC TIẾP LÊN APPLE TESTFLIGHT
+      # =====================================================================
+      - name: Import Apple Distribution Certificate & Provisioning Profile
+        if: ${{ github.event.inputs.build_mode == 'testflight' || startsWith(github.ref, 'refs/tags/ios-v') }}
+        env:
+          P12_B64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          P12_PASS: ${{ secrets.APPLE_CERT_PASSWORD }}
+          PROV_B64: ${{ secrets.APPLE_PROVISION_PROFILE_BASE64 }}
+        run: |
+          if [ -z "$P12_B64" ] || [ -z "$PROV_B64" ]; then
+            echo "❌ Thiếu GitHub Secrets (APPLE_CERT_P12_BASE64 / APPLE_PROVISION_PROFILE_BASE64). Xem ios-app/TESTFLIGHT_SETUP.md!"
+            exit 1
+          fi
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASS="temp-ci-pass-$(date +%s)"
+          echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          echo "$PROV_B64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" /dev/stdin <<< $(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision"))
+          NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" /dev/stdin <<< $(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision"))
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$RUNNER_TEMP/profile.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
+          echo "PROFILE_UUID=$UUID" >> $GITHUB_ENV
+          echo "PROFILE_NAME=$NAME" >> $GITHUB_ENV
+
+      - name: Archive & Export Signed IPA for App Store / TestFlight
+        if: ${{ github.event.inputs.build_mode == 'testflight' || startsWith(github.ref, 'refs/tags/ios-v') }}
+        working-directory: ios-app/ios/App
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          BUNDLE_ID: ${{ github.event.inputs.bundle_id || 'com.vnpunchflix.cinema' }}
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$RUNNER_TEMP/VNPunchFlix.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            archive
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/VNPunchFlix.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export"
+
+      - name: Upload IPA to Apple TestFlight
+        if: ${{ github.event.inputs.build_mode == 'testflight' || startsWith(github.ref, 'refs/tags/ios-v') }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_P8_B64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_P8_B64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          IPA_FILE=$(ls "$RUNNER_TEMP/export"/*.ipa | head -n 1)
+          xcrun altool --upload-app \
+            -f "$IPA_FILE" \
+            -t ios \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+          echo "✅ Đã upload thành công lên Apple TestFlight! Kiểm tra App Store Connect sau 5-15 phút."

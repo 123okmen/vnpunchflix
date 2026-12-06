@@ -1,0 +1,19 @@
+{
+  "name": "vnpunchflix-ios",
+  "version": "2.3.0",
+  "private": true,
+  "description": "VNPunchFlix Cinema iOS Native Shell (Capacitor -> TestFlight / IPA)",
+  "scripts": {
+    "cap:add:ios": "cap add ios",
+    "cap:sync": "cap sync ios",
+    "cap:assets": "capacitor-assets generate --ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}
