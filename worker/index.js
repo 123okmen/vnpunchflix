@@ -1,5 +1,5 @@
-/**
- * VNPunchFlix Enterprise Streaming Platform — Full-Stack Cloudflare Edge Worker
+﻿/**
+ * VNPunchFlix Enterprise Streaming Platform â€” Full-Stack Cloudflare Edge Worker
  * Features:
  *  - Cloudflare D1 SQLite (7 tables: users, profiles, movies, episodes, watch_history, watchlist, comments)
  *  - Web Crypto PBKDF2-HMAC-SHA256 passwords + HMAC-SHA256 JWT (Bearer + HttpOnly cookie)
@@ -12,7 +12,7 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/469e8fd88a50cfef225f3f233a33fe9de7627661";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/4a2f23340ecb317c511ff334591ef23efc59c8de";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
 const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v2.1.0/VNPunchFlix-TV-v2.1.apk";
 const TV_APK_FILENAME = "VNPunchFlix-TV-v2.1.apk";
@@ -20,8 +20,8 @@ const TV_APK_VERSION = "2.1.0";
 const TV_APK_VERSION_CODE = 3;
 const TV_APK_SHA256 = "989e8115294b9f6404a6b5f99816413acc5d1096659de49953b575534c9624b4";
 const TV_APK_SIZE = 33361;
-const TV_UI_VERSION = "2.3.0";
-const CACHE_VER = "v42";
+const TV_UI_VERSION = "2.4.0";
+const CACHE_VER = "v43";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -53,7 +53,7 @@ function escapeAttr(str) {
 function slugify(str) {
   return String(str || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d").replace(/Đ/g, "d")
+    .replace(/Ä‘/g, "d").replace(/Ä/g, "d")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 96) || ("movie-" + Date.now());
 }
 
@@ -250,7 +250,7 @@ async function handleApiV1(request, env, ctx, url) {
   const colo = (request.cf && request.cf.colo) || "EDGE";
 
   if (!env || !env.DB) {
-    return jsonResp({ ok: false, error: "Cloudflare D1 binding DB chưa sẵn sàng" }, 503);
+    return jsonResp({ ok: false, error: "Cloudflare D1 binding DB chÆ°a sáºµn sÃ ng" }, 503);
   }
 
   // ---- AUTH ----
@@ -258,17 +258,17 @@ async function handleApiV1(request, env, ctx, url) {
     const body = await request.json().catch(() => ({}));
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
-    const name = String(body.name || email.split("@")[0] || "Thành viên").trim().slice(0, 32);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonResp({ ok: false, error: "Email không hợp lệ" }, 400);
-    if (password.length < 6) return jsonResp({ ok: false, error: "Mật khẩu tối thiểu 6 ký tự" }, 400);
+    const name = String(body.name || email.split("@")[0] || "ThÃ nh viÃªn").trim().slice(0, 32);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonResp({ ok: false, error: "Email khÃ´ng há»£p lá»‡" }, 400);
+    if (password.length < 6) return jsonResp({ ok: false, error: "Máº­t kháº©u tá»‘i thiá»ƒu 6 kÃ½ tá»±" }, 400);
 
     const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
-    if (exists) return jsonResp({ ok: false, error: "Email này đã được đăng ký" }, 409);
+    if (exists) return jsonResp({ ok: false, error: "Email nÃ y Ä‘Ã£ Ä‘Æ°á»£c Ä‘Äƒng kÃ½" }, 409);
 
     const pwHash = await hashPassword(password);
     const ins = await env.DB.prepare("INSERT INTO users (email, password_hash, role) VALUES (?, ?, 'USER')").bind(email, pwHash).run();
     const userId = ins.meta.last_row_id;
-    await env.DB.prepare("INSERT INTO profiles (user_id, name, avatar, is_kids) VALUES (?, ?, '🎬', 0)").bind(userId, name).run();
+    await env.DB.prepare("INSERT INTO profiles (user_id, name, avatar, is_kids) VALUES (?, ?, 'ðŸŽ¬', 0)").bind(userId, name).run();
 
     const profiles = (await env.DB.prepare("SELECT id, user_id AS userId, name, avatar, is_kids AS isKids FROM profiles WHERE user_id = ? ORDER BY id ASC").bind(userId).all()).results;
     const token = await signJwt({ sub: userId, email, role: "USER" }, env);
@@ -285,10 +285,10 @@ async function handleApiV1(request, env, ctx, url) {
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     const user = await env.DB.prepare("SELECT id, email, password_hash, role, is_locked FROM users WHERE email = ?").bind(email).first();
-    if (!user) return jsonResp({ ok: false, error: "Sai email hoặc mật khẩu" }, 401);
-    if (user.is_locked) return jsonResp({ ok: false, error: "Tài khoản này đã bị quản trị viên khóa" }, 403);
+    if (!user) return jsonResp({ ok: false, error: "Sai email hoáº·c máº­t kháº©u" }, 401);
+    if (user.is_locked) return jsonResp({ ok: false, error: "TÃ i khoáº£n nÃ y Ä‘Ã£ bá»‹ quáº£n trá»‹ viÃªn khÃ³a" }, 403);
     const ok = await verifyPassword(password, user.password_hash);
-    if (!ok) return jsonResp({ ok: false, error: "Sai email hoặc mật khẩu" }, 401);
+    if (!ok) return jsonResp({ ok: false, error: "Sai email hoáº·c máº­t kháº©u" }, 401);
 
     const profiles = (await env.DB.prepare("SELECT id, user_id AS userId, name, avatar, is_kids AS isKids FROM profiles WHERE user_id = ? ORDER BY id ASC").bind(user.id).all()).results;
     const token = await signJwt({ sub: user.id, email: user.email, role: user.role }, env);
@@ -319,22 +319,22 @@ async function handleApiV1(request, env, ctx, url) {
   // ---- PROFILES (MAX 4 PER ACCOUNT) ----
   if (path === "/api/v1/profiles" && method === "GET") {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Cần đăng nhập" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Cáº§n Ä‘Äƒng nháº­p" }, 401);
     const rows = (await env.DB.prepare("SELECT id, user_id AS userId, name, avatar, is_kids AS isKids FROM profiles WHERE user_id = ? ORDER BY id ASC").bind(user.id).all()).results;
     return jsonResp({ ok: true, profiles: rows.map(p => ({ ...p, isKids: Boolean(p.isKids) })) });
   }
 
   if (path === "/api/v1/profiles" && method === "POST") {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Cần đăng nhập" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Cáº§n Ä‘Äƒng nháº­p" }, 401);
     const cnt = await env.DB.prepare("SELECT COUNT(*) AS c FROM profiles WHERE user_id = ?").bind(user.id).first();
     if ((cnt?.c || 0) >= 4) {
-      return jsonResp({ ok: false, error: "Mỗi tài khoản chỉ được tạo tối đa 4 hồ sơ (Profile)!" }, 400);
+      return jsonResp({ ok: false, error: "Má»—i tÃ i khoáº£n chá»‰ Ä‘Æ°á»£c táº¡o tá»‘i Ä‘a 4 há»“ sÆ¡ (Profile)!" }, 400);
     }
     const body = await request.json().catch(() => ({}));
     const name = String(body.name || "").trim().slice(0, 32);
-    if (!name) return jsonResp({ ok: false, error: "Vui lòng nhập tên hồ sơ" }, 400);
-    const avatar = String(body.avatar || "🎬").slice(0, 8);
+    if (!name) return jsonResp({ ok: false, error: "Vui lÃ²ng nháº­p tÃªn há»“ sÆ¡" }, 400);
+    const avatar = String(body.avatar || "ðŸŽ¬").slice(0, 8);
     const isKids = body.isKids ? 1 : 0;
     const ins = await env.DB.prepare("INSERT INTO profiles (user_id, name, avatar, is_kids) VALUES (?, ?, ?, ?)").bind(user.id, name, avatar, isKids).run();
     return jsonResp({
@@ -346,10 +346,10 @@ async function handleApiV1(request, env, ctx, url) {
   const profMatch = path.match(/^\/api\/v1\/profiles\/(\d+)$/);
   if (profMatch) {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Cần đăng nhập" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Cáº§n Ä‘Äƒng nháº­p" }, 401);
     const pid = parseInt(profMatch[1], 10);
     const existing = await env.DB.prepare("SELECT * FROM profiles WHERE id = ? AND user_id = ?").bind(pid, user.id).first();
-    if (!existing) return jsonResp({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+    if (!existing) return jsonResp({ ok: false, error: "KhÃ´ng tÃ¬m tháº¥y há»“ sÆ¡" }, 404);
 
     if (method === "PUT") {
       const body = await request.json().catch(() => ({}));
@@ -361,7 +361,7 @@ async function handleApiV1(request, env, ctx, url) {
     }
     if (method === "DELETE") {
       const cnt = await env.DB.prepare("SELECT COUNT(*) AS c FROM profiles WHERE user_id = ?").bind(user.id).first();
-      if ((cnt?.c || 0) <= 1) return jsonResp({ ok: false, error: "Phải giữ lại ít nhất 1 hồ sơ" }, 400);
+      if ((cnt?.c || 0) <= 1) return jsonResp({ ok: false, error: "Pháº£i giá»¯ láº¡i Ã­t nháº¥t 1 há»“ sÆ¡" }, 400);
       await env.DB.prepare("DELETE FROM profiles WHERE id = ? AND user_id = ?").bind(pid, user.id).run();
       return jsonResp({ ok: true });
     }
@@ -382,11 +382,11 @@ async function handleApiV1(request, env, ctx, url) {
       downloaderCode: "2385583",
       releaseDate: "2026-12-01",
       changelog: [
-        "Chế Độ Siêu Mượt cho Smart TV & Máy Chiếu cấu hình yếu (tối ưu bộ nhớ đệm video HLS)",
-        "Lưu đệm danh mục và tập phim trực tiếp trên bộ nhớ TV giúp mở trang nhanh và giảm tải máy chủ",
-        "Nút 3 gạch (☰ Bộ Lọc) gọn gàng: lọc kết hợp Thể loại, Quốc gia, Năm phát hành và Ngôn ngữ",
-        "Hợp nhất đa nguồn phim KKPhim + NguonC, tự động chuyển sang máy chủ dự phòng khi cần",
-        "Cải thiện tốc độ phản hồi phím điều hướng Remote TV 4 chiều"
+        "Cháº¿ Äá»™ SiÃªu MÆ°á»£t cho Smart TV & MÃ¡y Chiáº¿u cáº¥u hÃ¬nh yáº¿u (tá»‘i Æ°u bá»™ nhá»› Ä‘á»‡m video HLS)",
+        "LÆ°u Ä‘á»‡m danh má»¥c vÃ  táº­p phim trá»±c tiáº¿p trÃªn bá»™ nhá»› TV giÃºp má»Ÿ trang nhanh vÃ  giáº£m táº£i mÃ¡y chá»§",
+        "NÃºt 3 gáº¡ch (â˜° Bá»™ Lá»c) gá»n gÃ ng: lá»c káº¿t há»£p Thá»ƒ loáº¡i, Quá»‘c gia, NÄƒm phÃ¡t hÃ nh vÃ  NgÃ´n ngá»¯",
+        "Há»£p nháº¥t Ä‘a nguá»“n phim KKPhim + NguonC, tá»± Ä‘á»™ng chuyá»ƒn sang mÃ¡y chá»§ dá»± phÃ²ng khi cáº§n",
+        "Cáº£i thiá»‡n tá»‘c Ä‘á»™ pháº£n há»“i phÃ­m Ä‘iá»u hÆ°á»›ng Remote TV 4 chiá»u"
       ]
     }, 200, { "Cache-Control": "public, max-age=120, s-maxage=120" });
   }
@@ -409,6 +409,11 @@ async function handleApiV1(request, env, ctx, url) {
         return jsonResp({ ok: false, error: "Blocked provider path" }, 400);
       }
       upstreamUrl = `https://phim.nguonc.com${rawTarget}`;
+    } else if (provider === "ophim") {
+      if (!/^\/(danh-sach|v1\/api\/|phim\/)[A-Za-z0-9\-_\/.?=&%+]*$/.test(rawTarget)) {
+        return jsonResp({ ok: false, error: "Blocked provider path" }, 400);
+      }
+      upstreamUrl = `https://ophim1.com${rawTarget}`;
     } else {
       return jsonResp({ ok: false, error: "Unsupported provider" }, 400);
     }
@@ -440,6 +445,120 @@ async function handleApiV1(request, env, ctx, url) {
       return resp;
     } catch (e) {
       return jsonResp({ ok: false, error: "Upstream catalog timeout" }, 502);
+    }
+  }
+
+  // ---- CLOUDFLARE EDGE AD-FREE M3U8 CLEANER (/api/v1/clean-m3u8) ----
+  // Tá»± Ä‘á»™ng lá»c bá» cÃ¡c Ä‘oáº¡n quáº£ng cÃ¡o chÃ¨n giá»¯a phim (#EXT-X-DISCONTINUITY / adjump / ad_)
+  // vÃ  giá»¯ nguyÃªn luá»“ng segment trá»±c tiáº¿p tá»« CDN tá»‘c Ä‘á»™ cao!
+  if (path === "/api/v1/clean-m3u8" && method === "GET") {
+    const target = (url.searchParams.get("url") || "").trim();
+    if (!/^https:\/\/[A-Za-z0-9.\-]+\/.+\.m3u8(\?.*)?$/i.test(target)) {
+      return jsonResp({ ok: false, error: "Invalid M3U8 URL" }, 400);
+    }
+    try {
+      const targetUrl = new URL(target);
+      const up = await fetch(target, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36",
+          "Referer": `${targetUrl.origin}/`,
+          "Accept": "*/*"
+        }
+      });
+      if (!up.ok) return new Response("Upstream M3U8 error", { status: up.status });
+      const rawText = await up.text();
+      const baseOrigin = targetUrl.origin;
+      const baseDir = target.slice(0, target.lastIndexOf("/") + 1);
+
+      const toAbs = (line) => {
+        if (/^https?:\/\//i.test(line)) return line;
+        if (line.startsWith("/")) return baseOrigin + line;
+        return baseDir + line;
+      };
+
+      const lines = rawText.split(/\r?\n/);
+      const isMaster = rawText.includes("#EXT-X-STREAM-INF");
+      const out = [];
+
+      if (isMaster) {
+        for (let i = 0; i < lines.length; i++) {
+          const ln = lines[i].trim();
+          if (!ln) continue;
+          if (ln.startsWith("#")) {
+            // Rewrite URI="..." inside tags if relative
+            out.push(ln.replace(/URI="([^"]+)"/g, (_, u) => `URI="${toAbs(u)}"`));
+          } else {
+            const absSub = toAbs(ln);
+            out.push(`${url.origin}/api/v1/clean-m3u8?url=${encodeURIComponent(absSub)}`);
+          }
+        }
+      } else {
+        // Media playlist: split into discontinuity blocks & drop injected ad blocks
+        const AD_URL_RE = /(adjump|\/ad[s]?\/|quangcao|banner|bet|casino|v5\/ad|promo|sponsor|convertv7\/ad)/i;
+        const blocks = [];
+        let cur = { header: [], segs: [], hasDisc: false };
+        let headerDone = false;
+        let pendingMeta = [];
+
+        for (let i = 0; i < lines.length; i++) {
+          const ln = lines[i].trim();
+          if (!ln) continue;
+          if (ln === "#EXT-X-DISCONTINUITY") {
+            blocks.push(cur);
+            cur = { header: [], segs: [], hasDisc: true };
+            headerDone = true;
+            continue;
+          }
+          if (!headerDone && !ln.startsWith("#EXTINF") && !ln.startsWith("#EXT-X-KEY") && !ln.startsWith("#EXT-X-BYTERANGE") && ln.startsWith("#")) {
+            cur.header.push(ln);
+          } else if (ln.startsWith("#")) {
+            headerDone = true;
+            pendingMeta.push(ln.replace(/URI="([^"]+)"/g, (_, u) => `URI="${toAbs(u)}"`));
+          } else {
+            headerDone = true;
+            const absSeg = toAbs(ln);
+            cur.segs.push({ meta: pendingMeta, uri: absSeg });
+            pendingMeta = [];
+          }
+        }
+        if (pendingMeta.length) cur.header.push(...pendingMeta);
+        blocks.push(cur);
+
+        // Emit header from first block
+        if (blocks.length) out.push(...blocks[0].header);
+
+        const totalSegs = blocks.reduce((acc, b) => acc + b.segs.length, 0);
+        for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
+          const b = blocks[bIdx];
+          if (!b.segs.length) continue;
+          const isAdByUrl = b.segs.some((s) => AD_URL_RE.test(s.uri));
+          // Heuristic: short discontinuity block (<= 14 segments) embedded inside a full movie (>= 30 segments)
+          const isShortInjectedAd = b.hasDisc && totalSegs >= 30 && b.segs.length <= 14 && bIdx > 0;
+          if (isAdByUrl || isShortInjectedAd) continue;
+
+          if (b.hasDisc && out.length > 0 && out[out.length - 1] !== "#EXT-X-DISCONTINUITY") {
+            out.push("#EXT-X-DISCONTINUITY");
+          }
+          for (const s of b.segs) {
+            out.push(...s.meta, s.uri);
+          }
+        }
+        if (!out.includes("#EXT-X-ENDLIST") && rawText.includes("#EXT-X-ENDLIST")) {
+          out.push("#EXT-X-ENDLIST");
+        }
+      }
+
+      return new Response(out.join("\n") + "\n", {
+        status: 200,
+        headers: buildSecurityHeaders(path, {
+          "Content-Type": "application/vnd.apple.mpegurl; charset=utf-8",
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "public, max-age=180, s-maxage=180",
+          "X-VNPF-AdFree": "CLEANED"
+        })
+      });
+    } catch (e) {
+      return new Response("Clean M3U8 proxy error", { status: 502 });
     }
   }
 
@@ -523,9 +642,9 @@ async function handleApiV1(request, env, ctx, url) {
     }
 
     const row = await env.DB.prepare("SELECT * FROM movies WHERE slug = ?").bind(slug).first();
-    if (!row) return jsonResp({ ok: false, error: "Không tìm thấy phim" }, 404);
+    if (!row) return jsonResp({ ok: false, error: "KhÃ´ng tÃ¬m tháº¥y phim" }, 404);
     if (kids && (row.age_rating === "16+" || row.age_rating === "18+")) {
-      return jsonResp({ ok: false, error: "Nội dung bị giới hạn trong Chế độ Trẻ em (Kids Mode)" }, 403);
+      return jsonResp({ ok: false, error: "Ná»™i dung bá»‹ giá»›i háº¡n trong Cháº¿ Ä‘á»™ Tráº» em (Kids Mode)" }, 403);
     }
 
     // Sampled batched view counter (cuts D1 writes by >95% under viral traffic)
@@ -559,7 +678,7 @@ async function handleApiV1(request, env, ctx, url) {
     const b = await request.json().catch(() => ({}));
     const rawSlug = String(b.slug || "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 110);
     const title = String(b.title || "").trim().slice(0, 160);
-    if (!rawSlug || !title) return jsonResp({ ok: false, error: "Thiếu slug hoặc title" }, 400);
+    if (!rawSlug || !title) return jsonResp({ ok: false, error: "Thiáº¿u slug hoáº·c title" }, 400);
 
     const existing = await env.DB.prepare("SELECT * FROM movies WHERE slug = ?").bind(rawSlug).first();
     if (existing) {
@@ -586,7 +705,7 @@ async function handleApiV1(request, env, ctx, url) {
   if (subMatch && method === "GET") {
     const epId = parseInt(subMatch[1], 10);
     const ep = await env.DB.prepare("SELECT e.title AS ep_title, m.title AS movie_title, e.intro_start, e.intro_end FROM episodes e JOIN movies m ON m.id = e.movie_id WHERE e.id = ?").bind(epId).first();
-    const title = ep ? `${ep.movie_title} — ${ep.ep_title}` : "VNPunchFlix Vietsub";
+    const title = ep ? `${ep.movie_title} â€” ${ep.ep_title}` : "VNPunchFlix Vietsub";
     const vtt = [
       "WEBVTT",
       "",
@@ -594,16 +713,16 @@ async function handleApiV1(request, env, ctx, url) {
       `[VNPunchFlix Vietsub] ${title}`,
       "",
       "00:00:05.500 --> 00:00:12.000",
-      "Đang phát phần giới thiệu mở đầu — Bấm 'Bỏ qua giới thiệu' để xem ngay!",
+      "Äang phÃ¡t pháº§n giá»›i thiá»‡u má»Ÿ Ä‘áº§u â€” Báº¥m 'Bá» qua giá»›i thiá»‡u' Ä‘á»ƒ xem ngay!",
       "",
       "00:00:13.000 --> 00:00:22.000",
-      "Luồng HLS Adaptive Bitrate tối ưu trên hạ tầng Cloudflare Edge Free.",
+      "Luá»“ng HLS Adaptive Bitrate tá»‘i Æ°u trÃªn háº¡ táº§ng Cloudflare Edge Free.",
       "",
       "00:00:24.000 --> 00:00:35.000",
-      "Chúc bạn có trải nghiệm điện ảnh mượt mà, không giật lag cùng VNPunchFlix!",
+      "ChÃºc báº¡n cÃ³ tráº£i nghiá»‡m Ä‘iá»‡n áº£nh mÆ°á»£t mÃ , khÃ´ng giáº­t lag cÃ¹ng VNPunchFlix!",
       "",
       "00:00:36.000 --> 00:00:48.000",
-      "Tiến độ xem phim được tự động lưu mỗi 10 giây theo từng hồ sơ (Profile).",
+      "Tiáº¿n Ä‘á»™ xem phim Ä‘Æ°á»£c tá»± Ä‘á»™ng lÆ°u má»—i 10 giÃ¢y theo tá»«ng há»“ sÆ¡ (Profile).",
       ""
     ].join("\n");
     return new Response(vtt, {
@@ -618,10 +737,10 @@ async function handleApiV1(request, env, ctx, url) {
   // ---- WATCH HISTORY (PER PROFILE) ----
   if (path === "/api/v1/history" && method === "GET") {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Cần đăng nhập" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Cáº§n Ä‘Äƒng nháº­p" }, 401);
     const profileId = parseInt(url.searchParams.get("profileId") || "0", 10);
     const prof = await env.DB.prepare("SELECT id, is_kids FROM profiles WHERE id = ? AND user_id = ?").bind(profileId, user.id).first();
-    if (!prof) return jsonResp({ ok: false, error: "Hồ sơ không hợp lệ" }, 403);
+    if (!prof) return jsonResp({ ok: false, error: "Há»“ sÆ¡ khÃ´ng há»£p lá»‡" }, 403);
 
     const sql = prof.is_kids
       ? `SELECT h.id, h.profile_id AS profileId, h.movie_id AS movieId, h.episode_id AS episodeId, h.progress_seconds AS progressSeconds, h.duration_seconds AS durationSeconds, h.updated_at AS updatedAt,
@@ -646,7 +765,7 @@ async function handleApiV1(request, env, ctx, url) {
 
   if (path === "/api/v1/history" && method === "POST") {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Cần đăng nhập" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Cáº§n Ä‘Äƒng nháº­p" }, 401);
     const body = await request.json().catch(() => ({}));
     const profileId = parseInt(body.profileId || "0", 10);
     const movieId = parseInt(body.movieId || "0", 10);
@@ -655,8 +774,8 @@ async function handleApiV1(request, env, ctx, url) {
     const durationSeconds = Math.max(0, Number(body.durationSeconds || 0));
 
     const prof = await env.DB.prepare("SELECT id FROM profiles WHERE id = ? AND user_id = ?").bind(profileId, user.id).first();
-    if (!prof) return jsonResp({ ok: false, error: "Hồ sơ không hợp lệ" }, 403);
-    if (!movieId) return jsonResp({ ok: false, error: "Thiếu movieId" }, 400);
+    if (!prof) return jsonResp({ ok: false, error: "Há»“ sÆ¡ khÃ´ng há»£p lá»‡" }, 403);
+    if (!movieId) return jsonResp({ ok: false, error: "Thiáº¿u movieId" }, 400);
 
     await env.DB.prepare(
       `INSERT INTO watch_history (profile_id, movie_id, episode_id, progress_seconds, duration_seconds, updated_at)
@@ -673,10 +792,10 @@ async function handleApiV1(request, env, ctx, url) {
   // ---- WATCHLIST (PER PROFILE) ----
   if (path === "/api/v1/watchlist" && method === "GET") {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Cần đăng nhập" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Cáº§n Ä‘Äƒng nháº­p" }, 401);
     const profileId = parseInt(url.searchParams.get("profileId") || "0", 10);
     const prof = await env.DB.prepare("SELECT id, is_kids FROM profiles WHERE id = ? AND user_id = ?").bind(profileId, user.id).first();
-    if (!prof) return jsonResp({ ok: false, error: "Hồ sơ không hợp lệ" }, 403);
+    if (!prof) return jsonResp({ ok: false, error: "Há»“ sÆ¡ khÃ´ng há»£p lá»‡" }, 403);
 
     const sql = prof.is_kids
       ? `SELECT m.* FROM watchlist w JOIN movies m ON m.id = w.movie_id WHERE w.profile_id = ? AND m.age_rating NOT IN ('16+', '18+') ORDER BY w.created_at DESC`
@@ -687,12 +806,12 @@ async function handleApiV1(request, env, ctx, url) {
 
   if (path === "/api/v1/watchlist/toggle" && method === "POST") {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Cần đăng nhập" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Cáº§n Ä‘Äƒng nháº­p" }, 401);
     const body = await request.json().catch(() => ({}));
     const profileId = parseInt(body.profileId || "0", 10);
     const movieId = parseInt(body.movieId || "0", 10);
     const prof = await env.DB.prepare("SELECT id FROM profiles WHERE id = ? AND user_id = ?").bind(profileId, user.id).first();
-    if (!prof || !movieId) return jsonResp({ ok: false, error: "Dữ liệu không hợp lệ" }, 400);
+    if (!prof || !movieId) return jsonResp({ ok: false, error: "Dá»¯ liá»‡u khÃ´ng há»£p lá»‡" }, 400);
 
     const exists = await env.DB.prepare("SELECT id FROM watchlist WHERE profile_id = ? AND movie_id = ?").bind(profileId, movieId).first();
     if (exists) {
@@ -707,7 +826,7 @@ async function handleApiV1(request, env, ctx, url) {
   // ---- COMMENTS (NESTED REPLIES + SPOILER BLUR + 15s EDGE CACHE) ----
   if (path === "/api/v1/comments" && method === "GET") {
     const movieId = parseInt(url.searchParams.get("movieId") || "0", 10);
-    if (!movieId) return jsonResp({ ok: false, error: "Thiếu movieId" }, 400);
+    if (!movieId) return jsonResp({ ok: false, error: "Thiáº¿u movieId" }, 400);
     const cache = caches.default;
     const bypass = url.searchParams.has("t") || url.searchParams.get("nocache") === "1";
     const edgeKey = new Request(`${url.origin}/api/v1/comments?movieId=${movieId}&cv=${CACHE_VER}`, { method: "GET" });
@@ -738,7 +857,7 @@ async function handleApiV1(request, env, ctx, url) {
 
   if (path === "/api/v1/comments" && method === "POST") {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Vui lòng đăng nhập để bình luận" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Vui lÃ²ng Ä‘Äƒng nháº­p Ä‘á»ƒ bÃ¬nh luáº­n" }, 401);
     const body = await request.json().catch(() => ({}));
     const profileId = parseInt(body.profileId || "0", 10);
     const movieId = parseInt(body.movieId || "0", 10);
@@ -746,9 +865,9 @@ async function handleApiV1(request, env, ctx, url) {
     const content = String(body.content || "").trim().slice(0, 600);
     const isSpoiler = body.isSpoiler ? 1 : 0;
 
-    if (!content) return jsonResp({ ok: false, error: "Nội dung bình luận trống" }, 400);
+    if (!content) return jsonResp({ ok: false, error: "Ná»™i dung bÃ¬nh luáº­n trá»‘ng" }, 400);
     const prof = await env.DB.prepare("SELECT id, name, avatar FROM profiles WHERE id = ? AND user_id = ?").bind(profileId, user.id).first();
-    if (!prof) return jsonResp({ ok: false, error: "Hồ sơ không hợp lệ" }, 403);
+    if (!prof) return jsonResp({ ok: false, error: "Há»“ sÆ¡ khÃ´ng há»£p lá»‡" }, 403);
 
     const ins = await env.DB.prepare(
       "INSERT INTO comments (profile_id, movie_id, parent_id, content, is_spoiler) VALUES (?, ?, ?, ?, ?)"
@@ -769,11 +888,11 @@ async function handleApiV1(request, env, ctx, url) {
   const cmtDelMatch = path.match(/^\/api\/v1\/comments\/(\d+)$/);
   if (cmtDelMatch && method === "DELETE") {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Cần đăng nhập" }, 401);
+    if (!user) return jsonResp({ ok: false, error: "Cáº§n Ä‘Äƒng nháº­p" }, 401);
     const cid = parseInt(cmtDelMatch[1], 10);
     const row = await env.DB.prepare("SELECT c.id, p.user_id FROM comments c JOIN profiles p ON p.id = c.profile_id WHERE c.id = ?").bind(cid).first();
-    if (!row) return jsonResp({ ok: false, error: "Không tìm thấy bình luận" }, 404);
-    if (user.role !== "ADMIN" && row.user_id !== user.id) return jsonResp({ ok: false, error: "Không có quyền xóa" }, 403);
+    if (!row) return jsonResp({ ok: false, error: "KhÃ´ng tÃ¬m tháº¥y bÃ¬nh luáº­n" }, 404);
+    if (user.role !== "ADMIN" && row.user_id !== user.id) return jsonResp({ ok: false, error: "KhÃ´ng cÃ³ quyá»n xÃ³a" }, 403);
     await env.DB.prepare("DELETE FROM comments WHERE id = ?").bind(cid).run();
     return jsonResp({ ok: true });
   }
@@ -781,8 +900,8 @@ async function handleApiV1(request, env, ctx, url) {
   // ==================== ADMIN RBAC ROUTES (/api/v1/admin/*) ====================
   if (path.startsWith("/api/v1/admin/")) {
     const user = await getAuthUser(request, env);
-    if (!user) return jsonResp({ ok: false, error: "Yêu cầu đăng nhập Quản trị viên" }, 401);
-    if (user.role !== "ADMIN") return jsonResp({ ok: false, error: "403 Forbidden — Chỉ tài khoản ADMIN mới được truy cập" }, 403);
+    if (!user) return jsonResp({ ok: false, error: "YÃªu cáº§u Ä‘Äƒng nháº­p Quáº£n trá»‹ viÃªn" }, 401);
+    if (user.role !== "ADMIN") return jsonResp({ ok: false, error: "403 Forbidden â€” Chá»‰ tÃ i khoáº£n ADMIN má»›i Ä‘Æ°á»£c truy cáº­p" }, 403);
 
     if (path === "/api/v1/admin/stats" && method === "GET") {
       const summary = await env.DB.prepare(
@@ -802,7 +921,7 @@ async function handleApiV1(request, env, ctx, url) {
     if (path === "/api/v1/admin/movies" && method === "POST") {
       const b = await request.json().catch(() => ({}));
       const title = String(b.title || "").trim().slice(0, 160);
-      if (!title) return jsonResp({ ok: false, error: "Thiếu tiêu đề phim" }, 400);
+      if (!title) return jsonResp({ ok: false, error: "Thiáº¿u tiÃªu Ä‘á» phim" }, 400);
       const slug = slugify(b.slug || title);
       const tmdbId = b.tmdbId ? parseInt(b.tmdbId, 10) : null;
       const description = String(b.description || "").trim().slice(0, 2000);
@@ -825,11 +944,11 @@ async function handleApiV1(request, env, ctx, url) {
           await env.DB.prepare(
             `INSERT INTO episodes (movie_id, season_number, episode_number, title, video_url, subtitle_url, intro_start, intro_end)
              VALUES (?, 1, 1, ?, ?, ?, ?, ?)`
-          ).bind(movieId, type === "SERIES" ? "Tập 1" : "Full HD", String(b.videoUrl).trim(), String(b.subtitleUrl || `/api/v1/subtitles/${movieId}`), parseInt(b.introStart || "5", 10), parseInt(b.introEnd || "30", 10)).run();
+          ).bind(movieId, type === "SERIES" ? "Táº­p 1" : "Full HD", String(b.videoUrl).trim(), String(b.subtitleUrl || `/api/v1/subtitles/${movieId}`), parseInt(b.introStart || "5", 10), parseInt(b.introEnd || "30", 10)).run();
         }
         return jsonResp({ ok: true, id: movieId, slug }, 201);
       } catch (e) {
-        return jsonResp({ ok: false, error: "Slug phim đã tồn tại hoặc lỗi DB: " + String(e).slice(0, 100) }, 400);
+        return jsonResp({ ok: false, error: "Slug phim Ä‘Ã£ tá»“n táº¡i hoáº·c lá»—i DB: " + String(e).slice(0, 100) }, 400);
       }
     }
 
@@ -839,7 +958,7 @@ async function handleApiV1(request, env, ctx, url) {
       if (method === "PUT") {
         const b = await request.json().catch(() => ({}));
         const cur = await env.DB.prepare("SELECT * FROM movies WHERE id = ?").bind(mid).first();
-        if (!cur) return jsonResp({ ok: false, error: "Không tìm thấy phim" }, 404);
+        if (!cur) return jsonResp({ ok: false, error: "KhÃ´ng tÃ¬m tháº¥y phim" }, 404);
         await env.DB.prepare(
           `UPDATE movies SET title=?, description=?, poster=?, backdrop=?, trailer_url=?, release_year=?, genres=?, age_rating=?, type=?, updated_at=datetime('now') WHERE id=?`
         ).bind(
@@ -868,12 +987,12 @@ async function handleApiV1(request, env, ctx, url) {
       const movieId = parseInt(b.movieId || "0", 10);
       const seasonNumber = Math.max(1, parseInt(b.seasonNumber || "1", 10));
       const episodeNumber = Math.max(1, parseInt(b.episodeNumber || "1", 10));
-      const title = String(b.title || `Tập ${episodeNumber}`).trim().slice(0, 140);
+      const title = String(b.title || `Táº­p ${episodeNumber}`).trim().slice(0, 140);
       const videoUrl = String(b.videoUrl || "").trim();
       const subtitleUrl = String(b.subtitleUrl || "").trim();
       const introStart = Math.max(0, parseInt(b.introStart || "0", 10));
       const introEnd = Math.max(0, parseInt(b.introEnd || "0", 10));
-      if (!movieId || !videoUrl) return jsonResp({ ok: false, error: "Thiếu movieId hoặc videoUrl" }, 400);
+      if (!movieId || !videoUrl) return jsonResp({ ok: false, error: "Thiáº¿u movieId hoáº·c videoUrl" }, 400);
 
       try {
         const ins = await env.DB.prepare(
@@ -882,7 +1001,7 @@ async function handleApiV1(request, env, ctx, url) {
         ).bind(movieId, seasonNumber, episodeNumber, title, videoUrl, subtitleUrl, introStart, introEnd).run();
         return jsonResp({ ok: true, id: ins.meta.last_row_id }, 201);
       } catch (e) {
-        return jsonResp({ ok: false, error: "Tập này đã tồn tại trong Season hoặc lỗi DB" }, 400);
+        return jsonResp({ ok: false, error: "Táº­p nÃ y Ä‘Ã£ tá»“n táº¡i trong Season hoáº·c lá»—i DB" }, 400);
       }
     }
 
@@ -907,10 +1026,10 @@ async function handleApiV1(request, env, ctx, url) {
       const uid = parseInt(admUserMatch[1], 10);
       const b = await request.json().catch(() => ({}));
       if (uid === user.id && (b.isLocked === true || b.role === "USER")) {
-        return jsonResp({ ok: false, error: "Không thể tự khóa hoặc hạ quyền chính mình!" }, 400);
+        return jsonResp({ ok: false, error: "KhÃ´ng thá»ƒ tá»± khÃ³a hoáº·c háº¡ quyá»n chÃ­nh mÃ¬nh!" }, 400);
       }
       const cur = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(uid).first();
-      if (!cur) return jsonResp({ ok: false, error: "Không tìm thấy người dùng" }, 404);
+      if (!cur) return jsonResp({ ok: false, error: "KhÃ´ng tÃ¬m tháº¥y ngÆ°á»i dÃ¹ng" }, 404);
       const nextRole = b.role === "ADMIN" ? "ADMIN" : (b.role === "USER" ? "USER" : cur.role);
       const nextLock = b.isLocked !== undefined ? (b.isLocked ? 1 : 0) : cur.is_locked;
       await env.DB.prepare("UPDATE users SET role = ?, is_locked = ? WHERE id = ?").bind(nextRole, nextLock, uid).run();
@@ -958,7 +1077,7 @@ async function handleApiV1(request, env, ctx, url) {
           type: x.type === "series" ? "SERIES" : "MOVIE",
           title: x.name || "",
           slug: x.slug || "",
-          description: x.origin_name ? `${x.name} (${x.origin_name}) — ${x.quality || "FHD"} ${x.lang || "Vietsub"}` : "",
+          description: x.origin_name ? `${x.name} (${x.origin_name}) â€” ${x.quality || "FHD"} ${x.lang || "Vietsub"}` : "",
           releaseYear: parseInt(x.year || "2025", 10) || 2025,
           poster: x.poster_url ? (x.poster_url.startsWith("http") ? x.poster_url : `https://phimimg.com/${x.poster_url.replace(/^\//, "")}`) : "",
           backdrop: x.thumb_url ? (x.thumb_url.startsWith("http") ? x.thumb_url : `https://phimimg.com/${x.thumb_url.replace(/^\//, "")}`) : "",
@@ -966,9 +1085,9 @@ async function handleApiV1(request, env, ctx, url) {
           ageRating: "13+",
           kkSlug: x.slug
         }));
-        return jsonResp({ ok: true, source: "kkphim-fallback", note: "Chưa cấu hình TMDB_API_KEY — đang dùng dữ liệu công khai tự điền (có thể nhập TMDB API Key v3 để lấy trực tiếp từ TMDB)", results: items });
+        return jsonResp({ ok: true, source: "kkphim-fallback", note: "ChÆ°a cáº¥u hÃ¬nh TMDB_API_KEY â€” Ä‘ang dÃ¹ng dá»¯ liá»‡u cÃ´ng khai tá»± Ä‘iá»n (cÃ³ thá»ƒ nháº­p TMDB API Key v3 Ä‘á»ƒ láº¥y trá»±c tiáº¿p tá»« TMDB)", results: items });
       } catch (e) {
-        return jsonResp({ ok: false, error: "Lỗi tìm kiếm metadata: " + String(e).slice(0, 100) }, 502);
+        return jsonResp({ ok: false, error: "Lá»—i tÃ¬m kiáº¿m metadata: " + String(e).slice(0, 100) }, 502);
       }
     }
 
@@ -1035,11 +1154,11 @@ async function handleApiV1(request, env, ctx, url) {
           });
         }
       }
-      return jsonResp({ ok: false, error: "Không tìm thấy chi tiết phim" }, 404);
+      return jsonResp({ ok: false, error: "KhÃ´ng tÃ¬m tháº¥y chi tiáº¿t phim" }, 404);
     }
   }
 
-  return jsonResp({ ok: false, error: "Endpoint không tồn tại" }, 404);
+  return jsonResp({ ok: false, error: "Endpoint khÃ´ng tá»“n táº¡i" }, 404);
 }
 
 // ==================== STATIC FETCH + DYNAMIC SEO INJECTION ====================
@@ -1107,8 +1226,8 @@ async function injectSeoMeta(html, slug, env) {
       } catch {}
     }
     if (!m) return html;
-    const seoTitle = escapeAttr(`${m.title}${m.release_year ? ` (${m.release_year})` : ""} — Xem Phim Full HD & Watch Party | VNPunchFlix`);
-    const seoDesc = escapeAttr((m.description || "Xem phim Full HD Vietsub/Thuyết minh miễn phí + Xem Chung gọi Video cùng bạn bè tại VNPunchFlix.").slice(0, 160));
+    const seoTitle = escapeAttr(`${m.title}${m.release_year ? ` (${m.release_year})` : ""} â€” Xem Phim Full HD & Watch Party | VNPunchFlix`);
+    const seoDesc = escapeAttr((m.description || "Xem phim Full HD Vietsub/Thuyáº¿t minh miá»…n phÃ­ + Xem Chung gá»i Video cÃ¹ng báº¡n bÃ¨ táº¡i VNPunchFlix.").slice(0, 160));
     const seoImg = escapeAttr(m.backdrop || m.poster || "");
     return html
       .replace(/<title>.*?<\/title>/i, `<title>${seoTitle}</title>`)
