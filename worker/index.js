@@ -12,7 +12,7 @@
 
 const SITE_MODE = "cinema";
 const REALTIME_ORIGIN = "136.85.54.204.sslip.io";
-const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/247bb7608feed637c731268c68f71250d350d5fd";
+const STATIC_ORIGIN_PRIMARY = "https://raw.githubusercontent.com/123okmen/vnpunchflix/469e8fd88a50cfef225f3f233a33fe9de7627661";
 const STATIC_ORIGIN_FALLBACK = "https://123okmen.github.io/vnpunchflix";
 const TV_APK_RELEASE_URL = "https://github.com/123okmen/vnpunchflix/releases/download/tv-v2.1.0/VNPunchFlix-TV-v2.1.apk";
 const TV_APK_FILENAME = "VNPunchFlix-TV-v2.1.apk";
@@ -20,8 +20,8 @@ const TV_APK_VERSION = "2.1.0";
 const TV_APK_VERSION_CODE = 3;
 const TV_APK_SHA256 = "989e8115294b9f6404a6b5f99816413acc5d1096659de49953b575534c9624b4";
 const TV_APK_SIZE = 33361;
-const TV_UI_VERSION = "2.2.0";
-const CACHE_VER = "v41";
+const TV_UI_VERSION = "2.3.0";
+const CACHE_VER = "v42";
 
 const BLOCKED_PATH_RE = /(\/\.env|\/\.git|\/wp-admin|\/wp-login|\/xmlrpc\.php|\/phpmyadmin|\/cgi-bin|\/etc\/passwd)/i;
 const BAD_QUERY_RE = /(<script|union\s+select|drop\s+table|sleep\(|benchmark\(|eval\()/i;
@@ -1396,6 +1396,8 @@ export default {
       assetPath = "/public/admin.html";
     } else if (path === "/hub" || path === "/hub/") {
       assetPath = "/public/hub.html";
+    } else if (/^\/(?:ag-boost\.(?:css|js)|ios-pwa\.js|manifest\.json|sw\.js|apple-touch-icon\.png|icon-512\.png)$/.test(path)) {
+      assetPath = `/public${path}`;
     } else if (path === "/classic" || path === "/classic/") {
       return Response.redirect(`${url.origin}/`, 302);
     } else if (path === "/sports/") {
@@ -1405,8 +1407,8 @@ export default {
     }
 
     const ALLOWED_STATIC_RE = SITE_MODE === "cinema"
-      ? /^\/(public\/(?:index\.html|tv\.html|app\.js|styles\.css)|index\.html|flix\/index\.html)$/
-      : /^\/(public\/(?:index\.html|tv\.html|admin\.html|hub\.html|app\.js|styles\.css)|index\.html|flix\/index\.html|sports\/index\.html|gym\/index\.html|gym\/img\/[A-Za-z0-9_\-]+\.(?:jpg|jpeg|png|webp|avif))$/;
+      ? /^\/(public\/(?:index\.html|tv\.html|app\.js|styles\.css|ag-boost\.css|ag-boost\.js|ios-pwa\.js|manifest\.json|sw\.js|apple-touch-icon\.png|icon-512\.png)|index\.html|flix\/index\.html)$/
+      : /^\/(public\/(?:index\.html|tv\.html|admin\.html|hub\.html|app\.js|styles\.css|ag-boost\.css|ag-boost\.js|ios-pwa\.js|manifest\.json|sw\.js|apple-touch-icon\.png|icon-512\.png)|index\.html|flix\/index\.html|sports\/index\.html|gym\/index\.html|gym\/img\/[A-Za-z0-9_\-]+\.(?:jpg|jpeg|png|webp|avif))$/;
     if (!ALLOWED_STATIC_RE.test(assetPath)) {
       return new Response("404 Not Found", { status: 404, headers: buildSecurityHeaders(path, { "Content-Type": "text/plain; charset=utf-8" }) });
     }
