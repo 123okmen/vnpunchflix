@@ -166,10 +166,71 @@ async function fetchOpList(page = 1) {
 
 state.adFreeM3u8 = localStorage.getItem("vnpf_adfree_m3u8") !== "0";
 
+function stripAdsFromM3u8(rawText) {
+  if (!rawText || rawText.includes("#EXT-X-STREAM-INF")) return rawText;
+  const AD_URL_RE = /(adjump|\/ad[s]?\/|quangcao|banner|bet|casino|v5\/ad|promo|sponsor|convertv7\/ad)/i;
+  const lines = rawText.split(/\r?\n/);
+  const blocks = [];
+  let cur = { header: [], segs: [], hasDisc: false };
+  let headerDone = false;
+  let pendingMeta = [];
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i].trim();
+    if (!ln) continue;
+    if (ln === "#EXT-X-DISCONTINUITY") {
+      blocks.push(cur);
+      cur = { header: [], segs: [], hasDisc: true };
+      headerDone = true;
+      continue;
+    }
+    if (!headerDone && !ln.startsWith("#EXTINF") && !ln.startsWith("#EXT-X-KEY") && !ln.startsWith("#EXT-X-BYTERANGE") && ln.startsWith("#")) {
+      cur.header.push(ln);
+    } else if (ln.startsWith("#")) {
+      headerDone = true;
+      pendingMeta.push(ln);
+    } else {
+      headerDone = true;
+      cur.segs.push({ meta: pendingMeta, uri: ln });
+      pendingMeta = [];
+    }
+  }
+  if (pendingMeta.length) cur.header.push(...pendingMeta);
+  blocks.push(cur);
+  const out = [];
+  if (blocks.length) out.push(...blocks[0].header);
+  const totalSegs = blocks.reduce((acc, b) => acc + b.segs.length, 0);
+  for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
+    const b = blocks[bIdx];
+    if (!b.segs.length) continue;
+    const isAdByUrl = b.segs.some((s) => AD_URL_RE.test(s.uri));
+    const isShortInjectedAd = b.hasDisc && totalSegs >= 30 && b.segs.length <= 14 && bIdx > 0;
+    if (isAdByUrl || isShortInjectedAd) continue;
+    if (b.hasDisc && out.length > 0 && out[out.length - 1] !== "#EXT-X-DISCONTINUITY") out.push("#EXT-X-DISCONTINUITY");
+    for (const s of b.segs) out.push(...s.meta, s.uri);
+  }
+  if (!out.includes("#EXT-X-ENDLIST") && rawText.includes("#EXT-X-ENDLIST")) out.push("#EXT-X-ENDLIST");
+  return out.join("\n") + "\n";
+}
+
+function createAdFreePlaylistLoader() {
+  if (!window.Hls || !Hls.DefaultConfig || !Hls.DefaultConfig.loader) return undefined;
+  const BaseLoader = Hls.DefaultConfig.loader;
+  return class AdFreePlaylistLoader extends BaseLoader {
+    load(context, config, callbacks) {
+      const origSuccess = callbacks.onSuccess;
+      callbacks.onSuccess = (response, stats, ctx, networkDetails) => {
+        if (state.adFreeM3u8 && response && typeof response.data === "string" && response.data.includes("#EXTM3U")) {
+          try { response.data = stripAdsFromM3u8(response.data); } catch {}
+        }
+        origSuccess(response, stats, ctx, networkDetails);
+      };
+      super.load(context, config, callbacks);
+    }
+  };
+}
+
 function toCleanM3u8Url(rawUrl) {
-  if (!rawUrl || !state.adFreeM3u8) return rawUrl;
-  if (!/^https:\/\/.+\.m3u8(\?.*)?$/i.test(rawUrl)) return rawUrl;
-  return `/api/v1/clean-m3u8?url=${encodeURIComponent(rawUrl)}`;
+  return rawUrl;
 }
 
 function updateAdFreeBtnUi() {
@@ -1780,7 +1841,8 @@ function playEpisodeAtIndex(idx, resumeSeconds = 0) {
       maxMaxBufferLength: 50,
       backBufferLength: 15,
       capLevelToPlayerSize: true,
-      lowLatencyMode: false
+      lowLatencyMode: false,
+      pLoader: createAdFreePlaylistLoader()
     });
     state.hls = hls;
     hls.loadSource(streamUrl);
