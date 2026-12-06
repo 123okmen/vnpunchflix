@@ -155,10 +155,12 @@ function normalizeOpMovie(x) {
 
 async function fetchOpList(page = 1) {
   try {
-    const d = await swrFetchJson(`${OP_API}/danh-sach/phim-moi-cap-nhat?page=${page}`, 90000);
-    return (d.items || []).map(normalizeOpMovie).filter(isMovieAllowed);
+    // CloudStream Phim Chiếu Rạp Full HD sạch QC (KKPhim + fallback NguonC)
+    const list = await fetchKkList("phim-chieu-rap", page, 24);
+    if (list && list.length) return list.filter(m => !/(cam|hdcam)/i.test(m.quality || ""));
+    return await fetchNcList(page);
   } catch {
-    return [];
+    return await fetchNcList(page).catch(() => []);
   }
 }
 
