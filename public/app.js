@@ -844,38 +844,45 @@ async function loadHomeData() {
   updateAdFreeBtnUi();
   const kidsParam = isKidsActive() ? "&kids=1" : "";
 
-  // Load ALL live carousels (KKPhim + OPhim CloudStream + NguonC + D1) in parallel!
-  const [liveNew, liveOp, liveSeries, liveMovies, liveDub, liveAnime, liveTv, liveNc, d1Res] = await Promise.allSettled([
+  // Stage 1 (Instant First Paint): Chỉ tải 2 nguồn ưu tiên trên màn hình đầu (Hero + Top 10 + Chiếu Rạp + Phim Mới)
+  const [liveNew, liveOp] = await Promise.allSettled([
     isKidsActive() ? fetchKkList("hoat-hinh", 1, 20) : fetchKkList("phim-moi-cap-nhat", 1, 24),
-    fetchOpList(1),
-    isKidsActive() ? fetchKkList("hoat-hinh", 2, 18) : fetchKkList("phim-bo", 1, 18),
-    fetchKkList("phim-le", 1, 18),
-    fetchKkList("phim-thuyet-minh", 1, 18),
-    fetchKkList("hoat-hinh", 1, 18),
-    fetchKkList("tv-shows", 1, 18),
-    fetchNcList(1),
-    apiFetch(`/api/v1/movies?sort=trending${kidsParam}`)
+    fetchOpList(1)
   ]);
 
   const newList = liveNew.status === "fulfilled" ? liveNew.value : [];
   const opList = liveOp.status === "fulfilled" ? liveOp.value : [];
-  const d1List = (d1Res.status === "fulfilled" && d1Res.value.data?.ok) ? (d1Res.value.data.movies || []) : [];
-  state.d1Movies = d1List;
 
   // Hero Banner: showcase freshest live full HD film (prioritize non-CAM FHD)
-  const heroPool = newList.filter(m => !/cam/i.test(m.quality || "")).length ? newList.filter(m => !/cam/i.test(m.quality || "")) : (opList.length ? opList : d1List);
+  const heroPool = newList.filter(m => !/cam/i.test(m.quality || "")).length ? newList.filter(m => !/cam/i.test(m.quality || "")) : opList;
   if (heroPool.length) renderHeroBanner(heroPool[0]);
 
   renderNetflixTop10(heroPool.length ? heroPool : opList);
   fillRow("row-live-ophim", opList);
   fillRow("row-live-new", newList);
-  fillRow("row-live-series", liveSeries.status === "fulfilled" ? liveSeries.value : []);
-  fillRow("row-live-movies", liveMovies.status === "fulfilled" ? liveMovies.value : []);
-  fillRow("row-live-dub", liveDub.status === "fulfilled" ? liveDub.value : []);
-  fillRow("row-live-anime", liveAnime.status === "fulfilled" ? liveAnime.value : []);
-  fillRow("row-live-tvshows", liveTv.status === "fulfilled" ? liveTv.value : []);
-  fillRow("row-live-nguonc", liveNc.status === "fulfilled" ? liveNc.value : []);
-  fillRow("row-d1-featured", d1List);
+
+  // Stage 2 (Deferred 120ms): Tải ngầm 7 hàng dưới màn hình để không làm nghẽn CPU/mạng lúc mở app!
+  setTimeout(async () => {
+    const [liveSeries, liveMovies, liveDub, liveAnime, liveTv, liveNc, d1Res] = await Promise.allSettled([
+      isKidsActive() ? fetchKkList("hoat-hinh", 2, 18) : fetchKkList("phim-bo", 1, 18),
+      fetchKkList("phim-le", 1, 18),
+      fetchKkList("phim-thuyet-minh", 1, 18),
+      fetchKkList("hoat-hinh", 1, 18),
+      fetchKkList("tv-shows", 1, 18),
+      fetchNcList(1),
+      apiFetch(`/api/v1/movies?sort=trending${kidsParam}`)
+    ]);
+    const d1List = (d1Res.status === "fulfilled" && d1Res.value.data?.ok) ? (d1Res.value.data.movies || []) : [];
+    state.d1Movies = d1List;
+    if (!heroPool.length && d1List.length) renderHeroBanner(d1List[0]);
+    fillRow("row-live-series", liveSeries.status === "fulfilled" ? liveSeries.value : []);
+    fillRow("row-live-movies", liveMovies.status === "fulfilled" ? liveMovies.value : []);
+    fillRow("row-live-dub", liveDub.status === "fulfilled" ? liveDub.value : []);
+    fillRow("row-live-anime", liveAnime.status === "fulfilled" ? liveAnime.value : []);
+    fillRow("row-live-tvshows", liveTv.status === "fulfilled" ? liveTv.value : []);
+    fillRow("row-live-nguonc", liveNc.status === "fulfilled" ? liveNc.value : []);
+    fillRow("row-d1-featured", d1List);
+  }, 120);
 
   // Profile-scoped WatchHistory & Watchlist (D1)
   if (state.user && state.activeProfile) {

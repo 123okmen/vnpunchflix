@@ -397,7 +397,7 @@ video::cue {
   background:
     radial-gradient(ellipse 52% 48% at 22% 28%, rgba(229, 9, 20, 0.28), transparent 70%),
     radial-gradient(ellipse 46% 42% at 78% 20%, rgba(147, 51, 234, 0.22), transparent 72%);
-  filter: blur(42px);
+  filter: none;
   animation: heroAuroraDrift 14s ease-in-out infinite alternate;
 }
 

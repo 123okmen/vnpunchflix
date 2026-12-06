@@ -1,4 +1,4 @@
-/* Antigravity Web Boost Pack: Adaptive Lag-Guard + Safe Links + Lazy Decode */
+/* Antigravity Web Boost Pack v2: Zero-Overhead Adaptive Lag-Guard + Incremental DOM Optimizer */
 (function () {
   var d = document, de = d.documentElement, nav = navigator || {};
   var lowCpu = nav.hardwareConcurrency && nav.hardwareConcurrency <= 4;
@@ -6,48 +6,54 @@
   var saveData = nav.connection && nav.connection.saveData;
   if ((lowCpu && lowMem) || saveData) de.classList.add("ag-lite-perf");
 
-  function hardenAndOptimize(root) {
-    var scope = root || d;
-    scope.querySelectorAll('a[target="_blank"]').forEach(function (a) {
-      var rel = (a.getAttribute("rel") || "").toLowerCase();
-      if (rel.indexOf("noopener") === -1) a.setAttribute("rel", (rel + " noopener noreferrer").trim());
-    });
-    var imgs = scope.querySelectorAll("img");
-    for (var i = 0; i < imgs.length; i++) {
-      var img = imgs[i];
-      if (!img.hasAttribute("decoding")) img.setAttribute("decoding", "async");
-      if (i > 2 && !img.hasAttribute("loading")) img.setAttribute("loading", "lazy");
+  function optimizeNode(node) {
+    if (!node || node.nodeType !== 1) return;
+    if (node.tagName === "IMG") {
+      if (!node.hasAttribute("decoding")) node.setAttribute("decoding", "async");
+      if (!node.hasAttribute("loading")) node.setAttribute("loading", "lazy");
+      return;
     }
-  }
-
-  function initReveal() {
-    var els = d.querySelectorAll("section, .product-card, .movie-card, .menu-card");
-    if (!("IntersectionObserver" in window) || de.classList.contains("ag-lite-perf")) return;
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add("ag-in"); io.unobserve(en.target); }
-      });
-    }, { rootMargin: "0px 0px -40px 0px", threshold: 0.04 });
-    els.forEach(function (el, idx) {
-      if (idx > 0 && el.getBoundingClientRect().top > window.innerHeight * 0.9) {
-        el.classList.add("ag-reveal");
-        io.observe(el);
-      }
-    });
+    if (node.tagName === "A" && node.getAttribute("target") === "_blank") {
+      var rel = (node.getAttribute("rel") || "").toLowerCase();
+      if (rel.indexOf("noopener") === -1) node.setAttribute("rel", (rel + " noopener noreferrer").trim());
+      return;
+    }
+    if (!node.querySelectorAll) return;
+    var links = node.querySelectorAll('a[target="_blank"]');
+    for (var j = 0; j < links.length; j++) {
+      var r = (links[j].getAttribute("rel") || "").toLowerCase();
+      if (r.indexOf("noopener") === -1) links[j].setAttribute("rel", (r + " noopener noreferrer").trim());
+    }
+    var imgs = node.querySelectorAll("img");
+    for (var i = 0; i < imgs.length; i++) {
+      if (!imgs[i].hasAttribute("decoding")) imgs[i].setAttribute("decoding", "async");
+      if (i > 2 && !imgs[i].hasAttribute("loading")) imgs[i].setAttribute("loading", "lazy");
+    }
   }
 
   function boot() {
-    hardenAndOptimize(d);
-    initReveal();
-    if ("MutationObserver" in window) {
-      var mo = new MutationObserver(function (muts) {
-        for (var i = 0; i < muts.length; i++) {
-          if (muts[i].addedNodes && muts[i].addedNodes.length) { hardenAndOptimize(d); break; }
-        }
-      });
-      mo.observe(d.body, { childList: true, subtree: true });
+    optimizeNode(d.body);
+    if (!("MutationObserver" in window)) return;
+    var pending = [];
+    var timer = null;
+    function flush() {
+      timer = null;
+      var batch = pending.splice(0, 60);
+      for (var i = 0; i < batch.length; i++) optimizeNode(batch[i]);
+      if (pending.length) timer = setTimeout(flush, 250);
     }
+    var mo = new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var added = muts[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          if (added[j].nodeType === 1) pending.push(added[j]);
+        }
+      }
+      if (pending.length && !timer) timer = setTimeout(flush, 350);
+    });
+    mo.observe(d.body, { childList: true, subtree: true });
   }
+
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", boot, { once: true });
   else boot();
 })();

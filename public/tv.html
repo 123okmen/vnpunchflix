@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="referrer" content="no-referrer" />
-  <title>VNPunchFlix Smart TV v2.2 — Siêu Mượt &amp; 4 Trình Phát Chuyên Nghiệp</title>
+  <title>VNPunchFlix Smart TV v2.4 — Siêu Mượt · Netflix UI · 4 Trình Phát</title>
   <meta name="description" content="Ứng dụng xem phim 10-Foot siêu nhẹ cho Smart TV, Android Box &amp; Máy Chiếu cấu hình yếu. Bộ lọc thông minh Thể loại &amp; Quốc gia, lưu đệm trực tiếp trên TV, tự động cập nhật." />
   <link rel="preconnect" href="https://phimapi.com" crossorigin />
   <link rel="preconnect" href="https://phimimg.com" crossorigin />
@@ -3372,7 +3372,9 @@ var canNativeHls = _isSafariTV && Boolean(vid.canPlayType && vid.canPlayType("ap
             if (br.bottom > vh - 48) window.scrollBy(0, br.bottom - vh + 90);
             else if (br.top < 24) window.scrollBy(0, br.top - 60);
           } else {
-            try { best.scrollIntoView({ block: "nearest" }); } catch (e) {}
+            requestAnimationFrame(function () {
+      try { best.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" }); } catch (e) {}
+    });
           }
         }
       }
@@ -3632,7 +3634,9 @@ var canNativeHls = _isSafariTV && Boolean(vid.canPlayType && vid.canPlayType("ap
 
       syncFilterMetadataInBackground();
       loadTvCatalogGrid();
-      tv.statusTimer = setInterval(function () { sendTvStatus(false); }, 4000);
+      tv.statusTimer = setInterval(function () {
+      if (tv.screen === "player" || (tv.ws && tv.ws.readyState === 1)) sendTvStatus(false);
+    }, 8000);
       tv.saveTimer = setInterval(function () {
         if (!byId("tv-player-screen").classList.contains("hidden")) saveWatchProgress();
       }, 8000);
